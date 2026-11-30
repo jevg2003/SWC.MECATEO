@@ -18,10 +18,13 @@ Branch: `feat/cafe-mvp`. Delivery strategy: `ask-on-risk`. Test runner: `pnpm te
 |---|---|---|---|---|
 | T0 | S1 | inline | done | docs commit |
 | T1 F0 spike (F0-1..F0-6) | S1,S2,S3,S5 | delegated (context backstop) | done | 3992a74, 3f5da83, 5cb2207 |
-| T2 F1-1 prune + F1-2 closed types/nav | S1,S6 | delegated (parallel unit A) | in progress | |
-| T3 F1-3..F1-8 platform + /mercado | S1,S2,S6 | delegated (parallel unit B) | in progress | |
-| T4 F1-9 production DB + deploy | S3,S6 | pending | pending | |
-| T5 F2..F6a | S1 | pending | pending | |
+| T2 F1-1 prune + F1-2 closed types/nav | S1,S6 | delegated (parallel unit A) | done | cc8d371 |
+| T3 F1-3..F1-8 platform + /mercado | S1,S2,S6 | delegated (parallel unit B) | done | ae0b2ef |
+| T4 F1-9 production DB + deploy | S3,S6 | inline | partial: DB + env + Access done; deploy waits for push decision | |
+| T5 F2 catalog/config | S1 | delegated (parallel unit C) | in progress | |
+| T6 F5a historial + F6a alertas sin señal | S1 | delegated (parallel unit D) | in progress | |
+| T7 F3 operations + import | S1 | pending (needs T5) | pending | |
+| T8 F4 PMP | S1 | pending (needs T5) | pending | |
 
 ## Log
 
@@ -29,3 +32,8 @@ Branch: `feat/cafe-mvp`. Delivery strategy: `ask-on-risk`. Test runner: `pnpm te
 - L2: Route note: writers are delegated by the context backstop (parent context is long); F0 runs first because F1+ depend on its spike results.
 - L3 (2026-11-30, T1 evidence): F0-1 `docker compose up -d` (host port 5433: 5432 was taken locally) + `node scripts/migrate.mjs` created app_user/quote/trm_rate; second run applied nothing (`__drizzle_migrations` = 1). F0-2 **option A works**: `serverExternalPackages` + `outputFileTracingIncludes` (`drizzle/**`, `node_modules/drizzle-orm/**`) put the SQL and the migrator in `.next/standalone`; `CMD sh -c "node scripts/migrate.mjs && exec node server.js"`. Image on empty DB: two containers started together both migrated-or-skipped and served; with the lock held from psql for 15 s a third container logged "waiting for lock" and continued 12 s later. A migration failure exits the container (seen with the first, broken trace). F0-3: `pnpm dev`, 15 hot reloads (instrumentation and page edits) → one "pg-boss started"; image heartbeat cron ran once per minute. pg-boss 12.40 option names confirmed in its typings: queue `retryLimit`, `retryDelay`, `retryBackoff`, `deadLetter`; send `singletonKey`; `schedule(name, cron, data, { tz })`; import is `{ PgBoss }`. F0-4: `pnpm build` without DATABASE_URL exit 0; TS 7.0 + drizzle-orm 0.45.4 typecheck green and types `numeric` as string (probe assigning to number fails). F0-5: repository test inserts and reads "268.20" against local Postgres; CI workflow has the postgres:17 service, but it has not run on GitHub yet. F0-6: 9 defineEndpoint tests green (origin, multipart, opaque 500, ADMIN-only 403, DEV_ACCESS_EMAIL ignored in production). Probe lives in private folder `src/app/api/_probe` (never routed). Schema/repos placed in `src/server/db` (edit surface), not `src/infrastructure/db` as in plan §3.2. BLOCKER: pnpm 11 fails `pnpm install --frozen-lockfile` on a clean install (Docker, CI) with ERR_PNPM_IGNORED_BUILDS for esbuild (drizzle-kit dep); fix is `allowBuilds:\n  esbuild: false` in `pnpm-workspace.yaml` (outside T1 surface; image verified from a scratch copy with that change).
 - L4: Parent fixed the frozen-install blocker (`allowBuilds: esbuild: false`, commit 024f571), verified with a clean `pnpm install --frozen-lockfile`. T1 done; Risk: item 5 (CI, Dockerfile, deps) -> independent verifier. T2 and T3 run in parallel with disjoint edit surfaces; the parent owns this file.
+- L5 (verifier, F0 @024f571): PASS F0-1, F0-2, F0-4, F0-6, clean frozen install; PARTIAL F0-3 (dev hot-reload not re-run) and F0-5 (GitHub Actions not run yet). Advisories for F1-9: `APP_ORIGIN` is required at startup (missing -> 500 on `/`); a failed `startBoss` stays cached until restart. Probes to add: origin `Sec-Fetch-Site: none` -> 403, GET skips origin check, Origin path/port mismatch -> 403, missing APP_ORIGIN names the variable, malformed JSON -> 400 INVALID_INPUT.
+- L6 (2026-11-30): native review for the F0 candidate: user chose "Skip this time" (declined). The decline invocation itself was refused (untracked files from the running F1 units); no review record exists.
+- L7: unit A asked for a wider surface (src/infrastructure/ai, sources, flags, content, Dockerfile, docs/propuesta-diseno); parent approved; acceptance `rg` excludes docs/requerimientos-cafe.
+- L8: Seam check after units A+B (parent): `pnpm lint` 0, `pnpm typecheck` 0, `pnpm test` with DATABASE_URL 104 files / 647 tests pass, `pnpm build` 0. Parent fixes: lazy PgBoss in daily-quotes test, removed `src/core/company` shim, manifest renamed, CSP dropped api.worldbank.org (+ its test). Risk: items 1, 2 (migrations, auth) -> F1 verifier.
+- L9 (F1-9 partial): Dokploy Postgres `swc-db` (postgres:17, appName swc-db-1eamlw) created and running via Dokploy API; app env set (DATABASE_URL internal host, APP_ORIGIN, BOOTSTRAP_ADMIN_EMAILS, flags; AI keys removed). Cloudflare Access `SWC Monitor (privado)` destinations synced with PRIVATE_ACCESS_DESTINATIONS (+/mercado*, removed pruned routes). App not redeployed: Dokploy builds `main`; the coffee code is on unpushed `feat/cafe-mvp`.
