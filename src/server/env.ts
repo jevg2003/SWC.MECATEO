@@ -7,6 +7,12 @@ const envSchema = z
     // Expected Origin for writes when the browser does not send Sec-Fetch-Site.
     APP_ORIGIN: z.url(),
     DEV_ACCESS_EMAIL: z.email().optional(),
+    // Comma-separated; read only while app_user has no ADMIN (DEC-11).
+    BOOTSTRAP_ADMIN_EMAILS: z
+      .string()
+      .default("")
+      .transform((list) => list.split(",").map((email) => email.trim()).filter(Boolean))
+      .pipe(z.array(z.email())),
   })
   // The dev identity fallback must never reach a non-development build (plan §11, risk 1).
   .transform((env) => (env.NODE_ENV === "development" ? env : { ...env, DEV_ACCESS_EMAIL: undefined }));

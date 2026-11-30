@@ -1,7 +1,9 @@
 import { sql } from "drizzle-orm";
-import { boolean, date, integer, numeric, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { bigserial, boolean, customType, date, integer, jsonb, numeric, pgEnum, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
-// Plan §3.3. F0 ships the first three tables; F1 adds the rest.
+// Plan §3.3. F0 shipped app_user/quote/trm_rate; F1-3 adds raw_capture, holiday, setting and audit_log.
+
+const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
 
 export const roleEnum = pgEnum("role", ["ADMIN", "USER"]);
 
@@ -33,6 +35,7 @@ export const quote = pgTable(
     publishedAt: timestamp("published_at", { withTimezone: true }),
     fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
     filled: boolean("filled").notNull().default(false),
+    rawCaptureId: uuid("raw_capture_id").references(() => rawCapture.id),
   },
   (t) => [uniqueIndex("quote_indicator_date_version_key").on(t.indicator, t.valueDate, t.version)],
 );
@@ -43,4 +46,48 @@ export const trmRate = pgTable("trm_rate", {
   validTo: date("valid_to"),
   value: numeric("value").notNull(),
   fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const rawCapture = pgTable(
+  "raw_capture",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    source: text("source").notNull(),
+    valueDate: date("value_date"),
+    bytes: bytea("bytes").notNull(),
+    sha256: text("sha256").notNull(),
+    fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("raw_capture_source_sha256_key").on(t.source, t.sha256)],
+);
+
+export const holiday = pgTable("holiday", {
+  date: date("date").primaryKey(),
+  name: text("name").notNull(),
+  calendarVersion: text("calendar_version").notNull(),
+});
+
+/** Versioned settings: a change inserts a row with a new valid_from, never overwrites (plan §3.3). */
+export const setting = pgTable(
+  "setting",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    key: text("key").notNull(),
+    value: jsonb("value").notNull(),
+    validFrom: timestamp("valid_from", { withTimezone: true }).notNull().defaultNow(),
+    provenance: jsonb("provenance"),
+    editedBy: text("edited_by"),
+  },
+  (t) => [unique("setting_key_valid_from_key").on(t.key, t.validFrom)],
+);
+
+/** Insert-only (plan §11). */
+export const auditLog = pgTable("audit_log", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  actor: text("actor").notNull(),
+  action: text("action").notNull(),
+  entity: text("entity").notNull(),
+  before: jsonb("before"),
+  after: jsonb("after"),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
 });

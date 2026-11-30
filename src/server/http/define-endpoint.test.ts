@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+import { AppError } from "@/contracts/shared/errors";
 import { probeSpec } from "@/app/api/_probe/route";
 import { parseEnv } from "../env";
 import type { AppUser } from "../context";
@@ -7,9 +8,9 @@ import { defineEndpoint, type EndpointDeps } from "./define-endpoint";
 
 const ORIGIN = "https://swc.example.co";
 const users: Record<string, AppUser> = {
-  "admin@x.co": { email: "admin@x.co", role: "ADMIN", active: true },
-  "user@x.co": { email: "user@x.co", role: "USER", active: true },
-  "off@x.co": { email: "off@x.co", role: "USER", active: false },
+  "admin@x.co": { email: "admin@x.co", role: "ADMIN", active: true, loadsDailyPrice: false },
+  "user@x.co": { email: "user@x.co", role: "USER", active: true, loadsDailyPrice: false },
+  "off@x.co": { email: "off@x.co", role: "USER", active: false, loadsDailyPrice: false },
 };
 
 function deps(env: Record<string, string> = {}): EndpointDeps {
@@ -109,5 +110,33 @@ describe("defineEndpoint (role and output guards)", () => {
     expect(body).not.toContain("costCop");
     expect(log).toHaveBeenCalled();
     log.mockRestore();
+  });
+
+  it("maps an AppError to its status and code, with detail only for an ADMIN", async () => {
+    const handler = defineEndpoint(
+      {
+        name: "test.appError",
+        roles: ["ADMIN", "USER"],
+        input: z.strictObject({ n: z.coerce.number() }),
+        output: { ADMIN: z.strictObject({}), USER: z.strictObject({}) },
+        handler: () => {
+          throw new AppError("LAST_ADMIN", "Debe quedar al menos un Administrador activo", { admins: 1 });
+        },
+      },
+      deps(),
+    );
+    const asUser = await handler(get("user@x.co"));
+    expect(asUser.status).toBe(409);
+    expect(await asUser.json()).toEqual({ code: "LAST_ADMIN", message: "Debe quedar al menos un Administrador activo" });
+    const asAdmin = await handler(get("admin@x.co"));
+    expect(await asAdmin.json()).toEqual({ code: "LAST_ADMIN", message: "Debe quedar al menos un Administrador activo", detail: { admins: 1 } });
+  });
+
+  it("passes loadsDailyPrice to the handler", async () => {
+    const handler = defineEndpoint(
+      { name: "test.actor", roles: ["USER"], input: z.strictObject({ n: z.coerce.number() }), output: { USER: z.strictObject({ loads: z.boolean() }) }, handler: ({ actor }) => ({ loads: actor.loadsDailyPrice }) },
+      deps(),
+    );
+    expect(await (await handler(get("user@x.co"))).json()).toEqual({ loads: false });
   });
 });

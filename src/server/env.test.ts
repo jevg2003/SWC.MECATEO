@@ -19,3 +19,14 @@ describe("parseEnv", () => {
     expect(() => parseEnv({ NODE_ENV: "production", APP_ORIGIN: "https://x.co" })).toThrow(/DATABASE_URL/);
   });
 });
+
+describe("BOOTSTRAP_ADMIN_EMAILS", () => {
+  const base = { NODE_ENV: "test", DATABASE_URL: "postgres://localhost/x", APP_ORIGIN: "https://x.co" };
+  it("splits and trims the list, empty by default", () => {
+    expect(parseEnv(base).BOOTSTRAP_ADMIN_EMAILS).toEqual([]);
+    expect(parseEnv({ ...base, BOOTSTRAP_ADMIN_EMAILS: " a@x.co, b@x.co ," }).BOOTSTRAP_ADMIN_EMAILS).toEqual(["a@x.co", "b@x.co"]);
+  });
+  it("rejects an invalid email", () => {
+    expect(() => parseEnv({ ...base, BOOTSTRAP_ADMIN_EMAILS: "nope" })).toThrow(/BOOTSTRAP_ADMIN_EMAILS/);
+  });
+});

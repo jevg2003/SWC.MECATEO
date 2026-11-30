@@ -1,7 +1,12 @@
 import { PgBoss } from "pg-boss";
+import { getEnv } from "../env";
+import { JOBS_TZ, registerJobs } from "./queues";
 
-/** Cron jobs run in Bogotá time (plan §9). */
-export const JOBS_TZ = "America/Bogota";
+export { JOBS_TZ };
+
+declare global {
+  var __boss: Promise<PgBoss> | undefined;
+}
 
 /** F0 probe queue: proves cron + single start. Enabled only with JOBS_HEARTBEAT=on. */
 export const HEARTBEAT_QUEUE = "probe.heartbeat";
@@ -15,6 +20,7 @@ export async function startBoss(connectionString: string): Promise<PgBoss> {
   boss.on("error", (error) => console.error("[jobs] pg-boss error", error));
   await boss.start();
   console.log("[jobs] pg-boss started");
+  await registerJobs(boss);
 
   if (process.env.JOBS_HEARTBEAT === "on") {
     await boss.createQueue(`${HEARTBEAT_QUEUE}.dead`);
@@ -25,4 +31,10 @@ export async function startBoss(connectionString: string): Promise<PgBoss> {
     });
   }
   return boss;
+}
+
+/** The process-wide instance (the same one instrumentation.ts starts). */
+export function getBoss(): Promise<PgBoss> {
+  globalThis.__boss ??= startBoss(getEnv().DATABASE_URL);
+  return globalThis.__boss;
 }

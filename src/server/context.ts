@@ -9,10 +9,13 @@ export interface AppUser {
   email: string;
   role: Role;
   active: boolean;
+  /** USER designated to load the daily FNC/KC price (DEC-11). */
+  loadsDailyPrice: boolean;
 }
 export interface Actor {
   email: string;
   role: Role;
+  loadsDailyPrice: boolean;
 }
 
 export type ActorResult = { type: "anonymous" } | { type: "pending" } | { type: "actor"; actor: Actor };
@@ -29,5 +32,5 @@ export async function resolveActor(headers: Headers, env: Env, findUserByEmail: 
   if (!email) return { type: "anonymous" };
   const user = await findUserByEmail(email);
   if (!user?.active) return { type: "pending" };
-  return { type: "actor", actor: { email: user.email, role: user.role } };
+  return { type: "actor", actor: { email: user.email, role: user.role, loadsDailyPrice: user.loadsDailyPrice } };
 }

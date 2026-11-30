@@ -1,0 +1,70 @@
+import type { MarketIndicator, MarketSnapshot, SeriesPoint } from "@/contracts/shared/market";
+import { bogotaDateKey } from "@/core/time/bogota";
+import { isDailyQuoteStale, isTrmStale } from "@/core/time/staleness";
+import type { Actor } from "../context";
+import type { Db } from "../db/client";
+import { quoteSeries, type Quote } from "../db/quote-repository";
+import { holiday } from "../db/schema";
+import { trmForDate, trmSeries } from "../db/trm-repository";
+import { TRM_DATASET_URL } from "../sources/trm/datos-gov-co";
+
+const SERIES_POINTS = 90;
+const FNC_URL = "https://federaciondecafeteros.org/wp/estadisticas-cafeteras/";
+
+const oldestFirst = (points: SeriesPoint[]) => points.reverse();
+
+function quoteIndicator(id: "FNC_FR94" | "KC_CLOSE", label: string, unit: string, source: string, latest: Quote | undefined, stale: boolean): MarketIndicator {
+  return {
+    id,
+    label,
+    unit,
+    value: latest?.value ?? null,
+    valueDate: latest?.valueDate ?? null,
+    validTo: null,
+    source,
+    sourceUrl: FNC_URL,
+    enteredBy: latest?.enteredBy ?? null,
+    stale,
+  };
+}
+
+/** Read model of /mercado (F1-8): three indicators with provenance and staleness, plus their series. */
+export async function getMarketSnapshot(db: Db, now: Date, actor: Actor): Promise<MarketSnapshot> {
+  const today = bogotaDateKey(now);
+  const [holidays, fnc, kc, trmRanges, trmToday] = await Promise.all([
+    db.select({ date: holiday.date }).from(holiday),
+    quoteSeries(db, "FNC_FR94", SERIES_POINTS),
+    quoteSeries(db, "KC_CLOSE", SERIES_POINTS),
+    trmSeries(db, SERIES_POINTS),
+    trmForDate(db, today),
+  ]);
+  const holidaySet = new Set(holidays.map((h) => h.date));
+  // Weekend or holiday: the last business value stays on screen with its own date (DEC-15).
+  const trm = trmToday ?? trmRanges[0] ?? null;
+
+  return {
+    asOf: now.toISOString(),
+    canLoadDailyPrice: actor.role === "ADMIN" || actor.loadsDailyPrice,
+    indicators: [
+      {
+        id: "TRM",
+        label: "TRM",
+        unit: "COP/USD",
+        value: trm?.value ?? null,
+        valueDate: trm?.validFrom ?? null,
+        validTo: trm?.validTo ?? null,
+        source: "Superintendencia Financiera (datos.gov.co)",
+        sourceUrl: TRM_DATASET_URL.replace(/\.json$/, ""),
+        enteredBy: null,
+        stale: isTrmStale(trm, now),
+      },
+      quoteIndicator("FNC_FR94", "Precio interno FNC FR 94", "COP/carga", "FNC (ingreso manual)", fnc[0], isDailyQuoteStale(fnc[0]?.valueDate ?? null, now, holidaySet)),
+      quoteIndicator("KC_CLOSE", "Cierre contrato C publicado por la FNC", "USc/lb", "FNC (ingreso manual)", kc[0], isDailyQuoteStale(kc[0]?.valueDate ?? null, now, holidaySet)),
+    ],
+    series: {
+      TRM: oldestFirst(trmRanges.map((r) => ({ date: r.validFrom, value: r.value }))),
+      FNC_FR94: oldestFirst(fnc.map((q) => ({ date: q.valueDate, value: q.value }))),
+      KC_CLOSE: oldestFirst(kc.map((q) => ({ date: q.valueDate, value: q.value }))),
+    },
+  };
+}
