@@ -42,6 +42,10 @@ const nextConfig: NextConfig = {
   // Only the container build sets NEXT_OUTPUT=standalone. Vercel and `pnpm start` keep the default output.
   ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" as const } : {}),
   turbopack: { root: path.resolve(__dirname) },
+  // Kept as real node_modules in the server bundle and in .next/standalone (scripts/migrate.mjs uses them too).
+  serverExternalPackages: ["pg", "pg-boss", "drizzle-orm"],
+  // Option A of F0-2: ship the SQL migrations next to server.js.
+  outputFileTracingIncludes: { "/*": ["./drizzle/**/*", "./node_modules/drizzle-orm/**/*"] },
   // Bookmarks of the old 17-item navigation land on the tab that replaced them.
   async redirects() {
     return LEGACY_REDIRECTS.map(({ source, destination, permanent }) => ({ source, destination, permanent }));

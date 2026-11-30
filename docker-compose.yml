@@ -1,0 +1,22 @@
+# Local development database. Production uses the Dokploy Postgres service.
+# Host port 5433 avoids clashing with a Postgres already installed on 5432.
+# Start: docker compose up -d   then   node scripts/migrate.mjs
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: cafe
+      POSTGRES_PASSWORD: cafe
+      POSTGRES_DB: cafe
+    ports:
+      - "5433:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cafe -d cafe"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  db-data:
