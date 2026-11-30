@@ -21,8 +21,8 @@ Branch: `feat/cafe-mvp`. Delivery strategy: `ask-on-risk`. Test runner: `pnpm te
 | T2 F1-1 prune + F1-2 closed types/nav | S1,S6 | delegated (parallel unit A) | done | cc8d371 |
 | T3 F1-3..F1-8 platform + /mercado | S1,S2,S6 | delegated (parallel unit B) | done | ae0b2ef |
 | T4 F1-9 production DB + deploy | S3,S6 | inline | partial: DB + env + Access done; deploy waits for push decision | |
-| T5 F2 catalog/config | S1 | delegated (parallel unit C) | in progress | |
-| T6 F5a historial + F6a alertas sin señal | S1 | delegated (parallel unit D) | in progress | |
+| T5 F2 catalog/config | S1 | delegated (parallel unit C) | done | F2+F5a/F6a commit |
+| T6 F5a historial + F6a alertas sin señal | S1 | delegated (parallel unit D) | done (E2E not run) | F2+F5a/F6a commit |
 | T7 F3 operations + import | S1 | pending (needs T5) | pending | |
 | T8 F4 PMP | S1 | pending (needs T5) | pending | |
 
@@ -38,3 +38,4 @@ Branch: `feat/cafe-mvp`. Delivery strategy: `ask-on-risk`. Test runner: `pnpm te
 - L8: Seam check after units A+B (parent): `pnpm lint` 0, `pnpm typecheck` 0, `pnpm test` with DATABASE_URL 104 files / 647 tests pass, `pnpm build` 0. Parent fixes: lazy PgBoss in daily-quotes test, removed `src/core/company` shim, manifest renamed, CSP dropped api.worldbank.org (+ its test). Risk: items 1, 2 (migrations, auth) -> F1 verifier.
 - L9 (F1-9 partial): Dokploy Postgres `swc-db` (postgres:17, appName swc-db-1eamlw) created and running via Dokploy API; app env set (DATABASE_URL internal host, APP_ORIGIN, BOOTSTRAP_ADMIN_EMAILS, flags; AI keys removed). Cloudflare Access `SWC Monitor (privado)` destinations synced with PRIVATE_ACCESS_DESTINATIONS (+/mercado*, removed pruned routes). App not redeployed: Dokploy builds `main`; the coffee code is on unpushed `feat/cafe-mvp`.
 - L10 (F1 verifier @75f45a9): FAIL. L8 was wrong: typecheck/build were failing; the incremental tsbuildinfo cache hid it (use `tsc --noEmit --incremental false` in seam checks). Fixed: SAME_ORIGIN_SOURCES, zero prices rejected, registration check on /api/news and /api/fuentes, /configuracion restricted to ADMIN on the server. Pending advisory: stale `/landing/` public path rule. Native review not run for this fix.
+- L11: Seam check after C+D (parent, no incremental cache): lint 0, tsc 0, 115 files / 689 tests with DB, build 0. Parent fixes: news route test mocks the registration guard, nav gains Historial; Access destinations include /historial*. Open: E2E historial/alertas not run; FR yield table seeds only FR 88/94/100 (10 FNC rows missing -> pasilla 0, inTable:false; must be entered before F4 is trusted); F3 must FK operation -> coffee_type.code and keep the yield table version; no catch-up run, so alerts appear after the first 17:30 job. Risk: items 1, 2, 4.

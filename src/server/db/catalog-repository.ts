@@ -1,0 +1,77 @@
+import { asc, desc, eq, sql } from "drizzle-orm";
+import type { Catalog } from "@/contracts/catalog";
+import { AppError } from "@/contracts/shared/errors";
+import type { YieldRow } from "@/core/catalog/yield-table";
+import type { Db } from "./client";
+import { coffeeType, unit, yieldTableRow } from "./schema";
+
+/** Turns the expected Postgres constraint errors into a business error; anything else is rethrown. */
+async function translate<T>(work: Promise<T>, messages: Partial<Record<"23505" | "23503", string>>): Promise<T> {
+  try {
+    return await work;
+  } catch (error) {
+    const code = (error as { cause?: { code?: string } }).cause?.code;
+    const message = code === "23505" || code === "23503" ? messages[code] : undefined;
+    if (message) throw new AppError("CONFLICT", message);
+    throw error;
+  }
+}
+
+const found = (rows: unknown[]) => {
+  if (rows.length === 0) throw new AppError("NOT_FOUND", "No existe en el catálogo");
+};
+
+export async function listCatalog(db: Db) {
+  const coffeeTypes = await db.select().from(coffeeType).orderBy(asc(coffeeType.name));
+  const units = await db.select().from(unit).orderBy(asc(unit.name));
+  const [last] = await db.select().from(yieldTableRow).orderBy(desc(yieldTableRow.version)).limit(1);
+  const rows = last ? await db.select().from(yieldTableRow).where(eq(yieldTableRow.version, last.version)).orderBy(asc(yieldTableRow.fr)) : [];
+  const yieldTable = last
+    ? {
+        version: last.version,
+        validFrom: last.validFrom.toISOString(),
+        editedBy: last.editedBy,
+        rows: rows.map(({ fr, kgExcelso, kgPasilla }) => ({ fr, kgExcelso, kgPasilla })),
+      }
+    : null;
+  return { coffeeTypes, units, yieldTable };
+}
+
+export async function createCoffeeType(db: Db, input: { code: string; name: string }): Promise<void> {
+  await translate(db.insert(coffeeType).values(input), { "23505": "Ya existe un tipo de café con ese código" });
+}
+
+export async function updateCoffeeType(db: Db, input: { code: string; name: string; active: boolean }): Promise<void> {
+  const { code, ...changes } = input;
+  found(await db.update(coffeeType).set(changes).where(eq(coffeeType.code, code)).returning());
+}
+
+export async function deleteCoffeeType(db: Db, code: string): Promise<void> {
+  found(
+    await translate(db.delete(coffeeType).where(eq(coffeeType.code, code)).returning(), {
+      "23503": "El tipo de café está en uso: desactívelo en lugar de eliminarlo",
+    }),
+  );
+}
+
+export async function createUnit(db: Db, input: Omit<Catalog["units"][number], "active">): Promise<void> {
+  await translate(db.insert(unit).values(input), { "23505": "Ya existe una unidad con ese código", "23503": "El tipo de café no existe" });
+}
+
+export async function updateUnit(db: Db, input: { code: string; name: string; active: boolean }): Promise<void> {
+  const { code, ...changes } = input;
+  found(await db.update(unit).set(changes).where(eq(unit.code, code)).returning());
+}
+
+export async function deleteUnit(db: Db, code: string): Promise<void> {
+  found(await translate(db.delete(unit).where(eq(unit.code, code)).returning(), { "23503": "La unidad está en uso: desactívela en lugar de eliminarla" }));
+}
+
+/** Inserts a whole new version. Must run inside a transaction: the lock serialises concurrent saves. */
+export async function saveYieldTable(db: Db, rows: readonly YieldRow[], editedBy: string): Promise<number> {
+  await db.execute(sql`select pg_advisory_xact_lock(hashtext('yield_table'))`);
+  const [last] = await db.select({ version: yieldTableRow.version }).from(yieldTableRow).orderBy(desc(yieldTableRow.version)).limit(1);
+  const version = (last?.version ?? 0) + 1;
+  await db.insert(yieldTableRow).values(rows.map((row) => ({ ...row, version, editedBy })));
+  return version;
+}

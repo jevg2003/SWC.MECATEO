@@ -7,6 +7,7 @@ import type { TxContext } from "../db/client";
 import { auditLog, quote } from "../db/schema";
 import { hasTestDb, useTestDb } from "../db/test-db";
 import { createQueues, PRICING_SNAPSHOT_QUEUE } from "../jobs/queues";
+import { saveSetting } from "../settings/settings";
 import { saveDailyQuotes } from "./daily-quotes";
 
 const admin: Actor = { email: "admin@x.co", role: "ADMIN", loadsDailyPrice: false };
@@ -39,6 +40,13 @@ describe.skipIf(!hasTestDb)("saveDailyQuotes (Postgres + pg-boss)", () => {
 
       const saved = await saveDailyQuotes(tx, boss, form("2001-03-05", "2130000", true), admin);
       expect(saved).toMatchObject({ status: "SAVED", valueDate: "2001-03-05" });
+    }));
+
+  it("uses the variation threshold of the market.sources setting", () =>
+    rollback(async (tx) => {
+      await saveSetting(tx.db, { key: "market.sources", value: { mode: "manual", writtenAuthorization: null, variationWarningPct: 10 } }, admin.email);
+      await saveDailyQuotes(tx, boss, form("2001-03-02", "2000000"), admin);
+      expect((await saveDailyQuotes(tx, boss, form("2001-03-05", "2130000"), admin)).status).toBe("SAVED");
     }));
 
   it("stores who loaded it and when, audits it and enqueues pricing.snapshot in the same transaction", () =>

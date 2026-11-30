@@ -9,9 +9,7 @@ import type { Db, TxContext } from "../db/client";
 import { previousQuote, saveQuoteVersion, type Indicator } from "../db/quote-repository";
 import { auditLog, holiday } from "../db/schema";
 import { PRICING_SNAPSHOT_QUEUE } from "../jobs/queues";
-
-// shortcut: DEC-06 default (fncSource.variationWarningPct = 5); read it from `setting` when F2 adds configuration.
-const VARIATION_WARNING_PCT = 5;
+import { readSetting } from "../settings/settings";
 
 const LINES: { indicator: Indicator; field: "fncFr94" | "kcClose" | "pasilla"; unit: string; label: string }[] = [
   { indicator: "FNC_FR94", field: "fncFr94", unit: "COP/carga", label: "Precio interno FNC FR 94" },
@@ -33,12 +31,13 @@ async function warningsFor(db: Db, input: DailyQuotesInput): Promise<QuoteWarnin
   if (!isBusinessDay(input.valueDate, new Set(holidays.map((h) => h.date)))) {
     warnings.push({ kind: "NON_BUSINESS_DAY", message: `${input.valueDate} es fin de semana o festivo: el contrato C no cierra ese día` });
   }
+  const { variationWarningPct } = await readSetting(db, "market.sources");
   for (const line of LINES) {
     const previous = await previousQuote(db, line.indicator, input.valueDate);
     if (!previous) continue;
     // Percent for a warning only, never stored: Number precision is enough here.
     const change = ((Number(input[line.field]) - Number(previous.value)) / Number(previous.value)) * 100;
-    if (Math.abs(change) > VARIATION_WARNING_PCT) {
+    if (Math.abs(change) > variationWarningPct) {
       warnings.push({
         kind: "VARIATION",
         message: `${line.label}: varía ${pct.format(change)} % frente al último dato (${amount.format(Number(previous.value))} del ${previous.valueDate})`,

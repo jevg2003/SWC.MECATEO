@@ -1,0 +1,29 @@
+import type { z } from "zod";
+import { catalogOutput, codeOutput, yieldVersionOutput, type Catalog } from "@/contracts/catalog";
+import { saveSettingOutput, settingsOutput, type SaveSettingInput, type SettingsSnapshot } from "@/contracts/settings";
+import { errorBodySchema } from "@/contracts/shared/errors";
+import { ApiError } from "@/features/mercado/api";
+
+// shortcut: same shape as the private fetchJson of features/mercado/api.ts; move both to src/lib when a third caller appears.
+async function fetchJson<S extends z.ZodType>(url: string, schema: S, method = "GET", body?: unknown): Promise<z.infer<S>> {
+  const response = await fetch(url, { method, headers: { "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const json: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const error = errorBodySchema.safeParse(json);
+    if (!error.success) throw new ApiError(response.status, "INTERNAL", "Error interno");
+    // Invalid input carries the schema messages: show those instead of the generic one.
+    const detail = Object.values(error.data.fields ?? {}).flat().join(". ");
+    throw new ApiError(response.status, error.data.code, detail || error.data.message, error.data.fields);
+  }
+  const parsed = schema.safeParse(json);
+  if (!parsed.success) throw new ApiError(response.status, "INVALID_RESPONSE", "Respuesta no válida del servidor");
+  return parsed.data;
+}
+
+export const fetchSettings = (): Promise<SettingsSnapshot> => fetchJson("/api/settings", settingsOutput);
+export const postSetting = (input: SaveSettingInput) => fetchJson("/api/settings", saveSettingOutput, "POST", input);
+
+export const fetchCatalog = (): Promise<Catalog> => fetchJson("/api/catalog", catalogOutput);
+export const writeCatalog = (path: "types" | "units", method: "POST" | "PATCH" | "DELETE", body: unknown) =>
+  fetchJson(`/api/catalog/${path}`, codeOutput, method, body);
+export const postYieldTable = (rows: unknown) => fetchJson("/api/catalog/yield-table", yieldVersionOutput, "POST", { rows });

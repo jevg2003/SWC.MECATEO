@@ -1,4 +1,4 @@
-import { NewspaperIcon, RadarIcon, SettingsIcon, TrendingUpIcon, type LucideIcon } from "lucide-react";
+import { HistoryIcon, NewspaperIcon, RadarIcon, SettingsIcon, TrendingUpIcon, type LucideIcon } from "lucide-react";
 import type { Role } from "@/core/access/role";
 
 /** Name of the app in the header and the browser tab. */
@@ -17,6 +17,7 @@ export interface NavItem {
 
 export const NAV: readonly NavItem[] = [
   { href: BRAND_HREF, label: "Mercado", icon: TrendingUpIcon },
+  { href: "/historial", label: "Historial", icon: HistoryIcon },
   { href: "/resumen", label: "Resumen", icon: RadarIcon },
   { href: "/noticias", label: "Noticias", icon: NewspaperIcon },
 ];

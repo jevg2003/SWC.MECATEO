@@ -7,6 +7,7 @@ describe("shell navigation", () => {
   it("has the main items in order, Mercado first", () => {
     expect(NAV.map((item) => [item.label, item.href])).toEqual([
       ["Mercado", "/mercado"],
+      ["Historial", "/historial"],
       ["Resumen", "/resumen"],
       ["Noticias", "/noticias"],
     ]);
@@ -19,14 +20,14 @@ describe("shell navigation", () => {
 
   it("shows Configuración and every main item to the Administrator", () => {
     const menu = navFor("ADMIN");
-    expect(labels(menu.main)).toEqual(["Mercado", "Resumen", "Noticias"]);
+    expect(labels(menu.main)).toEqual(["Mercado", "Historial", "Resumen", "Noticias"]);
     expect(labels(menu.footer)).toEqual(["Configuración"]);
   });
 
   it("hides Configuración and Costos from the User", () => {
     const menu = navFor("USER");
     const all = labels([...menu.main, ...menu.footer]);
-    expect(all).toEqual(["Mercado", "Resumen", "Noticias"]);
+    expect(all).toEqual(["Mercado", "Historial", "Resumen", "Noticias"]);
     expect(all).not.toContain("Configuración");
     expect(all).not.toContain("Costos");
   });

@@ -4,6 +4,9 @@ import { TEST_TERM_GROUPS } from "./test-term-groups";
 import { POST } from "@/app/api/news/route";
 import { handleNewsRequest } from "./handler";
 
+// The registration guard has its own tests (src/server/http/require-user.test.ts).
+vi.mock("@/server/http/require-user", () => ({ requireRegistered: async () => null }));
+
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
 const NOW = new Date("2026-10-21T01:00:00.000Z");
 const FLAGS = { newsRss: true, googleNews: true, fncPdf: false };

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigserial, boolean, customType, date, integer, jsonb, numeric, pgEnum, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { bigserial, boolean, check, customType, date, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 // Plan §3.3. F0 shipped app_user/quote/trm_rate; F1-3 adds raw_capture, holiday, setting and audit_log.
 
@@ -91,3 +91,39 @@ export const auditLog = pgTable("audit_log", {
   after: jsonb("after"),
   at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// F2 catalog (DEC-03). F3 references coffee_type.code with a plain foreign key, so a type in use
+// can only be deactivated.
+export const coffeeType = pgTable("coffee_type", {
+  code: text("code").primaryKey(),
+  name: text("name").notNull(),
+  active: boolean("active").notNull().default(true),
+});
+
+export const unit = pgTable(
+  "unit",
+  {
+    code: text("code").primaryKey(),
+    name: text("name").notNull(),
+    kgPerUnit: numeric("kg_per_unit").notNull(),
+    onlyCoffeeType: text("only_coffee_type").references(() => coffeeType.code),
+    active: boolean("active").notNull().default(true),
+  },
+  (t) => [check("unit_kg_per_unit_positive", sql`${t.kgPerUnit} > 0`)],
+);
+
+/** One row per FR and version. A change inserts a whole new version; older rows are never touched. */
+export const yieldTableRow = pgTable(
+  "yield_table_row",
+  {
+    version: integer("version").notNull(),
+    fr: integer("fr").notNull(),
+    kgExcelso: numeric("kg_excelso").notNull(),
+    kgPasilla: numeric("kg_pasilla").notNull(),
+    validFrom: timestamp("valid_from", { withTimezone: true }).notNull().defaultNow(),
+    editedBy: text("edited_by"),
+  },
+  (t) => [primaryKey({ columns: [t.version, t.fr] })],
+);
+
+export * from "../signals/schema";
