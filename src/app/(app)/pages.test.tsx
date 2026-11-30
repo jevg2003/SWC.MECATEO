@@ -19,7 +19,7 @@ vi.mock("@/features/configuracion/reglas-tab", () => ({ ReglasTab: stub("reglas"
 vi.mock("@/features/fuentes/fuentes-view", () => ({ FuentesView: stub("fuentes") }));
 vi.mock("@/features/acerca/acerca-view", () => ({ AcercaView: stub("acerca") }));
 
-import ConfiguracionPage from "./configuracion/page";
+import { ConfiguracionTabs as ConfiguracionPage } from "./configuracion/configuracion-tabs";
 import NoticiasPage from "./noticias/page";
 import ResumenPage from "./resumen/page";
 

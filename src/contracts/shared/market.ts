@@ -2,9 +2,11 @@ import { z } from "zod";
 
 /** Money and rates travel as decimal text: never z.number() for money (plan §6.2, rule 3). */
 export const decimalString = z.string().trim().regex(/^\d+(\.\d+)?$/, { error: "Debe ser un número positivo, con punto decimal" });
-export const copPerCarga = decimalString.brand<"CopPerCarga">();
-export const uscPerLb = decimalString.brand<"UscPerLb">();
-export const copPerKg = decimalString.brand<"CopPerKg">();
+/** A typed price: zero is never a real quote. */
+const priceString = decimalString.refine((value) => Number(value) > 0, { error: "Debe ser mayor que cero" });
+export const copPerCarga = priceString.brand<"CopPerCarga">();
+export const uscPerLb = priceString.brand<"UscPerLb">();
+export const copPerKg = priceString.brand<"CopPerKg">();
 
 export const marketIndicatorIdSchema = z.enum(["TRM", "FNC_FR94", "KC_CLOSE"]);
 export type MarketIndicatorId = z.infer<typeof marketIndicatorIdSchema>;

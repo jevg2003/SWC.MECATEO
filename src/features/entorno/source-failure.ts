@@ -4,7 +4,7 @@ import type { SourceError } from "@/core/domain/result";
 export type SourceErrorKind = SourceError["kind"];
 
 /** Sources the browser reads through this app's own `/api/*` (behind Cloudflare Access). */
-const SAME_ORIGIN_SOURCES: ReadonlySet<SourceId> = new Set(["news-rss", "google-news", "minambiente", "presidencia", "xm"]);
+const SAME_ORIGIN_SOURCES: ReadonlySet<SourceId> = new Set(["news-rss", "google-news"]);
 
 /**
  * An adapter failure that keeps its typed `kind` and HTTP `status`, so screens never have to
