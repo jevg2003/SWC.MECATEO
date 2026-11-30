@@ -1,6 +1,6 @@
-# Production image for a company-controlled environment (Vercel does not use this file).
-# Build:  docker build -t monitor-entorno .
-# Run:    docker run -p 3000:3000 --env-file .env.production monitor-entorno
+# Production image (Dokploy): one replica, migrations run before the server starts.
+# Build:  docker build -t cafe-mvp .
+# Run:    docker run -p 3000:3000 --env-file .env.production cafe-mvp
 
 FROM node:24-alpine AS base
 RUN corepack enable
@@ -31,7 +31,7 @@ COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 # Migrations run before the server on every start (F0-2 option A: drizzle/ and drizzle-orm come with the standalone trace).
 COPY --from=builder --chown=node:node /app/scripts/migrate.mjs ./scripts/migrate.mjs
 
-# Non-root user. Secrets (OPENAI_API_KEY, ...) are passed at runtime, never baked into the image.
+# Non-root user. Secrets (DATABASE_URL, CF_ACCESS_*, ...) are passed at runtime, never baked into the image.
 USER node
 EXPOSE 3000
 # sh -c so a failed migration stops the container instead of starting on an old schema.

@@ -1,17 +1,16 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
+import { TEST_TERM_GROUPS } from "./test-term-groups";
 import { createFetcher } from "@/infrastructure/http/fetcher";
-import { buildProfileTermGroups } from "@/core/company/context";
-import { TEST_COMPANY } from "@/core/company/test-fixtures";
 import { NEWS_FEEDS } from "./feeds";
 import { buildGoogleNewsQueries, buildGoogleNewsUrl } from "./google-news";
 import { loadNews } from "./service";
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
 const NOW = new Date("2026-10-21T01:00:00.000Z");
-const FLAGS = { newsRss: true, googleNews: true, minambiente: true, presidencia: true, xm: true };
+const FLAGS = { newsRss: true, googleNews: true, fncPdf: false };
 
-const NEWS_TERM_GROUPS = buildProfileTermGroups(TEST_COMPANY);
+const NEWS_TERM_GROUPS = TEST_TERM_GROUPS;
 const GOOGLE_URLS = buildGoogleNewsQueries(NEWS_TERM_GROUPS).map(buildGoogleNewsUrl);
 
 const BODY_BY_HOST: Record<string, string> = {

@@ -10,17 +10,12 @@ import { useFilterValues } from "@/components/layouts/use-filter-values";
 import { EventListSkeleton } from "@/components/states/event-list-skeleton";
 import { RegionEmpty } from "@/components/states/region-empty";
 import { SourceNotices } from "@/components/states/source-notices";
-import { hasNit } from "@/core/company/profile";
 import type { Dimension } from "@/core/domain/dimension";
 import { DIMENSION_LABELS } from "@/core/labels";
-import { SECOP_COMPETITOR_NEW_CONTRACT_RULE_ID } from "@/core/rules/secop-competitor-new-contract";
-import { SECOP_EXPIRING_CONTRACT_RULE_ID } from "@/core/rules/secop-expiring-contract";
 import { AlertEvents } from "@/features/avisos/alert-events";
 import type { AlertRow } from "@/features/avisos/alert-row";
 import { SignalDetailSheet } from "@/features/avisos/signal-detail-sheet";
 import { SEVERITY_OPTIONS, TOPIC_OPTIONS } from "@/features/avisos/use-alert-filters";
-import { useRegisterPageContext } from "@/features/asistente/page-context";
-import { signalsContext } from "@/features/asistente/screen-contexts";
 import { useAlertRows, useSignals } from "@/features/entorno/use-signals";
 import { FollowedFilterToggle } from "@/features/seguimiento/followed-filter-toggle";
 import { useFollowed } from "@/features/seguimiento/use-followed";
@@ -29,7 +24,6 @@ import { procesar } from "@/features/trm/use-trm";
 import { formatDiaBogota } from "@/lib/date";
 import { formatCop } from "@/lib/money";
 import { useAlertsStore } from "@/stores/alerts.store";
-import { useActiveCompany } from "@/stores/companies.store";
 import { usePreferencesStore } from "@/stores/preferences.store";
 
 /** Inbox of what changed and has not been reviewed yet (L1), with counts that also filter. */
@@ -39,9 +33,7 @@ export function RadarView() {
   const allAlerts = useAlertsStore((state) => state.alerts);
   const rows = useAlertRows(data.signals);
   const [open, setOpen] = useState<string | null>(null);
-  const company = useActiveCompany();
-  const withContracts = company ? hasNit(company) : false;
-  const { onlyFollowed, followed } = useFollowed(data.contracts);
+  const { onlyFollowed, followed } = useFollowed();
   const { values, set, clear, active } = useFilterValues({ severity: "", dimension: "" });
 
   const newRows = useMemo(() => rows.filter((row) => row.alert.state === "new" && followed(row.signal)), [rows, followed]);
@@ -58,8 +50,6 @@ export function RadarView() {
 
   const trmDays = useMemo(() => procesar(data.trmRecords, thresholds.trmDailyMovePct), [data.trmRecords, thresholds]);
   const today = trmDays.at(-1);
-  const expiring = data.signals.filter((signal) => signal.ruleId === SECOP_EXPIRING_CONTRACT_RULE_ID).length;
-  const competitors = data.signals.filter((signal) => signal.ruleId === SECOP_COMPETITOR_NEW_CONTRACT_RULE_ID && followed(signal)).length;
   const lastReview = allAlerts
     .filter((alert) => alert.state !== "new")
     .map((alert) => alert.updatedAt)
@@ -67,19 +57,12 @@ export function RadarView() {
     .at(-1);
 
   const hiddenByFilter = onlyFollowed && newRows.length === 0 && allNewCount > 0;
-  const secopReady = data.secop.status === "ready";
   const trmReady = data.trm.status === "ready";
-  useRegisterPageContext(
-    signalsContext("/resumen", "Radar", shown.map((row) => row.signal), {
-      filters: { "solo lo que sigo": onlyFollowed ? "sí" : undefined },
-      keyNumbers: today ? [{ label: `TRM del ${today.fecha.slice(0, 10)} (COP por USD)`, value: String(today.valor) }] : [],
-    }),
-  );
 
   const facts: SummaryFact[] = [
     {
       label: "TRM hoy",
-      href: "/economia?tab=trm",
+      href: "/mercado",
       value:
         trmReady && today ? (
           <span className="inline-flex flex-wrap items-baseline justify-end gap-x-2">
@@ -90,12 +73,6 @@ export function RadarView() {
           "Sin dato"
         ),
     },
-    ...(withContracts
-      ? [
-          { label: "Contratos por vencer", href: "/economia?tab=contratacion", value: secopReady ? expiring : "Sin dato" },
-          { label: "Contratos de competidores", href: "/economia?tab=contratacion", value: secopReady ? competitors : "Sin dato" },
-        ]
-      : []),
   ];
 
   const ready = data.hasHydrated && !data.isPending;
@@ -111,7 +88,7 @@ export function RadarView() {
             <FollowedFilterToggle />
           </FilterBar>
         }
-        notices={<SourceNotices sources={[{ name: "la TRM", ...data.trm }, { name: "SECOP II", ...data.secop }]} />}
+        notices={<SourceNotices sources={[{ name: "la TRM", ...data.trm }, { name: "las noticias", ...data.news }]} />}
         asideLabel="Resumen del radar"
         aside={
           ready && (

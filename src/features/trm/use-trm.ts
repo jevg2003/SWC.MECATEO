@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { DEFAULT_THRESHOLDS } from "@/core/company/defaults";
+import { DEFAULT_THRESHOLDS } from "@/core/rules/thresholds";
 import { computeTrmDailyMoves } from "@/core/rules/trm-daily-move";
 import { usePreferencesStore } from "@/stores/preferences.store";
 import { fetchTrm } from "./api";

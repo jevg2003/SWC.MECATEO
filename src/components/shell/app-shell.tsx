@@ -1,18 +1,14 @@
 "use client";
 
-import { HomeIcon, PanelLeftIcon } from "lucide-react";
+import { CoffeeIcon, PanelLeftIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { CSSProperties, ReactNode } from "react";
-import { CompanySwitcher } from "./company-switcher";
-import { BRAND_HREF, CONFIG_ITEM, HOME_HREF, NAV, isNavActive, navTitle } from "./nav";
+import type { Role } from "@/core/access/role";
+import { APP_NAME, BRAND_HREF, isNavActive, navFor, navTitle } from "./nav";
 import { UndoNoticeHost } from "@/components/events/undo-notice";
-import { SwcSymbol } from "@/components/brand/swc-logo";
 import { ThemeTogglerButton } from "@/components/animate-ui/components/buttons/theme-toggler";
 import { Button } from "@/components/ui/button";
-import { AssistantSheet } from "@/features/asistente/assistant-sheet";
-import { useActiveCompany } from "@/stores/companies.store";
-import { PageContextProvider } from "@/features/asistente/page-context";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -38,8 +34,8 @@ import {
 
 function Logo() {
   return (
-    <Link href={BRAND_HREF} aria-label="Smart Work Core, resumen" className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-      <SwcSymbol className="size-7 text-foreground" />
+    <Link href={BRAND_HREF} aria-label={`${APP_NAME}, mercado`} className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+      <CoffeeIcon aria-hidden="true" className="size-7 text-foreground" />
     </Link>
   );
 }
@@ -57,15 +53,16 @@ function MobileTrigger() {
 
 interface Props {
   children: ReactNode;
+  /** Role of the signed-in person: it decides which menu items show. */
+  role: Role;
 }
 
-export function AppShell({ children }: Props) {
+export function AppShell({ children, role }: Props) {
   const pathname = usePathname();
-  const company = useActiveCompany();
   const title = navTitle(pathname);
+  const menu = navFor(role);
 
   return (
-    <PageContextProvider>
     <SidebarProvider
       defaultOpen={false}
       className="h-dvh [--header-height:50px]"
@@ -80,7 +77,7 @@ export function AppShell({ children }: Props) {
           <SidebarGroup>
             <SidebarGroupContent>
               <SidebarMenu>
-                {NAV.map(({ href, label, icon: Icon }) => (
+                {menu.main.map(({ href, label, icon: Icon }) => (
                   <SidebarMenuItem key={href}>
                     <SidebarMenuButton isActive={isNavActive(pathname, href)} tooltip={label} aria-label={label} render={<Link href={href} />}>
                       <Icon aria-hidden="true" />
@@ -94,25 +91,15 @@ export function AppShell({ children }: Props) {
         </SidebarContent>
 
         <SidebarFooter className="items-center justify-center py-3 in-data-[mobile=true]:items-start in-data-[mobile=true]:px-4">
-          <CompanySwitcher />
           <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                isActive={isNavActive(pathname, CONFIG_ITEM.href)}
-                tooltip={CONFIG_ITEM.label}
-                aria-label={CONFIG_ITEM.label}
-                render={<Link href={CONFIG_ITEM.href} />}
-              >
-                <CONFIG_ITEM.icon aria-hidden="true" />
-                <span className="group-data-[collapsible=icon]:sr-only">{CONFIG_ITEM.label}</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton tooltip="Inicio" aria-label="Inicio" render={<Link href={HOME_HREF} />}>
-                <HomeIcon aria-hidden="true" />
-                <span className="group-data-[collapsible=icon]:sr-only">Inicio</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
+            {menu.footer.map(({ href, label, icon: Icon }) => (
+              <SidebarMenuItem key={href}>
+                <SidebarMenuButton isActive={isNavActive(pathname, href)} tooltip={label} aria-label={label} render={<Link href={href} />}>
+                  <Icon aria-hidden="true" />
+                  <span className="group-data-[collapsible=icon]:sr-only">{label}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            ))}
           </SidebarMenu>
           <ThemeTogglerButton variant="ghost" size="icon-sm" direction="ltr" modes={["light", "dark"]} aria-label="Cambiar tema" />
         </SidebarFooter>
@@ -125,7 +112,7 @@ export function AppShell({ children }: Props) {
             <Breadcrumb className="min-w-0">
               <BreadcrumbList className="flex-nowrap">
                 <BreadcrumbItem className="hidden sm:inline-flex">
-                  <BreadcrumbLink render={<Link href={BRAND_HREF} />}>Smart Work Core</BreadcrumbLink>
+                  <BreadcrumbLink render={<Link href={BRAND_HREF} />}>{APP_NAME}</BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden sm:block" />
                 <BreadcrumbItem className="min-w-0">
@@ -134,16 +121,13 @@ export function AppShell({ children }: Props) {
               </BreadcrumbList>
             </Breadcrumb>
           </div>
-          <div className="ml-auto flex shrink-0 items-center gap-2">
-            {pathname !== "/asistente" && company && <AssistantSheet />}
-          </div>
         </header>
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto px-4 pt-4 pb-3 md:px-6 lg:overflow-y-hidden print:overflow-visible">
           <div className="flex min-h-0 flex-1 flex-col">{children}</div>
           <footer className="shrink-0 text-xs text-muted-foreground print:hidden">
             <p>
-              Smart Work Core es una herramienta independiente, sin aval de las entidades que publican los datos.{" "}
+              {APP_NAME}: herramienta independiente, sin aval de las entidades que publican los datos.{" "}
               <Link href="/configuracion?tab=acerca" className="underline underline-offset-4 outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
                 Fuentes y límites
               </Link>
@@ -153,6 +137,5 @@ export function AppShell({ children }: Props) {
         <UndoNoticeHost />
       </SidebarInset>
     </SidebarProvider>
-    </PageContextProvider>
   );
 }

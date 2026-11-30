@@ -1,4 +1,5 @@
-import { MINAMBIENTE_FEED, NEWS_FEEDS } from "@/infrastructure/sources/rss/feeds";
+import type { SourceFlagName } from "@/infrastructure/flags";
+import { NEWS_FEEDS } from "@/infrastructure/sources/rss/feeds";
 
 export type AccessMethod = "browser" | "server";
 
@@ -13,7 +14,7 @@ export interface SourceCatalogEntry {
   /** How often the origin publishes new data, in plain Spanish. */
   frequency: string;
   /** Name of the server flag that can switch the source off, when there is one. */
-  flag?: "newsRss" | "googleNews" | "minambiente" | "presidencia" | "xm";
+  flag?: SourceFlagName;
 }
 
 const DATOS = "datos.gov.co";
@@ -30,125 +31,33 @@ export const CATALOG = {
     id: "trm",
     name: "TRM",
     organization: "Superintendencia Financiera de Colombia",
-    url: "https://www.datos.gov.co/resource/mcec-87by.json",
+    url: "https://www.datos.gov.co/resource/32sa-8pi3.json",
     license: CC_SA,
     attribution: `Superintendencia Financiera de Colombia vía ${DATOS}`,
     access: "browser",
     frequency: "Diaria (días hábiles)",
   },
-  secop: {
-    id: "secop",
-    name: "SECOP II",
-    organization: "Agencia Nacional de Contratación Pública - Colombia Compra Eficiente",
-    url: "https://www.datos.gov.co/resource/jbjy-vk9h.json",
-    license: CC_SA,
-    attribution: `Colombia Compra Eficiente vía ${DATOS}`,
-    access: "browser",
-    frequency: "Diaria",
-  },
-  pib: {
-    id: "pib",
-    name: "Banco Mundial: PIB",
-    organization: "Banco Mundial",
-    url: "https://api.worldbank.org/v2/country/COL/indicator/NY.GDP.MKTP.KD.ZG",
-    license: "CC BY 4.0",
-    attribution: "Banco Mundial – World Development Indicators",
-    access: "browser",
-    frequency: "Anual",
-  },
-  ipc: {
-    id: "ipc",
-    name: "Banco Mundial: inflación (IPC)",
-    organization: "Banco Mundial",
-    url: "https://api.worldbank.org/v2/country/COL/indicator/FP.CPI.TOTL.ZG",
-    license: "CC BY 4.0",
-    attribution: "Banco Mundial – World Development Indicators",
-    access: "browser",
-    frequency: "Anual",
-  },
-  exports: {
-    id: "exports",
-    name: "Exportaciones",
-    organization: "Ministerio de Comercio, Industria y Turismo (MinCIT)",
-    url: "https://www.datos.gov.co/resource/vwqt-xc3z.json",
-    license: CC_SA,
-    attribution: `MinCIT vía ${DATOS}`,
-    access: "browser",
-    frequency: "Trimestral",
-  },
-  supersociedades: {
-    id: "supersociedades",
-    name: "Supersociedades",
-    organization: "Superintendencia de Sociedades",
-    url: "https://www.datos.gov.co/resource/6cat-2gcs.json",
-    license: CC_SA,
-    attribution: `Superintendencia de Sociedades vía ${DATOS}`,
-    access: "browser",
-    frequency: "Anual",
+  fnc: {
+    id: "fnc",
+    name: "Precio interno y contrato C (FNC)",
+    organization: "Federación Nacional de Cafeteros de Colombia",
+    url: "https://federaciondecafeteros.org/public/",
+    license: "Solo uso personal sin autorización escrita; se ingresa a mano (DEC-06)",
+    attribution: "Federación Nacional de Cafeteros de Colombia",
+    access: "server",
+    frequency: "Diaria (días hábiles)",
+    flag: "fncPdf",
   },
   googleNews: {
     id: "google-news",
     name: "Google News",
     organization: "Google",
     url: "https://news.google.com/",
-    license: "Uso personal y no comercial (riesgo aceptado)",
+    license: "Uso personal y no comercial (inactiva por defecto)",
     attribution: "Google News (solo titular, medio, fecha y enlace)",
     access: "server",
     frequency: "Continua",
     flag: "googleNews",
-  },
-  minambiente: {
-    id: "minambiente",
-    name: "Minambiente",
-    organization: MINAMBIENTE_FEED.outlet,
-    url: "https://www.minambiente.gov.co/",
-    license: "Solo titular, fecha y enlace (derechos del Ministerio)",
-    attribution: MINAMBIENTE_FEED.outlet,
-    access: "server",
-    frequency: "Varias veces por semana",
-    flag: "minambiente",
-  },
-  presidencia: {
-    id: "presidencia",
-    name: "Decretos de Presidencia",
-    organization: "Departamento Administrativo de la Presidencia de la República (DAPRE)",
-    url: "https://www.datos.gov.co/resource/88h2-dykw.json",
-    license: CC_SA,
-    attribution: `DAPRE vía ${DATOS}`,
-    access: "server",
-    frequency: "Cuando se expide un decreto",
-    flag: "presidencia",
-  },
-  curated: {
-    id: "curated",
-    name: "Normas curadas",
-    organization: "Equipo del prototipo",
-    url: "/regulacion",
-    license: "Texto propio con enlace a la norma original",
-    attribution: "Curado a mano a partir de fuentes oficiales",
-    access: "browser",
-    frequency: "Manual",
-  },
-  xm: {
-    id: "xm",
-    name: "XM: energía eléctrica",
-    organization: "XM S.A. E.S.P.",
-    url: "https://servapibi.xm.com.co/hourly",
-    license: "Datos públicos de XM (sin licencia abierta declarada)",
-    attribution: "XM S.A. E.S.P.",
-    access: "server",
-    frequency: "Diaria",
-    flag: "xm",
-  },
-  ai: {
-    id: "ai",
-    name: "Asistente de IA",
-    organization: "Proveedor de IA configurado en el servidor",
-    url: "/asistente",
-    license: "Según el proveedor; la respuesta no es una fuente oficial",
-    attribution: "Modelo de lenguaje; cita las fuentes que usa",
-    access: "server",
-    frequency: "Bajo demanda",
   },
   access: {
     id: "access",

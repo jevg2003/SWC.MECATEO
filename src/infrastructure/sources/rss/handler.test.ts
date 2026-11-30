@@ -1,13 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
+import { TEST_TERM_GROUPS } from "./test-term-groups";
 import { POST } from "@/app/api/news/route";
-import { buildProfileTermGroups } from "@/core/company/context";
-import { TEST_COMPANY } from "@/core/company/test-fixtures";
 import { handleNewsRequest } from "./handler";
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
 const NOW = new Date("2026-10-21T01:00:00.000Z");
-const FLAGS = { newsRss: true, googleNews: true, minambiente: true, presidencia: true, xm: true };
+const FLAGS = { newsRss: true, googleNews: true, fncPdf: false };
 
 const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
   const url = String(input);
@@ -15,7 +14,7 @@ const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
   return new Response("down", { status: 503 });
 }) as unknown as typeof fetch;
 
-const TERM_GROUPS = buildProfileTermGroups(TEST_COMPANY);
+const TERM_GROUPS = TEST_TERM_GROUPS;
 
 const post = (body: unknown) =>
   new Request("http://localhost/api/news", { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body), headers: { "content-type": "application/json" } });
@@ -77,7 +76,7 @@ describe("POST /api/news", () => {
     expect(response.status).toBe(400);
   });
 
-  it("requires the term groups of the company, in bounded size", async () => {
+  it("requires the term groups, in bounded size", async () => {
     vi.mocked(fetchImpl).mockClear();
     expect((await call({ termGroups: undefined })).status).toBe(400);
     expect((await call({ termGroups: [] })).status).toBe(400);

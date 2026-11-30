@@ -14,33 +14,25 @@ import { EventListSkeleton } from "@/components/states/event-list-skeleton";
 import { RegionEmpty } from "@/components/states/region-empty";
 import { SourceNotices } from "@/components/states/source-notices";
 import { Button } from "@/components/ui/button";
-import { withNitCompetitors } from "@/core/company/profile";
 import type { Severity } from "@/core/domain/dimension";
 import type { Signal } from "@/core/domain/signal";
 import { DIMENSION_LABELS, SEVERITY_LABELS } from "@/core/labels";
-import { contractSubject, isFollowed, signalSubject } from "@/core/rules/watch-subject";
+import { isFollowed, signalSubject } from "@/core/rules/watch-subject";
 import { bogotaDateKey } from "@/core/time/bogota";
 import { buildTimeline, type TimelineEvent } from "@/core/usecases/build-timeline";
-import { whyItMatters } from "@/core/usecases/why-it-matters";
-import { useRegisterPageContext } from "@/features/asistente/page-context";
-import { timelineContext } from "@/features/asistente/screen-contexts";
 import { SignalDetailSheet } from "@/features/avisos/signal-detail-sheet";
 import { SOURCES } from "@/features/entorno/sources";
 import { useNews } from "@/features/entorno/use-news";
-import { useRegulation } from "@/features/entorno/use-regulation";
 import { useSignals } from "@/features/entorno/use-signals";
 import { DateRangeFilter, type DayRange } from "@/features/filtros/date-range-filter";
 import { FollowedFilterToggle } from "@/features/seguimiento/followed-filter-toggle";
-import { useCompany } from "@/stores/companies.store";
 import { useWatchlistStore } from "@/stores/watchlist.store";
 
 const PAGE_SIZE = 30;
 
 const KIND_LABELS: Record<TimelineEvent["kind"], string> = {
   signal: "Aviso",
-  contract: "Contrato",
   news: "Noticia",
-  regulation: "Norma",
 };
 
 const SEVERITY_TONE: Record<Severity, EventTone> = { alert: "high", watch: "medium", info: "low" };
@@ -50,44 +42,33 @@ const options = (labels: Record<string, string>) => Object.entries(labels).map((
 export function TimelineView() {
   const data = useSignals();
   const news = useNews();
-  const regulation = useRegulation();
   const { values, set, clear: clearValues, active } = useFilterValues({ kind: "", dimension: "" });
   const [dates, setDates] = useState<DayRange | undefined>();
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [open, setOpen] = useState<Signal | null>(null);
-  const company = useCompany();
 
   const events = useMemo(
     () =>
       buildTimeline({
         signals: data.signals,
-        contracts: data.contracts,
-        // Only headlines that mention the terms of the company, so the timeline is not flooded.
+        // Only headlines that mention an active term, so the timeline is not flooded.
         news: news.items.filter((item) => item.matches.length > 0),
-        regulations: [],
-        regulationItems: regulation.items,
-        competitorNits: withNitCompetitors(company).map((competitor) => competitor.nit),
       }),
-    [company, data.signals, data.contracts, news.items, regulation.items],
+    [data.signals, news.items],
   );
 
   const onlyFollowed = useWatchlistStore((state) => state.onlyFollowed);
-  const competitorNits = useWatchlistStore((state) => state.competitorNits);
   const indicators = useWatchlistStore((state) => state.indicators);
   const signalsById = useMemo(() => new Map(data.signals.map((signal) => [`signal:${signal.id}`, signal])), [data.signals]);
 
   const filtered = useMemo(() => {
     let result = events.filter((event) => (!values.kind || event.kind === values.kind) && (!values.dimension || event.dimension === values.dimension));
     if (onlyFollowed) {
-      const supplierNitByContractId = new Map(data.contracts.map((contract) => [contract.id, contract.supplierNit]));
-      const contractsById = new Map(data.contracts.map((contract) => [`contract:${contract.id}`, contract]));
-      const watchlist = { competitorNits, indicators };
-      // News and regulation have no competitor or indicator, so they stay out of a "followed only" view.
+      const watchlist = { indicators };
+      // News has no indicator, so it stays out of a "followed only" view.
       result = result.filter((event) => {
         const signal = signalsById.get(event.id);
-        if (signal) return isFollowed(signalSubject(signal, supplierNitByContractId), watchlist);
-        const contract = contractsById.get(event.id);
-        return contract ? isFollowed(contractSubject(contract), watchlist) : false;
+        return signal ? isFollowed(signalSubject(signal), watchlist) : false;
       });
     }
     if (!dates) return result;
@@ -95,7 +76,7 @@ export function TimelineView() {
       const day = bogotaDateKey(event.at);
       return day >= dates.fromDate && day <= dates.toDate;
     });
-  }, [events, values, dates, onlyFollowed, competitorNits, indicators, data.contracts, signalsById]);
+  }, [events, values, dates, onlyFollowed, indicators, signalsById]);
 
   const shown = filtered.slice(0, visible);
   const isFiltering = filtered.length !== events.length;
@@ -109,7 +90,6 @@ export function TimelineView() {
     for (const event of events) counts.set(event.kind, (counts.get(event.kind) ?? 0) + 1);
     return [...counts].map(([value, count]) => ({ value, label: KIND_LABELS[value as TimelineEvent["kind"]], count, icon: TIMELINE_KIND_ICONS[value as TimelineEvent["kind"]] }));
   }, [events]);
-  useRegisterPageContext(timelineContext(filtered, events.length, { "solo lo que sigo": onlyFollowed ? "sí" : undefined }));
 
   return (
     <>
@@ -122,7 +102,7 @@ export function TimelineView() {
             <FollowedFilterToggle />
           </FilterBar>
         }
-        notices={<SourceNotices sources={[{ name: "la TRM", ...data.trm }, { name: "SECOP II", ...data.secop }]} />}
+        notices={<SourceNotices sources={[{ name: "la TRM", ...data.trm }, { name: "las noticias", ...data.news }]} />}
         asideLabel="Resumen de la línea de tiempo"
         aside={
           !data.isPending && (
@@ -140,7 +120,7 @@ export function TimelineView() {
           <RegionEmpty
             title="No hay eventos para mostrar"
             description={
-              isFiltering ? "Ningún evento cumple estos filtros o su lista de seguimiento. Quite alguno para ver más." : "Todavía no hay avisos ni contratos con los datos de hoy."
+              isFiltering ? "Ningún evento cumple estos filtros o su lista de seguimiento. Quite alguno para ver más." : "Todavía no hay avisos ni noticias con los datos de hoy."
             }
             action={isFiltering ? { label: "Limpiar filtros", onClick: clear } : undefined}
           />
@@ -162,7 +142,6 @@ export function TimelineView() {
                     topic={DIMENSION_LABELS[event.dimension]}
                     badge={event.severity ? { label: SEVERITY_LABELS[event.severity], tone: SEVERITY_TONE[event.severity] } : undefined}
                     detail={event.detail}
-                    why={signal ? whyItMatters(signal, company) : undefined}
                     href={event.url}
                     onOpen={signal ? () => setOpen(signal) : undefined}
                   />
@@ -178,7 +157,6 @@ export function TimelineView() {
             )}
             <div className="flex flex-col gap-1 px-3 py-2">
               <ProvenanceNote attribution={SOURCES.trm.attribution} license={SOURCES.trm.license} fetchedAt={data.trm.updatedAt} />
-              <ProvenanceNote attribution={SOURCES.secop.attribution} license={SOURCES.secop.license} fetchedAt={data.secop.updatedAt} />
             </div>
           </>
         )}

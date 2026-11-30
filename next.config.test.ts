@@ -19,7 +19,7 @@ describe("security headers", () => {
     const csp = buildContentSecurityPolicy({ dev: false });
     const directives = Object.fromEntries(csp.split("; ").map((part) => [part.split(" ")[0], part]));
     expect(directives["default-src"]).toBe("default-src 'self'");
-    expect(directives["connect-src"]).toBe("connect-src 'self' https://www.datos.gov.co https://api.worldbank.org");
+    expect(directives["connect-src"]).toBe("connect-src 'self' https://www.datos.gov.co");
     expect(directives["img-src"]).toBe("img-src 'self' data: blob:");
     expect(directives["style-src"]).toBe("style-src 'self' 'unsafe-inline'");
     expect(directives["script-src"]).toBe("script-src 'self' 'unsafe-inline'");

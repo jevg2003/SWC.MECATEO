@@ -13,7 +13,7 @@ const LICENSE = "Solo titular, medio, fecha y enlace (derechos del medio)";
 
 export interface NewsQuery {
   limit?: number;
-  /** Term groups of the active company: the server builds its Google News searches from them. */
+  /** News term groups: the server builds its Google News searches from them. */
   termGroups: readonly TermGroup[];
 }
 

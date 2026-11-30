@@ -5,7 +5,6 @@ import type { Clock } from "../ports/clock";
 import { matchTermGroups, type TermGroup } from "../text/match";
 import { bogotaDateKey } from "../time/bogota";
 import { makeSignalId } from "./dedupe";
-import { pestelForNewsTerm, type NewsTermGroupKey } from "./pestel-mapping";
 
 export const NEWS_KEYWORD_MENTION_RULE_ID = "news.keyword-mention.v1";
 
@@ -14,14 +13,10 @@ export const NEWS_WINDOW_DAYS = 7;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/**
- * Only these term groups raise signals (proposal §4.6): a mention of the company or a competitor
- * (market) and regulation or sustainability terms (regulation). Sector and operational-risk terms
- * are still highlighted on the Noticias screen but would flood the radar, so they raise nothing.
- */
-const SIGNAL_GROUPS: Partial<Record<string, { dimension: Dimension; key: NewsTermGroupKey }>> = {
-  company: { dimension: "market", key: "company" },
-  regulation: { dimension: "regulation", key: "regulation" },
+/** Only these term groups raise signals; any other group is still highlighted on the Noticias screen. */
+const SIGNAL_GROUPS: Partial<Record<string, { dimension: Dimension }>> = {
+  coffee: { dimension: "news" },
+  market: { dimension: "news" },
 };
 
 export interface NewsKeywordMentionInput {
@@ -33,7 +28,7 @@ export interface NewsKeywordMentionInput {
 
 /**
  * A headline published in the last 7 days (exactly 7 days ago counts; future dates do not) mentions
- * a term of the company or competitors group or of the regulation group. Severity is always `info`.
+ * a term of a news group. Severity is always `info`.
  * One signal per item and group, so the rule text can name the group and the first term matched.
  */
 export function detectNewsKeywordMentions({ news, groups, clock }: NewsKeywordMentionInput): Signal[] {
@@ -54,7 +49,6 @@ export function detectNewsKeywordMentions({ news, groups, clock }: NewsKeywordMe
           ruleId: NEWS_KEYWORD_MENTION_RULE_ID,
           ruleText: `Un titular de los últimos ${NEWS_WINDOW_DAYS} días menciona "${match.term}" (grupo: ${group.label})`,
           dimension: config.dimension,
-          pestel: pestelForNewsTerm(config.key, match.term),
           severity: "info",
           kind: "event",
           title: item.title,

@@ -6,7 +6,7 @@ const query = (error: unknown) => ({ isError: true, error, data: undefined, data
 
 describe("toSourceView errorKind", () => {
   it("exposes the real kind of a SourceFailure", () => {
-    const view = toSourceView(query(new SourceFailure({ sourceId: "secop", kind: "rate_limited", message: "x" })));
+    const view = toSourceView(query(new SourceFailure({ sourceId: "trm", kind: "rate_limited", message: "x" })));
     expect(view.errorKind).toBe("rate_limited");
   });
 

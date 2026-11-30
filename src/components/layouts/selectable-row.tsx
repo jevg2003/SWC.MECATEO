@@ -29,7 +29,7 @@ interface Props {
   onSelect: () => void;
 }
 
-/** A row of a list-detail list that is not an event (a company, a dimension): one line, one badge, one click. */
+/** A row of a list-detail list that is not an event (a source, a dimension): one line, one badge, one click. */
 export function SelectableRow({ title, subtitle, badge, media, selected, onSelect }: Props) {
   return (
     <li aria-current={selected ? "true" : undefined} className={cn("transition-colors hover:bg-muted/50", selected && "bg-muted")}>

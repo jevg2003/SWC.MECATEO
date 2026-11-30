@@ -5,9 +5,9 @@ import { useAlertsStore } from "@/stores/alerts.store";
 import { makeSignal } from "@/stores/test-utils";
 import { SignalDetail } from "./signal-detail";
 
-const SIGNAL = makeSignal("secop.expiring-contract.v1:CO1.PCCNTR.1:2026-10-12", {
+const SIGNAL = makeSignal("trm.daily-move.v1:trm:2026-10-12", {
   evidence: [
-    { kind: "contract", ref: "CO1.PCCNTR.1" },
+    { kind: "observation", ref: "trm:2026-10-12" },
     { kind: "news", ref: "https://example.com/nota" },
   ],
 });
@@ -23,8 +23,8 @@ describe("SignalDetail evidence", () => {
 
     const items = screen.getByRole("heading", { name: "Evidencia" }).parentElement!.querySelectorAll("li");
     expect(items).toHaveLength(2);
-    expect(items[0].querySelector('svg.lucide-file-text[aria-hidden="true"]')).not.toBeNull();
+    expect(items[0].querySelector('svg.lucide-eye[aria-hidden="true"]')).not.toBeNull();
     expect(items[1].querySelector('svg.lucide-newspaper[aria-hidden="true"]')).not.toBeNull();
-    expect(items[0]).toHaveTextContent("CO1.PCCNTR.1");
+    expect(items[0]).toHaveTextContent("trm:2026-10-12");
   });
 });

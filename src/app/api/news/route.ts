@@ -7,7 +7,7 @@ const cachedFetch: typeof fetch = (input, init) => fetch(input, { ...init, next:
 
 /**
  * Closed proxy for the media RSS feeds (no CORS in the browser). The client may only name a feed id
- * from `NEWS_FEEDS` and send the term groups of its company; it can never pass a URL.
+ * from `NEWS_FEEDS` and send its news term groups; it can never pass a URL.
  */
 export async function POST(request: Request) {
   return handleNewsRequest(request, { fetchImpl: cachedFetch });

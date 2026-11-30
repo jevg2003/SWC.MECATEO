@@ -11,38 +11,19 @@ describe("SeguimientoSettings", () => {
   beforeEach(() => resetStores());
   afterEach(cleanup);
 
-  it("lists every configured competitor as followed and every indicator", () => {
+  it("lists the TRM as followed", () => {
     render(<SeguimientoSettings />);
-
-    expect(screen.getByRole("button", { name: "Dejar de seguir a Competidora Uno" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "Dejar de seguir a Competidora Dos" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Dejar de seguir a Competidora Tres" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Dejar de seguir TRM (dólar)" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "Seguir PIB real" })).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByRole("button", { name: "Seguir Inflación anual (IPC)" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Seguir Exportaciones" })).toBeInTheDocument();
   });
 
-  it("removes and adds a competitor in the watchlist", async () => {
+  it("toggles an indicator", async () => {
     const user = userEvent.setup();
     render(<SeguimientoSettings />);
 
-    await user.click(screen.getByRole("button", { name: "Dejar de seguir a Competidora Uno" }));
-    expect(useWatchlistStore.getState().competitorNits).not.toContain("900000002");
-    expect(screen.getByRole("button", { name: "Seguir a Competidora Uno" })).toHaveAttribute("aria-pressed", "false");
-
-    await user.click(screen.getByRole("button", { name: "Seguir a Competidora Uno" }));
-    expect(useWatchlistStore.getState().competitorNits).toContain("900000002");
-  });
-
-  it("toggles indicators", async () => {
-    const user = userEvent.setup();
-    render(<SeguimientoSettings />);
-
-    await user.click(screen.getByRole("button", { name: "Seguir Exportaciones" }));
-    expect(useWatchlistStore.getState().indicators).toContain("exportaciones");
     await user.click(screen.getByRole("button", { name: "Dejar de seguir TRM (dólar)" }));
     expect(useWatchlistStore.getState().indicators).not.toContain("trm");
+    await user.click(screen.getByRole("button", { name: "Seguir TRM (dólar)" }));
+    expect(useWatchlistStore.getState().indicators).toContain("trm");
   });
 
   it("says honestly which indicators produce signals today", () => {

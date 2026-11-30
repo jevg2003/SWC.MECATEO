@@ -1,12 +1,12 @@
 import { z } from "zod";
-import { termGroupSchema } from "@/core/company/context";
+import { termGroupSchema } from "@/core/news/settings";
 import { createFetcher } from "@/infrastructure/http/fetcher";
 import { readFlags, type SourceFlags } from "@/infrastructure/flags";
 import { NEWS_SOURCE_IDS } from "./feeds";
 import { loadNews } from "./service";
 
 /**
- * The answer depends on the company that asks and travels in a POST, so the browser and CDNs never keep it.
+ * The answer depends on the term groups the browser sends in a POST, so the browser and CDNs never keep it.
  * The upstream feeds keep their 30 minute cache in the Next fetch cache (see the route).
  */
 export const NEWS_CACHE_CONTROL = "private, no-store";
@@ -18,8 +18,8 @@ const FEED_TIMEOUT_MS = 12_000;
 const MAX_BODY_BYTES = 64 * 1024;
 
 /**
- * The only inputs a client can send: an optional feed id from the closed list, a limit and the term groups of
- * its company (the profile lives in the browser). Strict on purpose: any other field (for example `url`) is rejected.
+ * The only inputs a client can send: an optional feed id from the closed list, a limit and the news term groups
+ * of the browser. Strict on purpose: any other field (for example `url`) is rejected.
  */
 export const newsRequestSchema = z.strictObject({
   feed: z.enum(NEWS_SOURCE_IDS).optional(),

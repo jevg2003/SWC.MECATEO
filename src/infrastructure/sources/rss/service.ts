@@ -1,4 +1,4 @@
-import { COLOMBIAN_OUTLETS } from "@/core/company/defaults";
+import { COLOMBIAN_OUTLETS } from "@/core/news/settings";
 import { matchTermGroups, type TermGroup } from "@/core/text/match";
 import { isColombianOutlet } from "@/core/usecases/match-news";
 import type { Fetcher } from "@/infrastructure/http/fetcher";
@@ -47,7 +47,7 @@ export interface LoadNewsOptions {
   feedId?: NewsSourceId;
   limit: number;
   /**
-   * Term groups for the Google News queries and the relevance order. They come from the company profile the browser
+   * Term groups for the Google News queries and the relevance order. They come from the news settings the browser
    * sends, validated by the request handler; they can only shape a search, never choose a URL.
    */
   termGroups: readonly TermGroup[];

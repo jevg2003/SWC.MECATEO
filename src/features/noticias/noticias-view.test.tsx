@@ -3,13 +3,13 @@ import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { NewsItem } from "@/core/domain/news";
 import type { Result } from "@/core/domain/result";
-import { fakeAdapter, fakeContainer, renderWithQuery, resetStores, secopOk, TEST_NOW } from "@/features/entorno/test-utils";
+import { fakeAdapter, fakeContainer, renderWithQuery, resetStores, TEST_NOW } from "@/features/entorno/test-utils";
 import type { NewsData } from "@/infrastructure/sources/rss/client-adapter";
 
 const newsFetch = vi.fn();
 
 vi.mock("@/features/entorno/container", () => ({
-  getContainer: () => fakeContainer(vi.fn().mockResolvedValue(secopOk([])), { news: fakeAdapter("news-rss", newsFetch) }),
+  getContainer: () => fakeContainer({ news: fakeAdapter("news-rss", newsFetch) }),
 }));
 
 import { NoticiasView } from "./noticias-view";
@@ -35,9 +35,9 @@ const item = (id: string, title: string, outlet: string, publishedAt: string, vi
 });
 
 const ITEMS: NewsItem[] = [
-  item("a", "Empresa Ejemplo invierte en Itagüí", "Portafolio", "2026-10-19T15:00:00.000Z"),
-  item("b", "El precio del gas natural sube en el Valle", "El Tiempo", "2026-10-21T15:00:00.000Z"),
-  item("c", "Nuevas reglas de economía circular para envases", "Valora Analitik", "2026-10-17T15:00:00.000Z", "google-news"),
+  item("a", "Sube el precio del café en Colombia", "Portafolio", "2026-10-19T15:00:00.000Z"),
+  item("b", "Helada en Brasil dispara el arabica", "El Tiempo", "2026-10-21T15:00:00.000Z"),
+  item("c", "La roya amenaza la cosecha cafetera", "Valora Analitik", "2026-10-17T15:00:00.000Z", "google-news"),
   item("d", "Un titular sin nada que ver", "La República", "2026-10-16T15:00:00.000Z"),
 ];
 
@@ -56,24 +56,24 @@ describe("NoticiasView", () => {
   it("lists headlines that mention the configured terms, with a safe external link, outlet, date and matched terms", async () => {
     renderWithQuery(<NoticiasView />);
 
-    const link = await screen.findByRole("link", { name: /Empresa Ejemplo invierte en Itagüí/ });
+    const link = await screen.findByRole("link", { name: /Sube el precio del café en Colombia/ });
     expect(link).toHaveAttribute("href", "https://example.test/a");
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
     const row = link.closest("li") as HTMLElement;
     expect(within(row).getByText(/Portafolio/)).toBeInTheDocument();
     expect(within(row).getByTitle(/19\/10\/2026/)).toBeInTheDocument();
-    expect(within(row).getByText("Empresa Ejemplo, Itagüí")).toBeInTheDocument();
+    expect(within(row).getByText("café")).toBeInTheDocument();
     expect(screen.queryByText("Un titular sin nada que ver")).not.toBeInTheDocument();
   });
 
   it("labels Google News items 'vía Google News' and keeps the original outlet", async () => {
     renderWithQuery(<NoticiasView />);
 
-    const row = (await screen.findByRole("link", { name: /Nuevas reglas de economía circular/ })).closest("li") as HTMLElement;
+    const row = (await screen.findByRole("link", { name: /La roya amenaza la cosecha cafetera/ })).closest("li") as HTMLElement;
     expect(within(row).getByText("vía Google News")).toBeInTheDocument();
     expect(within(row).getByText("Valora Analitik")).toBeInTheDocument();
-    const direct = (await screen.findByRole("link", { name: /Empresa Ejemplo invierte/ })).closest("li") as HTMLElement;
+    const direct = (await screen.findByRole("link", { name: /Sube el precio del café/ })).closest("li") as HTMLElement;
     expect(within(direct).queryByText("vía Google News")).not.toBeInTheDocument();
   });
 
@@ -86,12 +86,12 @@ describe("NoticiasView", () => {
     expect(within(summary).getByText("Titulares leídos").parentElement).toHaveTextContent("4");
   });
 
-  it("orders by relevance (company, regulation, operations) and not only by date", async () => {
+  it("orders by relevance (coffee, then international market) and not only by date", async () => {
     renderWithQuery(<NoticiasView />);
 
-    await screen.findByRole("link", { name: /Empresa Ejemplo invierte/ });
+    await screen.findByRole("link", { name: /Sube el precio del café/ });
     const titles = screen.getAllByRole("link").map((link) => link.textContent ?? "");
-    const order = [/Empresa Ejemplo invierte/, /economía circular/, /gas natural/].map((pattern) => titles.findIndex((title) => pattern.test(title)));
+    const order = [/precio del café/, /roya/, /arabica/].map((pattern) => titles.findIndex((title) => pattern.test(title)));
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(order.every((index) => index >= 0)).toBe(true);
   });
@@ -143,7 +143,7 @@ describe("NoticiasView", () => {
 
     expect(await screen.findByText(/No pudimos leer: El Colombiano/)).toBeInTheDocument();
     expect(screen.getByText(/Fuente desactivada: Google News/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Empresa Ejemplo invierte/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Sube el precio del café/ })).toBeInTheDocument();
   });
 
   it("shows the source, license and date of the data", async () => {

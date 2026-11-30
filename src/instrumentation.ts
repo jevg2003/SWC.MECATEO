@@ -7,7 +7,7 @@ declare global {
 /** Runs once per server start. The globalThis guard keeps one pg-boss across dev hot reloads. */
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
-  // No database configured (e.g. `next build`, Vercel previews): skip background jobs.
+  // No database configured (e.g. `next build`): skip background jobs.
   if (!process.env.DATABASE_URL) return;
   await import("@/lib/zod-config");
   const { startBoss } = await import("@/server/jobs/boss");

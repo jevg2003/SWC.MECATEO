@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { freeText } from "@/core/company/fields";
+import { freeText } from "@/core/text/fields";
 
 export const DISMISS_NOTE_REQUIRED = "Escriba una nota para descartar el aviso.";
 

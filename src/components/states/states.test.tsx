@@ -40,13 +40,13 @@ describe("SourceNotices", () => {
     render(
       <SourceNotices
         sources={[
-          { name: "SECOP II", status: "error", errorMessage: "No respondió a tiempo.", retry },
+          { name: "la TRM", status: "error", errorMessage: "No respondió a tiempo.", retry },
           { name: "la TRM", status: "ready", isStale: false },
         ]}
       />,
     );
 
-    expect(screen.getByText("No pudimos consultar SECOP II")).toBeInTheDocument();
+    expect(screen.getByText("No pudimos consultar la TRM")).toBeInTheDocument();
     expect(screen.getByText(/Los demás datos siguen disponibles/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Reintentar" }));
     expect(retry).toHaveBeenCalledTimes(1);

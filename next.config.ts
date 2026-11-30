@@ -3,7 +3,7 @@ import path from "node:path";
 import { LEGACY_REDIRECTS } from "./src/lib/legacy-redirects";
 
 /** Origins the browser calls directly (client adapters). Everything else goes through our own `/api` routes. */
-const BROWSER_CONNECT_ORIGINS = ["https://www.datos.gov.co", "https://api.worldbank.org"];
+const BROWSER_CONNECT_ORIGINS = ["https://www.datos.gov.co"];
 
 /**
  * Static CSP (no nonce): a nonce forces dynamic rendering and conflicts with PPR.

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { MAX_ALERTS, createAlertsStore } from "./alerts.store";
-import { UNSCOPED_COMPANY, scopedKey } from "./company-scope";
+import { storeKey } from "./store-keys";
 import { createFakeClock, createMemoryStorage, makeSignal } from "./test-utils";
 
-const ALERTS_STORAGE_KEY = scopedKey(UNSCOPED_COMPANY, "alerts");
+const ALERTS_STORAGE_KEY = storeKey("alerts");
 
 function setup() {
   const storage = createMemoryStorage();
@@ -129,7 +129,7 @@ describe("alerts store", () => {
   it("persists under a versioned key and rehydrates on demand", async () => {
     const { storage, clock, store } = setup();
     store.getState().createFromSignal(makeSignal("s1"));
-    expect(ALERTS_STORAGE_KEY).toBe("swc:_:alerts:v1");
+    expect(ALERTS_STORAGE_KEY).toBe("cafe:alerts:v1");
     expect(JSON.parse(storage.data.get(ALERTS_STORAGE_KEY)!).version).toBe(1);
 
     const fresh = createAlertsStore({ storage, clock });

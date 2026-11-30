@@ -21,8 +21,9 @@ const snapshotJobs = async (tx: TxContext, valueDate: string) => {
 
 describe.skipIf(!hasTestDb)("saveDailyQuotes (Postgres + pg-boss)", () => {
   const { rollback } = useTestDb();
-  const boss = new PgBoss(process.env.DATABASE_URL ?? "");
+  let boss: PgBoss;
   beforeAll(async () => {
+    boss = new PgBoss(process.env.DATABASE_URL ?? "");
     await boss.start();
     await createQueues(boss);
   });

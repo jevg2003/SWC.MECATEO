@@ -6,8 +6,7 @@ const base: Signal = {
   id: "r:a:2026-01-01",
   ruleId: "r",
   ruleText: "t",
-  dimension: "procurement",
-  pestel: "economic",
+  dimension: "market",
   severity: "watch",
   kind: "event",
   title: "x",
@@ -19,8 +18,8 @@ const base: Signal = {
 
 describe("dedupe", () => {
   it("builds a deterministic id", () => {
-    expect(makeSignalId("secop.expiring-contract.v1", "CO1.PCCNTR.1", "2026-12-31")).toBe(
-      "secop.expiring-contract.v1:CO1.PCCNTR.1:2026-12-31",
+    expect(makeSignalId("trm.daily-move.v1", "trm", "2026-12-31")).toBe(
+      "trm.daily-move.v1:trm:2026-12-31",
     );
   });
 

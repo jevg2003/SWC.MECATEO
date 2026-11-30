@@ -32,24 +32,24 @@ describe("FuentesView", () => {
         title: "Grupo",
         rows: [
           {
-            entry: CATALOG.secop,
-            snapshot: { state: "error", error: { kind: "rate_limited", message: "SECOP II limitó las consultas." }, retry },
+            entry: CATALOG.trm,
+            snapshot: { state: "error", error: { kind: "rate_limited", message: "La TRM limitó las consultas." }, retry },
           },
           { entry: CATALOG.googleNews, snapshot: { state: "disabled", retry: other }, flag: false },
-          { entry: CATALOG.trm, snapshot: { state: "ok", lastSuccess: Date.UTC(2026, 9, 20, 15, 0), retry: vi.fn() } },
+          { entry: CATALOG.fnc, snapshot: { state: "ok", lastSuccess: Date.UTC(2026, 9, 20, 15, 0), retry: vi.fn() } },
         ],
       },
     ];
     render(<FuentesView />);
 
-    const secop = screen.getByText("SECOP II").closest("li") as HTMLElement;
-    expect(within(secop).getByText("Con error")).toBeInTheDocument();
-    expect(within(secop).getAllByText(/Límite de consultas/).length).toBeGreaterThan(0);
-    expect(within(secop).getAllByText(/SECOP II limitó las consultas\./).length).toBeGreaterThan(0);
-    expect(within(secop).getByText("CC BY-SA 4.0")).toBeInTheDocument();
-    expect(within(secop).getByText("Navegador")).toBeInTheDocument();
+    const trm = screen.getByText("TRM").closest("li") as HTMLElement;
+    expect(within(trm).getByText("Con error")).toBeInTheDocument();
+    expect(within(trm).getAllByText(/Límite de consultas/).length).toBeGreaterThan(0);
+    expect(within(trm).getAllByText(/La TRM limitó las consultas\./).length).toBeGreaterThan(0);
+    expect(within(trm).getByText("CC BY-SA 4.0")).toBeInTheDocument();
+    expect(within(trm).getByText("Navegador")).toBeInTheDocument();
 
-    await userEvent.click(within(secop).getByRole("button", { name: "Reintentar SECOP II" }));
+    await userEvent.click(within(trm).getByRole("button", { name: "Reintentar TRM" }));
     expect(retry).toHaveBeenCalledTimes(1);
     expect(other).not.toHaveBeenCalled();
 
@@ -57,9 +57,9 @@ describe("FuentesView", () => {
     expect(within(google).getByText("Desactivada", { selector: "[data-slot=item-title]" })).toBeInTheDocument();
     expect(within(google).getByText("Proxy del servidor")).toBeInTheDocument();
 
-    const trm = screen.getByText("TRM").closest("li") as HTMLElement;
-    expect(within(trm).getByText("Funcionando")).toBeInTheDocument();
-    expect(within(trm).getByText("Ninguno")).toBeInTheDocument();
+    const fnc = screen.getByText("Precio interno y contrato C (FNC)").closest("li") as HTMLElement;
+    expect(within(fnc).getByText("Funcionando")).toBeInTheDocument();
+    expect(within(fnc).getByText("Ninguno")).toBeInTheDocument();
   });
 
   it("shows a loading state per source while it is pending", () => {
@@ -76,7 +76,7 @@ describe("FuentesView", () => {
         title: "Grupo",
         rows: [
           { entry: CATALOG.trm, snapshot: { state: "ok", retry: vi.fn() } },
-          { entry: CATALOG.secop, snapshot: { state: "error", retry: vi.fn() } },
+          { entry: CATALOG.fnc, snapshot: { state: "error", retry: vi.fn() } },
           { entry: CATALOG.googleNews, snapshot: { state: "disabled", retry: vi.fn() } },
         ],
       },

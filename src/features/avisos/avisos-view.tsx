@@ -1,8 +1,6 @@
 "use client";
 
 import { DownloadIcon } from "lucide-react";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { DateRangeFilter } from "@/features/filtros/date-range-filter";
 import { FilterBar } from "@/components/layouts/filter-bar";
@@ -13,11 +11,7 @@ import { EventListSkeleton } from "@/components/states/event-list-skeleton";
 import { RegionEmpty } from "@/components/states/region-empty";
 import { SourceNotices } from "@/components/states/source-notices";
 import { Button } from "@/components/ui/button";
-import { PESTEL_ORDER } from "@/core/usecases/build-pestel";
 import { bogotaDateKey } from "@/core/time/bogota";
-import { useRegisterPageContext } from "@/features/asistente/page-context";
-import { signalsContext } from "@/features/asistente/screen-contexts";
-import { PESTEL_LABELS } from "@/features/entorno/labels";
 import { SOURCES } from "@/features/entorno/sources";
 import { useAlertRows, useSignals } from "@/features/entorno/use-signals";
 import { FollowedFilterToggle } from "@/features/seguimiento/followed-filter-toggle";
@@ -35,22 +29,14 @@ import { SEVERITY_OPTIONS, STATE_OPTIONS, TOPIC_OPTIONS, useAlertFilters } from 
  */
 export function AvisosView() {
   const data = useSignals();
-  const pestelParam = useSearchParams()?.get("pestel");
-  const pestel = PESTEL_ORDER.find((factor) => factor === pestelParam);
-  const { onlyFollowed, followed } = useFollowed(data.contracts);
+  const { onlyFollowed, followed } = useFollowed();
   const alertRows = useAlertRows(data.signals);
   const [openId, setOpenId] = useState<string | null>(null);
 
-  const rows = useMemo(
-    () => alertRows.filter((row) => (!pestel || row.signal.pestel === pestel) && followed(row.signal)),
-    [alertRows, pestel, followed],
-  );
+  const rows = useMemo(() => alertRows.filter((row) => followed(row.signal)), [alertRows, followed]);
   const filters = useAlertFilters(rows, { withState: true });
   const open = filters.filtered.find((row) => row.signal.id === openId) ?? rows.find((row) => row.signal.id === openId) ?? null;
   const ready = data.hasHydrated && !data.isPending;
-  useRegisterPageContext(
-    signalsContext("/resumen", "Avisos", filters.filtered.map((row) => row.signal), { filters: { "solo lo que sigo": onlyFollowed ? "sí" : undefined } }),
-  );
 
   return (
     <ListDetailLayout
@@ -77,13 +63,13 @@ export function AvisosView() {
           <FollowedFilterToggle />
         </FilterBar>
       }
-      notices={<SourceNotices sources={[{ name: "la TRM", ...data.trm }, { name: "SECOP II", ...data.secop }]} />}
+      notices={<SourceNotices sources={[{ name: "la TRM", ...data.trm }, { name: "las noticias", ...data.news }]} />}
       listLabel="Lista de avisos"
       list={
         !ready ? (
           <EventListSkeleton label="Consultando los avisos" />
         ) : (
-          <AvisosList rows={filters.filtered} filters={filters} pestel={pestel} onlyFollowed={onlyFollowed} openId={openId} onOpen={(row) => setOpenId(row.signal.id)} data={data} />
+          <AvisosList rows={filters.filtered} filters={filters} onlyFollowed={onlyFollowed} openId={openId} onOpen={(row) => setOpenId(row.signal.id)} data={data} />
         )
       }
       detail={open ? <SignalDetail key={open.signal.id} signal={open.signal} onDone={() => setOpenId(null)} /> : null}
@@ -96,24 +82,15 @@ export function AvisosView() {
 interface ListProps {
   rows: AlertRow[];
   filters: ReturnType<typeof useAlertFilters>;
-  pestel: (typeof PESTEL_ORDER)[number] | undefined;
   onlyFollowed: boolean;
   openId: string | null;
   onOpen: (row: AlertRow) => void;
   data: ReturnType<typeof useSignals>;
 }
 
-function AvisosList({ rows, filters, pestel, onlyFollowed, openId, onOpen, data }: ListProps) {
+function AvisosList({ rows, filters, onlyFollowed, openId, onOpen, data }: ListProps) {
   return (
     <div className="flex flex-col gap-2">
-      {pestel && (
-        <p className="px-3 text-sm">
-          Mostrando solo el factor PESTEL <span className="font-medium">{PESTEL_LABELS[pestel]}</span>.{" "}
-          <Link href="/resumen?tab=avisos" className="underline underline-offset-4">
-            Ver todos los avisos
-          </Link>
-        </p>
-      )}
       {filters.hiddenDismissed > 0 && (
         <p className="px-3 text-xs text-muted-foreground">Los descartados no se muestran ({filters.hiddenDismissed}). Use el filtro Estado para verlos.</p>
       )}
@@ -136,7 +113,6 @@ function AvisosList({ rows, filters, pestel, onlyFollowed, openId, onOpen, data 
 
       <div className="flex flex-col gap-1 px-3 py-2">
         <ProvenanceNote attribution={SOURCES.trm.attribution} license={SOURCES.trm.license} fetchedAt={data.trm.updatedAt} />
-        <ProvenanceNote attribution={SOURCES.secop.attribution} license={SOURCES.secop.license} fetchedAt={data.secop.updatedAt} />
       </div>
     </div>
   );

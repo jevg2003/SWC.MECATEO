@@ -1,7 +1,7 @@
 "use client"
 
 import type { AnyFieldApi } from "@tanstack/react-form"
-import { Fragment, useId, useRef, useState, type ClipboardEvent, type ComponentProps, type ReactNode } from "react"
+import { Fragment, useId, useRef, useState, type ComponentProps, type ReactNode } from "react"
 import { NumericFormat } from "react-number-format"
 import type { z } from "zod"
 import { DatePicker } from "@/components/date/date-picker"
@@ -21,8 +21,6 @@ import {
 } from "@/components/ui/combobox"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group"
-import { NIT_MAX_DIGITS, NIT_MIN_DIGITS, computeNitDv, parseNit } from "@/core/company/nit"
 import { fieldMeta, type FieldMeta } from "@/lib/schema-meta"
 
 /**
@@ -176,67 +174,6 @@ export function DateField({ field, label, hint, hideLabel, schema, direction, cl
         value={field.state.value || undefined}
         onChange={(next) => field.handleChange(next ?? "")}
       />
-      {hint && <FieldDescription id={`${id}-hint`}>{hint}</FieldDescription>}
-      {invalid && <FieldError errors={field.state.meta.errors} />}
-    </Field>
-  )
-}
-
-type NitFieldProps = BaseProps & { placeholder?: string }
-
-/**
- * The NIT of a company: digits only, shown grouped with dots (900.123.456), with the DIAN verification digit
- * computed and shown as a read-only suffix. The form value is the digits; a pasted "900.123.456-7" keeps its
- * "-7" in the value so the schema can reject a digit that does not match.
- */
-export function NitField({ field, label, hint, hideLabel, placeholder = "900.123.456" }: NitFieldProps) {
-  const id = useId()
-  const invalid = invalidOf(field)
-  const meta = useFieldMeta(field)
-  const { digits } = parseNit(String(field.state.value ?? ""))
-  const showDv = digits.length >= NIT_MIN_DIGITS
-
-  return (
-    <Field data-invalid={invalid}>
-      <LabelRow htmlFor={id} label={label} hideLabel={hideLabel} required={meta.required} />
-      <InputGroup>
-        <NumericFormat
-          customInput={InputGroupInput}
-          id={id}
-          name={field.name}
-          value={digits}
-          valueIsNumericString
-          thousandSeparator="."
-          decimalSeparator=","
-          decimalScale={0}
-          allowNegative={false}
-          allowLeadingZeros
-          inputMode="numeric"
-          autoComplete="off"
-          placeholder={placeholder}
-          isAllowed={({ value }) => value.length <= NIT_MAX_DIGITS}
-          aria-required={meta.required || undefined}
-          aria-invalid={invalid || undefined}
-          aria-describedby={hint ? `${id}-hint` : undefined}
-          onBlur={field.handleBlur}
-          onValueChange={({ value }, { source }) => {
-            if (source === "event" && value !== digits) field.handleChange(value)
-          }}
-          onPaste={(event: ClipboardEvent<HTMLInputElement>) => {
-            const pasted = parseNit(event.clipboardData.getData("text"))
-            if (pasted.dv === undefined) return
-            event.preventDefault()
-            field.handleChange(`${pasted.digits.slice(0, NIT_MAX_DIGITS)}-${pasted.dv}`)
-          }}
-        />
-        {showDv && (
-          <InputGroupAddon align="inline-end">
-            <InputGroupText className="tabular-nums" title="Dígito de verificación">
-              -{computeNitDv(digits)}
-            </InputGroupText>
-          </InputGroupAddon>
-        )}
-      </InputGroup>
       {hint && <FieldDescription id={`${id}-hint`}>{hint}</FieldDescription>}
       {invalid && <FieldError errors={field.state.meta.errors} />}
     </Field>

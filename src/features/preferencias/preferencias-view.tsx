@@ -3,15 +3,14 @@
 import { revalidateLogic, useForm, useStore } from "@tanstack/react-form";
 import { RotateCcwIcon } from "lucide-react";
 import { useMemo, useState } from "react";
-import { FormIssues } from "@/features/onboarding/step-form";
 import { Button } from "@/components/ui/button";
 import { SettingsContent, SettingsDescription, SettingsHeader, SettingsSection, SettingsTitle } from "@/components/layouts/settings-section";
 import { ChipListField, NumberField } from "@/components/reui/form-fields";
+import { FormIssues } from "@/components/reui/form-issues";
 import { FieldDescription, FieldGroup, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { Thresholds } from "@/core/company/defaults";
-import { deriveNewsGroupDefinitions, hasContextTerms, uniqueTerms, type NewsTermGroup } from "@/core/company/profile";
-import { useCompany } from "@/stores/companies.store";
+import { NEWS_SETTINGS, deriveNewsGroupDefinitions, hasContextTerms, uniqueTerms, type NewsTermGroup } from "@/core/news/settings";
+import type { Thresholds } from "@/core/rules/thresholds";
 import { useHydrationStore } from "@/stores/hydration.store";
 import { type NewsTermGroupId, usePreferencesStore } from "@/stores/preferences.store";
 import { activeRuleTexts } from "./rule-texts";
@@ -41,54 +40,6 @@ const THRESHOLD_FIELDS: { title: string; description: string; fields: FieldSpec[
         label: "Variación diaria de la TRM para alertar",
         help: "Desde este cambio, el aviso pasa de vigilar a alerta.",
         unit: "%",
-      },
-    ],
-  },
-  {
-    title: "Energía eléctrica (XM)",
-    description: "Cuánto debe moverse el precio de bolsa de la electricidad, de una semana a otra, para que salga un aviso.",
-    fields: [
-      {
-        key: "energySpotWeeklyMovePct",
-        label: "Variación semanal del precio de bolsa para vigilar",
-        help: "Compara el promedio de los últimos 7 días con los 7 días anteriores.",
-        unit: "%",
-      },
-      {
-        key: "energySpotWeeklyAlertPct",
-        label: "Variación semanal del precio de bolsa para alertar",
-        help: "Desde este cambio, el aviso pasa de vigilar a alerta.",
-        unit: "%",
-      },
-    ],
-  },
-  {
-    title: "Contratos de la empresa",
-    description: "Cuántos días antes del fin de un contrato quiere que le avisemos.",
-    fields: [
-      {
-        key: "contractExpiryWatchDays",
-        label: "Días antes del fin para vigilar",
-        help: "Un contrato que termina en este plazo o menos queda en vigilancia.",
-        unit: "días",
-      },
-      {
-        key: "contractExpiryAlertDays",
-        label: "Días antes del fin para alertar",
-        help: "Debe ser igual o menor que el plazo para vigilar.",
-        unit: "días",
-      },
-    ],
-  },
-  {
-    title: "Competidores",
-    description: "Qué tan reciente debe ser un contrato de la competencia para contarlo como nuevo.",
-    fields: [
-      {
-        key: "competitorContractWindowDays",
-        label: "Ventana de contratos nuevos",
-        help: "Se cuentan los contratos firmados en este número de días o menos.",
-        unit: "días",
       },
     ],
   },
@@ -202,7 +153,6 @@ function ThresholdsCard() {
 }
 
 function RulesCard() {
-  const company = useCompany();
   const thresholds = usePreferencesStore((state) => state.thresholds);
   return (
     <SettingsSection>
@@ -212,7 +162,7 @@ function RulesCard() {
       </SettingsHeader>
       <SettingsContent>
         <ul className="flex flex-col gap-3">
-          {activeRuleTexts(thresholds, company).map((rule) => (
+          {activeRuleTexts(thresholds).map((rule) => (
             <li key={rule.id} className="flex min-w-0 flex-col gap-0.5">
               <span className="text-sm font-medium">{rule.title}</span>
               <span className="text-sm break-words">{rule.text}</span>
@@ -229,8 +179,7 @@ const contextKey = (id: NewsTermGroupId) => `${id}Context`;
 const excludeKey = (id: NewsTermGroupId) => `${id}Exclude`;
 
 function TermsCard() {
-  const company = useCompany();
-  const definitions = useMemo(() => deriveNewsGroupDefinitions(company), [company]);
+  const definitions = useMemo(() => deriveNewsGroupDefinitions(NEWS_SETTINGS), []);
   const groupsWithContext = useMemo(() => definitions.filter(hasContextTerms), [definitions]);
   const termsFormSchema = useMemo(
     () =>

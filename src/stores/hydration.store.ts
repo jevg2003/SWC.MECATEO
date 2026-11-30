@@ -4,7 +4,7 @@ export interface HydrationState {
   /** True once the persisted stores were rehydrated (or failed trying) after mount. */
   hasHydrated: boolean;
   markHydrated(): void;
-  /** Raised again while the stores of another company load, so no screen shows the previous company's data. */
+  /** Lowers the flag again (tests and a future reload of the stores). */
   markHydrating(): void;
 }
 

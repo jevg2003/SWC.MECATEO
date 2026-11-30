@@ -1,34 +1,20 @@
-import type { PublicContract } from "../domain/contract";
 import type { NewsItem } from "../domain/news";
-import type { Observation } from "../domain/observation";
-import type { RegulationItem } from "../domain/regulation";
 import type { Signal } from "../domain/signal";
 import type { Clock } from "../ports/clock";
 import type { TermGroup } from "../text/match";
 import { dedupeSignals } from "../rules/dedupe";
-import type { CompetitorRef } from "../rules/secop-competitor-new-contract";
 import { compareSeverity } from "../rules/severity";
 import type { RuleThresholds } from "../rules/thresholds";
 import type { TrmInputRecord } from "../rules/trm-daily-move";
 
 export interface SignalInputs {
-  contracts: readonly PublicContract[];
   trmRecords: readonly TrmInputRecord[];
   /** ISO 8601 UTC instant at which the TRM data was read. */
   trmFetchedAt: string;
-  /** Absent when the company has no NIT: its own contracts cannot be told apart. */
-  companyNit?: string;
-  competitors: readonly CompetitorRef[];
   /** Headlines (media RSS and Google News). Absent when the source is off or failed. */
   news?: readonly NewsItem[];
   /** The news term groups of the preferences, with their current terms. */
   newsTermGroups?: readonly TermGroup[];
-  /** Minambiente publications and Presidencia decrees. Absent when the source is off or failed. */
-  regulationItems?: readonly RegulationItem[];
-  /** Keywords that make a regulation item relevant, and terms that rule it out. */
-  regulationTerms?: { include: readonly string[]; exclude: readonly string[] };
-  /** Daily mean national spot electricity prices (XM). Absent when the source is off or failed. */
-  energySpot?: readonly Observation[];
 }
 
 /** A rule adapted to the shared inputs. Pure: no I/O, time only through the clock. */

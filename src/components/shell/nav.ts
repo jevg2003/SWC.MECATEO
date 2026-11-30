@@ -1,21 +1,34 @@
-import { BarChart3Icon, LayoutGridIcon, NewspaperIcon, RadarIcon, SettingsIcon, SparklesIcon } from "lucide-react";
+import { NewspaperIcon, RadarIcon, SettingsIcon, TrendingUpIcon, type LucideIcon } from "lucide-react";
+import type { Role } from "@/core/access/role";
 
-/** The public landing page. The app itself lives under the (app) route group. */
-export const HOME_HREF = "/";
-/** The first page of the app. */
-export const BRAND_HREF = "/resumen";
+/** Name of the app in the header and the browser tab. */
+export const APP_NAME = "Comercializadora de café";
 
-export const NAV = [
-  { href: BRAND_HREF, label: "Resumen", icon: RadarIcon },
-  { href: "/economia", label: "Economía", icon: BarChart3Icon },
+/** The first page of the app: `/` redirects here. */
+export const BRAND_HREF = "/mercado";
+
+export interface NavItem {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  /** Roles that see the item; every role when absent. */
+  roles?: readonly Role[];
+}
+
+export const NAV: readonly NavItem[] = [
+  { href: BRAND_HREF, label: "Mercado", icon: TrendingUpIcon },
+  { href: "/resumen", label: "Resumen", icon: RadarIcon },
   { href: "/noticias", label: "Noticias", icon: NewspaperIcon },
-  { href: "/analisis", label: "Análisis", icon: LayoutGridIcon },
-  { href: "/asistente", label: "Asistente", icon: SparklesIcon },
 ];
 
-/** Lives in the sidebar footer, next to the company switcher. */
-export const CONFIG_ITEM = { href: "/configuracion", label: "Configuración", icon: SettingsIcon };
+/** Lives in the sidebar footer. Only the Administrator configures the app (costs, contracts, sources). */
+export const CONFIG_ITEM: NavItem = { href: "/configuracion", label: "Configuración", icon: SettingsIcon, roles: ["ADMIN"] };
+
+export const canSee = (item: NavItem, role: Role) => !item.roles || item.roles.includes(role);
+
+/** The items a role sees, in order. Hiding an item is only navigation: every route checks the role on the server. */
+export const navFor = (role: Role) => ({ main: NAV.filter((item) => canSee(item, role)), footer: [CONFIG_ITEM].filter((item) => canSee(item, role)) });
 
 export const isNavActive = (pathname: string, href: string) => pathname === href;
 
-export const navTitle = (pathname: string) => [...NAV, CONFIG_ITEM].find((item) => isNavActive(pathname, item.href))?.label ?? "Smart Work Core";
+export const navTitle = (pathname: string) => [...NAV, CONFIG_ITEM].find((item) => isNavActive(pathname, item.href))?.label ?? APP_NAME;

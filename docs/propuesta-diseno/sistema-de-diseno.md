@@ -9,7 +9,7 @@ Objetivo: que una persona no técnica abra la app, vea qué cambió en el entorn
 1. **Evento antes que objeto.** Todo lo que cambia (noticia, norma, señal, variación de TRM, contrato) se muestra como un evento con hora, fuente y motivo. Las cifras sueltas siempre acompañan a un evento o a una serie.
 2. **Una región desplaza, el resto se queda.** La página no hace scroll. Cada columna tiene su propio scroll vertical; los filtros, el encabezado de tabla y el detalle seleccionado quedan fijos. Así la persona nunca pierde el contexto.
 3. **Un contenedor por pantalla.** Una superficie base (`Frame` o fondo de página) con separadores finos. Nunca `Card` dentro de `Frame` ni `Frame` dentro de `Card` (regla de ReUI). Las secciones se separan con espacio y líneas, no con cajas.
-4. **Divulgación progresiva.** La lista muestra lo mínimo para decidir si abrir; el detalle (panel o `Sheet`) muestra el resto. Los términos técnicos (PESTEL, SECOP, TRM) aparecen con una glosa corta la primera vez.
+4. **Divulgación progresiva.** La lista muestra lo mínimo para decidir si abrir; el detalle (panel o `Sheet`) muestra el resto. Los términos técnicos (TRM, FNC, contrato C) aparecen con una glosa corta la primera vez.
 5. **Calma por defecto.** Un solo color de estado por fila, una animación de entrada por vista, sin parpadeos ni contadores animados. El color nunca es la única señal: siempre va con texto o icono.
 
 Dirección visual: registro "calmo/operativo" de ReUI (densidad media-baja, `design-taste-frontend` fija el rango en variación 5-6, movimiento 3-4, densidad 2-4 para "calm/Linear-style"). Se conserva la paleta actual de `globals.css` (fondo `#f7f7f5`, primario `#2563c4`, `--success`, `--warning`, `--destructive`).
@@ -54,7 +54,7 @@ Componentes: `Tabs`, `Item` (evento), `Badge` `-light`, `Timeline` de ReUI solo 
 
 ### L2. Lista-detalle con panel fijo
 
-Para: Señales, Competidores, Contratación (SECOP), PESTEL. Basado en "list-detail" de Material 3: en pantallas compactas y medianas solo se ve un panel a la vez ([Android](https://developer.android.com/develop/ui/compose/layouts/adaptive/canonical-layouts), [Microsoft: master/details](https://learn.microsoft.com/en-us/previous-versions/windows/hh465465(v=win.10))).
+Para: Señales y Avisos. Basado en "list-detail" de Material 3: en pantallas compactas y medianas solo se ve un panel a la vez ([Android](https://developer.android.com/develop/ui/compose/layouts/adaptive/canonical-layouts), [Microsoft: master/details](https://learn.microsoft.com/en-us/previous-versions/windows/hh465465(v=win.10))).
 
 ```
 +--------------------------------------------------------------+
@@ -73,7 +73,7 @@ Para: Señales, Competidores, Contratación (SECOP), PESTEL. Basado en "list-det
 
 | Región | Comportamiento |
 |---|---|
-| Lista | Scroll vertical propio; la fila activa lleva `aria-current` y fondo `bg-muted`. Si es tabla (SECOP), `DataGrid` con encabezado fijo y altura contenida. |
+| Lista | Scroll vertical propio; la fila activa lleva `aria-current` y fondo `bg-muted`. Si es tabla, `DataGrid` con encabezado fijo y altura contenida. |
 | Detalle | Columna fija a la altura del viewport; su contenido tiene scroll propio. Sin selección muestra `Empty` con "Elija un elemento de la lista". |
 | >= 1024 px | Dos columnas. |
 | 768-1023 px | Detalle en `Sheet` lateral (la lista conserva todo el ancho). |
@@ -145,11 +145,9 @@ Componentes: `Tabs`, `Item`, `Separator`, `Button`, `Message`/`Bubble` (existent
 | Resumen | Filtro "Seguimiento" | transversal | `Toggle` en la barra de filtros de las cuatro tabs; no es una página. |
 | Economía | Macro | L3 | PIB, inflación, exportaciones, electricidad; un indicador activo a la vez. |
 | Economía | TRM | L3 | Serie + eventos del período. |
-| Economía | Contratación | L2 | Lista SECOP con `DataGrid` + detalle del contrato. |
 | Economía | Competidores | L2 | Oculta sin NIT. Lista de competidores + eventos de cada uno. |
 | Noticias | Noticias | L1 | |
 | Noticias | Regulación | L1 | Cada evento muestra vigencia y a quién aplica. |
-| Análisis | PESTEL | L2 | Lista de dimensiones a la izquierda; a la derecha, eventos de esa dimensión y bitácora de decisiones. |
 | Análisis | Briefing | L4 | |
 | Asistente | (sin tabs) | L4 | Chat. |
 | Selector de empresa | Pie de sidebar | Menú | `DropdownMenu` con `Item` (avatar + nombre + `Badge`). |
@@ -237,10 +235,10 @@ Reglas aplicables a toda cadena de la interfaz:
 2. Frases de máximo 15 palabras. Títulos de 1 a 3 palabras; descripción de una cláusula (alrededor de 8 palabras); botones de 1 a 2 palabras; avisos de 4 palabras o menos en el título.
 3. Verbo concreto en los botones: "Revisar", "Descartar", "Copiar enlace". Nada de "Aceptar" o "Enviar" sin objeto.
 4. Decir qué significa para la empresa, no qué es el dato. Mal: "La TRM subió 1,8 %". Bien: "El dólar subió 1,8 %: sus importaciones cuestan más".
-5. Primera mención de un término técnico con glosa: "TRM (precio oficial del dólar)", "SECOP (contratación pública)". Después, solo el término.
+5. Primera mención de un término técnico con glosa: "TRM (precio oficial del dólar)", "FNC (Federación Nacional de Cafeteros)". Después, solo el término.
 6. Sin jerga de producto: no "señal", "ingesta", "pipeline", "payload", "scoring". Usar "aviso", "cambio", "novedad". Decisión pendiente: unificar "señal/alerta" (ver sección 9).
 7. Números con formato colombiano (1.234,5; $ 4.120 COP) y fechas relativas ("hace 2 h", "ayer") con fecha exacta al pasar el cursor.
-8. Errores: qué pasó, qué sigue funcionando, qué hacer. "No pudimos leer SECOP. Los demás datos están al día. Reintentar".
+8. Errores: qué pasó, qué sigue funcionando, qué hacer. "No pudimos leer la TRM. Los demás datos están al día. Reintentar".
 9. Sin relleno de IA: se evitan fórmulas como "es importante destacar", "en el panorama actual", "de manera integral", triples de adjetivos y cierres que repiten el título. Las razones generadas por IA llevan hecho + consecuencia + fuente, en una frase. (Criterio de `anti-prose-slop`: no se encontró el archivo de esa skill en `~/.claude/skills`, se aplica su principio general.)
 10. Sin signos de exclamación ni emojis. Tono sereno incluso en gravedad alta: "Requiere su atención hoy".
 11. Mensajes de IA siempre rotulados ("Resumen generado por IA") con enlace a las fuentes.
@@ -285,7 +283,7 @@ Antes de instalar, leer la API real con `get_component` de ReUI y validar con `v
 | `components/shell/stat-card.tsx` | Reemplazar por tira de indicadores (L3) sin tarjeta. |
 | `components/shell/data-table-card.tsx` | Reemplazar por `DataGrid` en `Frame` (L2) o por `EventItem` (L1). |
 | `NAV_GROUPS` con 3 grupos y 17 ítems en `nav.ts` | Reemplazar por 5 ítems; tabs dentro de cada página. |
-| Rutas `/senales`, `/pestel`, `/alertas`, `/linea-de-tiempo`, `/briefing`, `/seguimiento`, `/macro`, `/dias`, `/contratacion`, `/competidores`, `/regulacion`, `/preferencias`, `/fuentes`, `/acerca` | Pasan a tabs o a Configuración; mantener redirecciones. |
+| Rutas `/senales`, `/linea-de-tiempo`, `/seguimiento`, `/preferencias`, `/fuentes`, `/acerca` | Pasan a tabs o a Configuración; mantener redirecciones. |
 | `Sheet` como único detalle de Señales | Panel fijo en escritorio, `Sheet` en tablet/móvil. |
 | `page-intro.tsx` con descripciones largas | Título de 1-3 palabras y una cláusula. |
 | Grupos de sidebar "Operación / Dimensiones / Confianza" | Eliminar. |

@@ -2,13 +2,11 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { buildProfileTermGroups } from "@/core/company/context";
-import { COLOMBIAN_OUTLETS } from "@/core/company/defaults";
+import { COLOMBIAN_OUTLETS, NEWS_SETTINGS, buildNewsSettingsTermGroups } from "@/core/news/settings";
 import type { NewsItem } from "@/core/domain/news";
 import type { TermGroup } from "@/core/text/match";
 import { filterRelevantNews, matchNewsItems, sortByRelevance } from "@/core/usecases/match-news";
 import type { FeedHealth } from "@/infrastructure/sources/rss/service";
-import { useCompany } from "@/stores/companies.store";
 import { buildNewsTermGroups, usePreferencesStore } from "@/stores/preferences.store";
 import { getContainer } from "./container";
 import { SourceFailure } from "./source-failure";
@@ -26,22 +24,19 @@ export interface NewsData {
 export function useNewsTermGroups(): TermGroup[] {
   const newsTermGroups = usePreferencesStore((state) => state.newsTermGroups);
   const newsContext = usePreferencesStore((state) => state.newsContext);
-  const company = useCompany();
-  return useMemo(() => buildNewsTermGroups({ newsTermGroups, newsContext }, company), [newsTermGroups, newsContext, company]);
+  return useMemo(() => buildNewsTermGroups({ newsTermGroups, newsContext }), [newsTermGroups, newsContext]);
 }
 
 /** Colombian media and Google News headlines, read from our own `/api/news` route. */
 export function useNews() {
-  const company = useCompany();
-  // The server searches Google News with the terms of the company profile; the user's later edits only change the matching.
-  const searchGroups = useMemo(() => buildProfileTermGroups(company), [company]);
   const query = useQuery<NewsData>({
-    queryKey: ["news", company.id, company.updatedAt],
+    queryKey: ["news"],
     retry: false,
     staleTime: 30 * 60 * 1000,
     queryFn: async ({ signal }) => {
       const { news, clock } = getContainer();
-      const result = await news.fetch({ termGroups: searchGroups }, { signal, now: clock.now() });
+      // The server searches Google News with the default terms; the user's edits only change the matching.
+      const result = await news.fetch({ termGroups: buildNewsSettingsTermGroups(NEWS_SETTINGS) }, { signal, now: clock.now() });
       if (result.ok) return { items: result.value.data.items, feeds: result.value.data.feeds, off: false };
       if (result.error.kind === "disabled") return { items: [], feeds: [], off: true };
       if (result.error.kind === "empty") return { items: [], feeds: [], off: false };
@@ -49,7 +44,7 @@ export function useNews() {
     },
   });
   const groups = useNewsTermGroups();
-  // Every headline, matched against the user's terms and ordered by relevance (company first, unmatched last,
+  // Every headline, matched against the user's terms and ordered by relevance (coffee first, unmatched last,
   // Colombian outlets ahead of the rest inside a group). A Colombian outlet stands in for the context words.
   const items = useMemo(
     () => sortByRelevance(matchNewsItems(query.data?.items ?? [], groups, COLOMBIAN_OUTLETS), COLOMBIAN_OUTLETS),
