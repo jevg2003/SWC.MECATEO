@@ -11,7 +11,8 @@ import { SAMPLE_ALERTS } from "./sample-data";
 const STEP_MS = 6500;
 const REDUCED = "(prefers-reduced-motion: reduce)";
 
-const FRAME = "swc-demo-screen flex h-full min-h-[22rem] flex-col gap-3 p-4 sm:p-5";
+/** Fixed height: swapping steps must never change the page height, or the scroll position would jump. */
+const FRAME = "swc-demo-screen flex h-[27rem] flex-col gap-3 overflow-hidden p-4 sm:p-5";
 
 function Window({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -165,7 +166,7 @@ export function Demo() {
 
   return (
     <div ref={ref} className="swc-demo mt-10 grid gap-6 lg:grid-cols-12 lg:gap-10">
-      <ol className="m-0 flex list-none flex-col gap-2 p-0 lg:col-span-5">
+      <ol className="m-0 grid list-none grid-cols-2 gap-2 p-0 lg:col-span-5 lg:flex lg:flex-col">
         {STEPS.map(({ icon: Icon, title, text }, i) => (
           <li key={title}>
             <button
@@ -176,20 +177,20 @@ export function Demo() {
                 setPlaying(false);
               }}
               className={cn(
-                "relative flex w-full items-start gap-3 overflow-hidden rounded-xl border p-4 text-left transition-colors",
+                "relative flex h-full w-full items-start gap-2.5 overflow-hidden rounded-xl border p-3 text-left transition-colors lg:gap-3 lg:p-4",
                 i === active ? "bg-card" : "border-transparent hover:bg-card/50",
                 FOCUS,
               )}
             >
-              <span aria-hidden="true" className={cn("grid size-9 shrink-0 place-items-center rounded-lg border", i === active && "border-(--swc-lime-ink) text-(--swc-lime-ink)")}>
+              <span aria-hidden="true" className={cn("grid size-8 shrink-0 lg:size-9 place-items-center rounded-lg border", i === active && "border-(--swc-lime-ink) text-(--swc-lime-ink)")}>
                 <Icon className="size-4.5" />
               </span>
               <span className="flex flex-col gap-0.5">
-                <span className="text-base font-semibold">
+                <span className="text-sm font-semibold lg:text-base">
                   <span className="sr-only">Paso {i + 1}: </span>
                   {title}
                 </span>
-                <span className={cn("text-sm leading-relaxed text-muted-foreground", i !== active && "max-lg:hidden")}>{text}</span>
+                <span className="text-sm leading-relaxed text-muted-foreground max-lg:hidden">{text}</span>
               </span>
               {i === active && run && <span key={`${active}-bar`} aria-hidden="true" className="demo-bar absolute inset-x-0 bottom-0 h-0.5 bg-(--swc-lime-ink)" style={{ "--ms": `${STEP_MS}ms` } as React.CSSProperties} />}
             </button>
@@ -207,6 +208,7 @@ export function Demo() {
             {STEPS[active]?.screen}
           </div>
         </div>
+        <p className="mt-3 min-h-12 text-sm leading-relaxed text-muted-foreground lg:hidden">{STEPS[active]?.text}</p>
       </div>
     </div>
   );
