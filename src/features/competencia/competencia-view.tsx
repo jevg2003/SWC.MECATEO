@@ -6,6 +6,8 @@ import { useState } from "react";
 import type { z } from "zod";
 import { DateField, DecimalField, SelectField, TextField, type Choice } from "@/components/reui/form-fields";
 import { Badge } from "@/components/reui/badge";
+import { AsideLayout } from "@/components/layouts/aside-layout";
+import { PageHeader } from "@/components/shell/page-header";
 import { RegionEmpty } from "@/components/states/region-empty";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
@@ -42,16 +44,28 @@ export function CompetenciaView({ isAdmin }: { isAdmin: boolean }) {
   const typeName = (code: string) => catalog.data?.coffeeTypes.find((t) => t.code === code)?.name ?? code;
 
   return (
-    <div className="flex min-w-0 flex-col gap-8">
-      <CompetitorList data={query.data} typeName={typeName} onToggle={isAdmin ? (body) => toggle.mutate(body) : undefined} />
-      {toggle.error && <p role="alert" className="text-sm text-destructive">{toggle.error.message}</p>}
-      <PriceForm
-        isAdmin={isAdmin}
-        competitors={query.data.competitors.filter((c) => c.active).map((c) => ({ value: c.id, label: c.name }))}
-        coffeeTypes={(catalog.data?.coffeeTypes ?? []).filter((t) => t.active && t.enabled).map((t) => ({ value: t.code, label: t.name }))}
-        onSaved={refresh}
+    <div className="flex min-w-0 flex-col gap-5">
+      <PageHeader title="Competencia" description="A cuánto compran los demás compradores de su zona, con la fecha y la fuente de cada dato." />
+      <AsideLayout
+        asideWidth={360}
+        main={
+          <>
+            <CompetitorList data={query.data} typeName={typeName} onToggle={isAdmin ? (body) => toggle.mutate(body) : undefined} />
+            {toggle.error && <p role="alert" className="text-sm text-destructive">{toggle.error.message}</p>}
+          </>
+        }
+        aside={
+          <div className="flex flex-col gap-4">
+            <PriceForm
+              isAdmin={isAdmin}
+              competitors={query.data.competitors.filter((c) => c.active).map((c) => ({ value: c.id, label: c.name }))}
+              coffeeTypes={(catalog.data?.coffeeTypes ?? []).filter((t) => t.active && t.enabled).map((t) => ({ value: t.code, label: t.name }))}
+              onSaved={refresh}
+            />
+            {isAdmin && <CompetitorForm onSaved={refresh} />}
+          </div>
+        }
       />
-      {isAdmin && <CompetitorForm onSaved={refresh} />}
     </div>
   );
 }
@@ -71,7 +85,7 @@ export function CompetitorList({
       <p className="text-sm text-muted-foreground">
         Datos vigentes para {data.coverage.withData} de {data.coverage.total} competidores. Un dato de más de 7 días está desactualizado. Nada se captura automáticamente.
       </p>
-      <ul aria-label="Competidores" className="flex flex-col divide-y">
+      <ul aria-label="Competidores" className="flex flex-col divide-y divide-divider border-y border-divider">
         {data.competitors.map((item: Competitor) => (
           <li key={item.id} className="flex min-w-0 flex-col gap-1 py-3">
             <div className="flex flex-wrap items-center gap-2">
@@ -145,7 +159,7 @@ function PriceForm({ isAdmin, competitors, coffeeTypes, onSaved }: PriceFormProp
     <form
       noValidate
       aria-label="Registrar precio de competencia"
-      className="flex max-w-2xl flex-col gap-3"
+      className="flex flex-col gap-3.5 rounded-[10px] border bg-card p-[18px]"
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();
@@ -164,7 +178,7 @@ function PriceForm({ isAdmin, competitors, coffeeTypes, onSaved }: PriceFormProp
         {isAdmin && <form.Field name="confidence">{(field) => <SelectField field={field} schema={addPriceInput} label="Confianza" items={options(CONFIDENCES)} />}</form.Field>}
       </FieldGroup>
       {save.error && <p role="alert" className="text-sm text-destructive">{save.error.message}</p>}
-      <Button type="submit" className="self-start" disabled={save.isPending}>Guardar precio</Button>
+      <Button type="submit" className="w-full" disabled={save.isPending}>Guardar precio</Button>
     </form>
   );
 }
@@ -182,7 +196,7 @@ function CompetitorForm({ onSaved }: { onSaved: () => void }) {
     <form
       noValidate
       aria-label="Agregar competidor"
-      className="flex max-w-2xl flex-col gap-3"
+      className="flex flex-col gap-3.5 rounded-[10px] border bg-card p-[18px]"
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();
@@ -196,7 +210,7 @@ function CompetitorForm({ onSaved }: { onSaved: () => void }) {
         <form.Field name="region">{(field) => <TextField field={field} schema={addCompetitorInput} label="Región" />}</form.Field>
       </FieldGroup>
       {save.error && <p role="alert" className="text-sm text-destructive">{save.error.message}</p>}
-      <Button type="submit" className="self-start" disabled={save.isPending}>Agregar</Button>
+      <Button type="submit" variant="outline" className="w-full" disabled={save.isPending}>Agregar</Button>
     </form>
   );
 }
