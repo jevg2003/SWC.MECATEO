@@ -143,7 +143,10 @@ export function OperacionesView() {
                   <td className="p-2">{item.id}</td>
                   <td className="p-2">{item.date}</td>
                   <td className="p-2">{item.saleType ? `${item.operationType} ${item.saleType}` : item.operationType}</td>
-                  <td className="p-2">{typeName(item.coffeeType)}</td>
+                  <td className="p-2">
+                    {typeName(item.coffeeType)}
+                    {item.cupScore && <span className="block text-xs text-muted-foreground">Taza {item.cupScore.replace(".", ",")}</span>}
+                  </td>
                   <td className="p-2">{`${formatDecimal(item.quantity)} ${item.unit}`}</td>
                   <td className="p-2">{`${formatDecimal(item.kg)} kg`}</td>
                   <td className="p-2">{`${formatDecimal(item.unitPrice)} ${item.currency} / ${item.priceUnit}`}</td>

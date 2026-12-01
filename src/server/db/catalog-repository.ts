@@ -46,11 +46,11 @@ export async function getCompanyCatalog(db: Db, companyId: CompanyId) {
   return { ...catalog, yieldTable: catalog.yieldTable && { ...catalog.yieldTable, editedBy: author(catalog.yieldTable.editedBy) } };
 }
 
-export async function createCoffeeType(db: Db, input: { code: string; name: string }): Promise<void> {
+export async function createCoffeeType(db: Db, input: { code: string; name: string; cupScore?: string | null }): Promise<void> {
   await translate(db.insert(coffeeType).values(input), { "23505": "Ya existe un tipo de café con ese código" });
 }
 
-export async function updateCoffeeType(db: Db, input: { code: string; name: string; active: boolean }): Promise<void> {
+export async function updateCoffeeType(db: Db, input: { code: string; name: string; active: boolean; cupScore?: string | null }): Promise<void> {
   const { code, ...changes } = input;
   found(await db.update(coffeeType).set(changes).where(eq(coffeeType.code, code)).returning());
 }

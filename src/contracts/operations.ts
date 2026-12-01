@@ -41,6 +41,7 @@ export const operationSchema = z.strictObject({
   kcUscLb: z.string().nullable(),
   differentialUscLb: z.string().nullable(),
   trm: z.string().nullable(),
+  cupScore: z.string().nullable(),
   externalId: z.string().nullable(),
   supportDocument: z.string().nullable(),
   notes: z.string().nullable(),

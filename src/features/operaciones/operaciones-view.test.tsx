@@ -24,6 +24,7 @@ const operation = {
   kcUscLb: null,
   differentialUscLb: null,
   trm: null,
+  cupScore: null,
   externalId: null,
   supportDocument: null,
   notes: null,

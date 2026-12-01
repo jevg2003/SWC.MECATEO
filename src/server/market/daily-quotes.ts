@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { eq } from "drizzle-orm";
 import type { PgBoss } from "pg-boss";
 import type { DailyQuotesInput, DailyQuotesResult, QuoteWarning } from "@/contracts/shared/market";
@@ -7,8 +6,8 @@ import { assertOperator, type Actor } from "../context";
 import type { Db, TxContext } from "../db/client";
 import { previousQuote, saveQuoteVersion, type Indicator } from "../db/quote-repository";
 import { auditLog, holiday } from "../db/schema";
-import { PRICING_SNAPSHOT_QUEUE } from "../jobs/queues";
 import { readSetting } from "../settings/settings";
+import { enqueueSnapshot } from "./enqueue-snapshot";
 
 const LINES: { indicator: Indicator; field: "fncFr94" | "kcClose" | "pasilla"; unit: string; label: string }[] = [
   { indicator: "FNC_FR94", field: "fncFr94", unit: "COP/carga", label: "Precio interno FNC FR 94" },
@@ -68,9 +67,7 @@ export async function saveDailyQuotes(tx: TxContext, boss: Pick<PgBoss, "send">,
 
   if (versions.some((v) => v.created)) {
     await tx.db.insert(auditLog).values({ actor: actor.email, action: "quote.save_daily", entity: `quote:${input.valueDate}`, after: versions });
-    const priced = versions.filter((v) => v.indicator !== "FNC_PASILLA").map((v) => `${v.indicator}:${v.version}`).join("|");
-    const hash = createHash("sha256").update(priced).digest("hex").slice(0, 16);
-    await boss.send(PRICING_SNAPSHOT_QUEUE, { valueDate: input.valueDate }, { singletonKey: `snapshot:${input.valueDate}:${hash}`, db: tx });
+    await enqueueSnapshot(tx, boss, input.valueDate, versions);
   }
   return { status: "SAVED", valueDate: input.valueDate, versions };
 }

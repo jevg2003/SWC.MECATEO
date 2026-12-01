@@ -35,6 +35,7 @@ function valuesOf(operation: Operation | null): z.input<typeof operationInputSch
     trm: operation?.trm ?? "",
     documento_soporte: operation?.supportDocument ?? "",
     observaciones: operation?.notes ?? "",
+    puntaje_taza: operation?.cupScore ?? "",
   } as z.input<typeof operationInputSchema>;
 }
 
@@ -103,6 +104,7 @@ export function OperationForm({ operation, coffeeTypes, onSaved, onCancel }: Pro
         {select("moneda", "Moneda", options(CURRENCIES))}
         {select("unidad_precio", "Unidad del precio", options(PRICE_UNITS))}
         {text("contraparte", "Contraparte")}
+        {number("puntaje_taza", "Puntaje de taza", { decimals: 2 }, "De 0 a 100")}
         <form.Subscribe selector={(state) => [state.values.tipo_operacion, state.values.tipo_venta] as const}>
           {([type, saleType]) =>
             type === "VENTA" && (

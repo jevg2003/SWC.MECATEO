@@ -25,7 +25,7 @@ describe.skipIf(!hasTestDb)("catalog repository (Postgres)", () => {
   it("makes a new type available and rejects a repeated code", () =>
     rollback(async (tx) => {
       await createCoffeeType(tx.db, { code: "t_nuevo", name: "Nuevo" });
-      expect((await listCatalog(tx.db)).coffeeTypes).toContainEqual({ code: "t_nuevo", name: "Nuevo", active: true });
+      expect((await listCatalog(tx.db)).coffeeTypes).toContainEqual({ code: "t_nuevo", name: "Nuevo", active: true, cupScore: null });
       await expect(createCoffeeType(tx.db, { code: "t_nuevo", name: "Otro" })).rejects.toMatchObject({ code: "CONFLICT" });
     }));
 
@@ -39,7 +39,7 @@ describe.skipIf(!hasTestDb)("catalog repository (Postgres)", () => {
       await expect(deleteCoffeeType(tx.db, "t_usado")).rejects.toMatchObject({ code: "CONFLICT", message: expect.stringContaining("desactívelo") });
       await tx.executeSql("rollback to savepoint before_delete");
       await updateCoffeeType(tx.db, { code: "t_usado", name: "Usado", active: false });
-      expect((await listCatalog(tx.db)).coffeeTypes).toContainEqual({ code: "t_usado", name: "Usado", active: false });
+      expect((await listCatalog(tx.db)).coffeeTypes).toContainEqual({ code: "t_usado", name: "Usado", active: false, cupScore: null });
     }));
 
   it("creates a new yield table version and leaves previous rows intact", () =>

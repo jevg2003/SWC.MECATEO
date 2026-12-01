@@ -20,6 +20,7 @@ const COLUMNS = [
   ["trm", "número mayor que 0", "no", "Si falta en una venta internacional, se usa la TRM vigente en la fecha"],
   ["documento_soporte", "texto, máx. 64", "no", "Factura o remisión"],
   ["observaciones", "texto, máx. 500", "no", ""],
+  ["puntaje_taza", "número de 0 a 100, máx. 2 decimales", "no", "Puntaje de taza del lote"],
 ];
 
 const LISTS = {

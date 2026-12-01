@@ -2,12 +2,12 @@
 
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { z } from "zod";
+import { z } from "zod";
 import { SettingsContent, SettingsDescription, SettingsHeader, SettingsSection, SettingsTitle } from "@/components/layouts/settings-section";
 import { DecimalField, NumberField, SelectField, TextField, type Choice } from "@/components/reui/form-fields";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
-import { createCoffeeTypeInput, createUnitInput, saveYieldTableInput, type Catalog } from "@/contracts/catalog";
+import { createCoffeeTypeInput, createUnitInput, saveYieldTableInput, updateCoffeeTypeInput, type Catalog } from "@/contracts/catalog";
 import { fetchCatalog, postYieldTable, writeCatalog } from "@/features/configuracion/api";
 
 /** Administrator catalog (RF-08): coffee types, units and the versioned FR table. */
@@ -34,16 +34,18 @@ export function CatalogoSection() {
       <EntryList
         title="Tipos de café"
         description="Un tipo en uso no se elimina: se desactiva."
-        entries={coffeeTypes.map((type) => ({ ...type, detail: type.code }))}
+        entries={coffeeTypes.map((type) => ({ ...type, detail: type.cupScore ? `${type.code} · taza ${type.cupScore.replace(".", ",")}` : type.code }))}
         onToggle={({ code, name, active }) => run(() => writeCatalog("types", "PATCH", { code, name, active: !active }))}
         onDelete={({ code }) => run(() => writeCatalog("types", "DELETE", { code }))}
         fields={[
           { name: "code", label: "Código" },
           { name: "name", label: "Nombre" },
+          { name: "cupScore", label: "Puntaje de taza", kind: "decimal" },
         ]}
         schema={createCoffeeTypeInput}
         onCreate={(input) => mutation.mutateAsync(() => writeCatalog("types", "POST", input))}
       />
+      <CupScoreForm types={coffeeTypes} onSave={(type) => run(() => writeCatalog("types", "PATCH", type))} />
       <EntryList
         title="Unidades"
         description="El factor de una unidad no se edita: cree otra unidad."
@@ -69,6 +71,38 @@ export function CatalogoSection() {
       />
       <YieldTable key={yieldTable?.version ?? 0} table={yieldTable} />
     </>
+  );
+}
+
+const cupScoreFormSchema = z.strictObject({ code: z.string().min(1, { error: "Elija un tipo" }), cupScore: updateCoffeeTypeInput.shape.cupScore });
+
+/** Sets or clears (empty box) the cup score of an existing type. */
+function CupScoreForm({ types, onSave }: { types: Catalog["coffeeTypes"]; onSave: (type: Catalog["coffeeTypes"][number]) => void }) {
+  const form = useForm({
+    defaultValues: { code: "", cupScore: "" } as z.input<typeof cupScoreFormSchema>,
+    validationLogic: revalidateLogic(),
+    validators: { onDynamic: cupScoreFormSchema },
+    onSubmit: ({ value }) => {
+      const type = types.find((t) => t.code === value.code);
+      if (type) onSave({ ...type, cupScore: cupScoreFormSchema.parse(value).cupScore ?? null });
+    },
+  });
+  return (
+    <form
+      noValidate
+      aria-label="Puntaje de taza de un tipo"
+      className="grid items-end gap-3 sm:grid-cols-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      <form.Field name="code">{(field) => <SelectField field={field} label="Tipo" items={types.map((t) => ({ value: t.code, label: t.name }))} />}</form.Field>
+      <form.Field name="cupScore">{(field) => <DecimalField field={field} label="Puntaje de taza" decimals={2} />}</form.Field>
+      <Button type="submit" size="sm" className="justify-self-start">
+        Guardar puntaje
+      </Button>
+    </form>
   );
 }
 

@@ -31,10 +31,10 @@ La migración crea la empresa inicial (`slug` `cafe-cali`) y le pasa los usuario
 
 ## Dar de alta un usuario
 
-Son dos pasos y los dos hacen falta:
+Son dos pasos y los dos hacen falta. El segundo se hace en **Configuración > Usuarios** (un `ADMIN` invita el correo con su rol a su empresa, y puede desactivarlo o activarlo; queda en `audit_log`; no se envía correo y no se puede quitar el último `ADMIN` activo):
 
 1. Agregar el correo a la política de la aplicación en Cloudflare Access (Zero Trust > Access > Applications > la app > Policies).
-2. Crear la persona y su membresía en la base de datos (conexión a Postgres de Dokploy o local, `psql "$DATABASE_URL"`):
+2. Invitar el correo en la pantalla. Si no hay ningún `ADMIN` que pueda entrar, se hace en la base de datos (conexión a Postgres de Dokploy o local, `psql "$DATABASE_URL"`):
 
 ```sql
 INSERT INTO app_user (email) VALUES ('persona@empresa.co') ON CONFLICT DO NOTHING;

@@ -17,6 +17,7 @@ vi.mock("@/features/timeline/timeline-view", () => ({ TimelineView: stub("linea"
 vi.mock("@/features/noticias/noticias-view", () => ({ NoticiasView: stub("noticias") }));
 vi.mock("@/features/configuracion/reglas-tab", () => ({ ReglasTab: stub("reglas") }));
 vi.mock("@/features/fuentes/fuentes-view", () => ({ FuentesView: stub("fuentes") }));
+vi.mock("@/features/configuracion/usuarios/usuarios-tab", () => ({ UsuariosTab: stub("usuarios") }));
 vi.mock("@/features/acerca/acerca-view", () => ({ AcercaView: stub("acerca") }));
 
 import { ConfiguracionTabs as ConfiguracionPage } from "./configuracion/configuracion-tabs";
@@ -42,9 +43,9 @@ describe("pages with tabs", () => {
     expect(tabNames()).toEqual(["Noticias"]);
   });
 
-  it("Configuración: Reglas y preferencias, Documentos, Fuentes, Acerca", () => {
+  it("Configuración: Reglas y preferencias, Usuarios, Documentos, Fuentes, Acerca", () => {
     render(<ConfiguracionPage />);
-    expect(tabNames()).toEqual(["Reglas y preferencias", "Documentos", "Fuentes", "Acerca de"]);
+    expect(tabNames()).toEqual(["Reglas y preferencias", "Usuarios", "Documentos", "Fuentes", "Acerca de"]);
   });
 
   it("opens the tab the URL asks for and falls back to the first one for a removed tab", () => {

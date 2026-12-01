@@ -2,12 +2,14 @@ import type { PgBoss, Queue } from "pg-boss";
 import { z } from "zod";
 import { bogotaDateKey } from "@/core/time/bogota";
 import { getDb, getPool, inTransaction } from "../db/client";
+import { activeCompanyIds } from "../db/company-repository";
 import { readFlags } from "@/infrastructure/flags";
 import { captureNews } from "../news/news";
 import { runBandJob, runSnapshotJob } from "../pricing/jobs";
 import { ingestDocument } from "../rag/documents";
 import { embed } from "../rag/embed";
 import { evaluateSignals } from "../signals/evaluate";
+import { captureFnc } from "../sources/fnc/capture-fnc";
 import { captureTrm } from "../sources/trm/capture-trm";
 
 /** Cron jobs run in Bogotá time (plan §9). */
@@ -19,6 +21,7 @@ export const BAND_PUBLISH_QUEUE = "band.publish";
 export const SIGNALS_EVALUATE_QUEUE = "signals.evaluate";
 export const RAG_INGEST_QUEUE = "rag.ingest";
 export const NEWS_CAPTURE_QUEUE = "news.capture";
+export const CAPTURE_FNC_QUEUE = "capture.fnc";
 
 /** Plan §9. retryDelay is in seconds; every queue has its `<queue>.dead`. */
 const QUEUES: Record<string, Omit<Queue, "name">> = {
@@ -30,6 +33,8 @@ const QUEUES: Record<string, Omit<Queue, "name">> = {
   [SIGNALS_EVALUATE_QUEUE]: { policy: "exclusive", retryLimit: 3, retryDelay: 60, retryBackoff: true },
   [RAG_INGEST_QUEUE]: { policy: "exclusive", retryLimit: 3, retryDelay: 60, retryBackoff: true },
   [NEWS_CAPTURE_QUEUE]: { policy: "exclusive", retryLimit: 3, retryDelay: 600, retryBackoff: true },
+  // Few retries: the authorization asked for is one request a day (DEC-06).
+  [CAPTURE_FNC_QUEUE]: { policy: "exclusive", retryLimit: 2, retryDelay: 3600 },
 };
 
 export async function createQueues(boss: PgBoss): Promise<void> {
@@ -49,6 +54,16 @@ export async function registerJobs(boss: PgBoss): Promise<void> {
   });
   // Catch up on start so a fresh deploy does not wait for 07:00; the key keeps it once per day.
   await boss.send(CAPTURE_TRM_QUEUE, null, { singletonKey: `trm:${bogotaDateKey(new Date())}` });
+  // Does nothing, not even a request, while market.sources is "manual" (the default).
+  await boss.schedule(CAPTURE_FNC_QUEUE, "0 16 * * 1-5", null, { tz: JOBS_TZ, singletonKey: CAPTURE_FNC_QUEUE });
+  await boss.work(CAPTURE_FNC_QUEUE, async () => {
+    // Two switches, both off by default: the environment flag and the authorized setting.
+    if (!readFlags().fncPdf) return;
+    const [companyId] = await activeCompanyIds(getDb());
+    if (!companyId) return;
+    const result = await inTransaction(getPool(), (tx) => captureFnc(tx, boss, companyId));
+    console.log(`[capture.fnc] ${result.status}${result.status === "saved" ? ` ${result.valueDate}, ${result.created} new` : ""}`);
+  });
   // Twice a day: the feeds list only their latest headlines.
   await boss.schedule(NEWS_CAPTURE_QUEUE, "0 6,15 * * *", null, { tz: JOBS_TZ, singletonKey: NEWS_CAPTURE_QUEUE });
   await boss.work(NEWS_CAPTURE_QUEUE, async () => {

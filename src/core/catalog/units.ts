@@ -1,6 +1,12 @@
 import { Decimal } from "decimal.js";
 import { z } from "zod";
 
+/** Cup score of a specialty coffee, assumed on the 0-100 scale (R-23). */
+export const cupScoreSchema = z
+  .string()
+  .trim()
+  .refine((v) => /^\d{1,3}(\.\d{1,2})?$/.test(v) && Number(v) <= 100, { error: "El puntaje de taza va de 0 a 100, máximo 2 decimales" });
+
 const required = "Ingrese un número mayor que 0, con punto decimal";
 
 /** A strictly positive decimal as text: every conversion factor and quantity goes through this. */

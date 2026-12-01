@@ -48,7 +48,7 @@ Aplicado el 2026-10-21 y actualizado el 2026-10-27 (destinos de las rutas nuevas
 - Tipo self-hosted, sesión de 24 horas, redirección automática al proveedor de login.
 - Login: **Google** (el mismo proveedor que usan las otras aplicaciones de la cuenta). No se creó un proveedor nuevo.
 - Política `swc-emails` (reutilizable, acción Allow): solo `arbelaeznicolas636@gmail.com` y `jevgdg@gmail.com`. No se reutilizó `team-emails` porque deja entrar a otros dos correos.
-- Destinos: uno por cada ruta privada. La lista vive en `src/lib/access-destinations.ts` (`PRIVATE_ACCESS_DESTINATIONS`): las páginas privadas de los grupos `(app)` y `(account)` como prefijo (`swc.mecateo.co/mercado*`, `/historial*`, `/operaciones*`, `/precio*`, `/resumen*`, `/noticias*`, `/asistente*`, `/configuracion*`, `/empresas*` y `/onboarding*`), `swc.mecateo.co/api/*`, `/_next/image*`, `/_next/data/*` y `/.well-known/*`.
+- Destinos: uno por cada ruta privada. La lista vive en `src/lib/access-destinations.ts` (`PRIVATE_ACCESS_DESTINATIONS`): las páginas privadas de los grupos `(app)` y `(account)` como prefijo (`swc.mecateo.co/mercado*`, `/historial*`, `/operaciones*`, `/precio*`, `/competencia*`, `/resumen*`, `/noticias*`, `/asistente*`, `/configuracion*`, `/empresas*` y `/onboarding*`), `swc.mecateo.co/api/*`, `/_next/image*`, `/_next/data/*` y `/.well-known/*`.
 - El **AUD** de esta aplicación es el valor de `CF_ACCESS_AUD`. Se ve en Zero Trust > Access > Applications > `SWC Monitor (privado)`, o en el parámetro `kid` de la URL de login.
 
 ### b) Aplicación pública: `SWC Landing (pública)`
@@ -65,7 +65,7 @@ Consecuencias:
 - Una ruta nueva que no esté en la lista queda **pública en el borde de Cloudflare**. La app sigue protegida porque `src/proxy.ts` la rechaza con 401 (sin JWT válido de Access) o con 503 si falta la configuración. Pero ya no se ve la pantalla de login, solo el 401.
 - Por eso `src/lib/access-destinations.test.ts` falla si aparece una carpeta nueva en `src/app/(app)` o `src/app/(account)` que no esté en la lista. Al agregar una ruta: súmala a `PRIVATE_ACCESS_DESTINATIONS` **y** a los destinos de `SWC Monitor (privado)` en Cloudflare.
 - La prueba cubre los grupos `(app)` y `(account)`. Una ruta privada fuera de ellos hay que sumarla a mano a las dos cosas.
-- Pendiente en Cloudflare: agregar `/empresas*` y `/onboarding*`, y confirmar que están `/historial*`, `/operaciones*` y `/precio*`.
+- Pendiente en Cloudflare: agregar `/empresas*` y `/onboarding*`, y `/competencia*`, y confirmar que están `/historial*`, `/operaciones*` y `/precio*`.
 - Las rutas antiguas que siguen redirigiendo (`/senales`, `/linea-de-tiempo`, `/seguimiento`, `/preferencias`, `/fuentes`, `/acerca`) no están en los destinos. Solo redirigen desde `next.config.ts` (`src/lib/legacy-redirects.ts`) a las rutas nuevas, que sí exigen login.
 
 ### d) DNS

@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import { catalogOutput, codeOutput, yieldVersionOutput, type Catalog } from "@/contracts/catalog";
 import { documentIdOutput, listDocumentsOutput, type Audience } from "@/contracts/documents";
+import { listMembersOutput, memberOutput, type InviteMemberInput, type SetMemberActiveInput } from "@/contracts/members";
 import { saveSettingOutput, settingsOutput, type SaveSettingInput, type SettingsSnapshot } from "@/contracts/settings";
 import { errorBodySchema } from "@/contracts/shared/errors";
 import { ApiError } from "@/features/mercado/api";
@@ -38,3 +39,7 @@ export const uploadDocument = (file: File, audience: Audience) =>
   fetchJson(`/api/documents?${new URLSearchParams({ name: file.name, audience })}`, documentIdOutput, "POST", file);
 export const setDocumentAudience = (id: string, audience: Audience) => fetchJson("/api/documents", documentIdOutput, "PATCH", { id, audience });
 export const removeDocument = (id: string) => fetchJson("/api/documents", documentIdOutput, "DELETE", { id });
+
+export const fetchMembers = () => fetchJson("/api/members", listMembersOutput);
+export const inviteMember = (input: InviteMemberInput) => fetchJson("/api/members", memberOutput, "POST", input);
+export const setMemberActive = (input: SetMemberActiveInput) => fetchJson("/api/members", memberOutput, "PATCH", input);

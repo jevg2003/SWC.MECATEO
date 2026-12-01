@@ -100,6 +100,7 @@ export async function createResolver(db: Db, companyId: CompanyId, now = new Dat
         kcUscLb: input.bolsa_usc_lb || null,
         differentialUscLb: input.diferencial_usc_lb || null,
         trm,
+        cupScore: input.puntaje_taza || null,
         externalId: input.id_externo || null,
         supportDocument: input.documento_soporte || null,
         notes: input.observaciones || null,

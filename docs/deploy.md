@@ -81,3 +81,9 @@ Rollback: after migration 0007 the database needs the `vector` library, so going
 - `/noticias`, the history chart marks and the assistant read the stored headlines. A feed that fails keeps its last headlines and says since when. History starts with the first capture: there is no backfill.
 - `FEATURE_NEWS_RSS` and `FEATURE_GOOGLE_NEWS` (off by default, DEC-09) apply to the capture and to what is served.
 - Headlines are not indexed in the assistant's document search.
+
+## Cup score, competition and FNC capture (migrations 0011, 0012)
+
+- 0011 adds an optional `cup_score` to coffee types and operations. 0012 creates the competitor tables and loads the DEC-08 starting list into the companies that exist at that moment.
+- Add `/competencia*` to the Cloudflare Access destinations.
+- The `capture.fnc` queue is scheduled on weekdays at 16:00 (Bogota) and does nothing unless `FEATURE_FNC_PDF` is on **and** the `market.sources` setting is `pdf_auto`, which needs the FNC written authorization (DEC-06). Before turning it on, check the parser (`src/server/sources/fnc/parse-fnc.ts`) against a real sheet: it was written from the description in the research notes and tested with a synthetic file, and the sheet URL may have moved.

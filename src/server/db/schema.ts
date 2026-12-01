@@ -134,6 +134,7 @@ export const coffeeType = pgTable("coffee_type", {
   code: text("code").primaryKey(),
   name: text("name").notNull(),
   active: boolean("active").notNull().default(true),
+  cupScore: numeric("cup_score"),
 });
 
 export const unit = pgTable(
@@ -212,6 +213,7 @@ export const operation = pgTable(
     kcUscLb: numeric("kc_usc_lb"),
     differentialUscLb: numeric("differential_usc_lb"),
     trm: numeric("trm"),
+    cupScore: numeric("cup_score"),
     externalId: text("external_id"),
     supportDocument: text("support_document"),
     notes: text("notes"),
@@ -305,3 +307,42 @@ export const newsFeedStatus = pgTable("news_feed_status", {
   checkedAt: timestamp("checked_at", { withTimezone: true }).notNull(),
   lastOkAt: timestamp("last_ok_at", { withTimezone: true }),
 });
+
+// Plan v3 (T-P7, DEC-08). Each company keeps its own competitors and what it learned about their prices.
+export const competitor = pgTable(
+  "competitor",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: companyIdColumn().notNull(),
+    name: text("name").notNull(),
+    kind: text("kind", { enum: ["referencia", "cooperativa", "comercializadora"] }).notNull(),
+    url: text("url"),
+    region: text("region"),
+    active: boolean("active").notNull().default(true),
+  },
+  (t) => [unique("competitor_company_name_key").on(t.companyId, t.name)],
+);
+
+/** Insert-only: a correction is a new row. */
+export const competitorPrice = pgTable(
+  "competitor_price",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: companyIdColumn().notNull(),
+    competitorId: uuid("competitor_id")
+      .notNull()
+      .references(() => competitor.id, { onDelete: "cascade" }),
+    date: date("date").notNull(),
+    point: text("point"),
+    coffeeType: text("coffee_type").notNull().references(() => coffeeType.code),
+    price: numeric("price").notNull(),
+    unit: text("unit", { enum: ["CARGA", "KG", "ARROBA"] }).notNull(),
+    fr: numeric("fr"),
+    sourceUrl: text("source_url"),
+    confidence: text("confidence", { enum: ["oficial", "publicado", "reportado"] }).notNull(),
+    origin: text("origin", { enum: ["AUTO", "MANUAL"] }).notNull(),
+    enteredBy: text("entered_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("competitor_price_company_idx").on(t.companyId, t.date)],
+);

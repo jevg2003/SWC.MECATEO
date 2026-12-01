@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { cupScoreSchema } from "@/core/catalog/units";
 import { frSchema } from "@/core/catalog/yield-table";
 
 /** Columns of the `operaciones` sheet and of the CSV (11 DEC-07). The manual form uses the same names. */
@@ -20,6 +21,7 @@ export const COLUMNS = [
   "trm",
   "documento_soporte",
   "observaciones",
+  "puntaje_taza",
 ] as const;
 export type Column = (typeof COLUMNS)[number];
 
@@ -35,7 +37,7 @@ export const REQUIRED_COLUMNS: readonly Column[] = [
   "contraparte",
 ];
 
-export const NUMERIC_COLUMNS: readonly Column[] = ["cantidad", "factor_rendimiento", "precio_unitario", "bolsa_usc_lb", "diferencial_usc_lb", "trm"];
+export const NUMERIC_COLUMNS: readonly Column[] = ["cantidad", "factor_rendimiento", "precio_unitario", "bolsa_usc_lb", "diferencial_usc_lb", "trm", "puntaje_taza"];
 
 export const OPERATION_TYPES = ["COMPRA", "VENTA"] as const;
 export const UNITS = ["KG", "CARGA", "ARROBA", "SACO_70", "LB"] as const;
@@ -91,6 +93,9 @@ export const operationFields = {
   trm: positive().default(""),
   documento_soporte: optionalText(64),
   observaciones: optionalText(500),
+  puntaje_taza: text(20)
+    .refine((v) => v === "" || cupScoreSchema.safeParse(v).success, { error: "El puntaje de taza va de 0 a 100, máximo 2 decimales" })
+    .default(""),
 };
 
 type Fields = z.infer<z.ZodObject<typeof operationFields>>;

@@ -10,6 +10,7 @@ describe("shell navigation", () => {
       ["Historial", "/historial"],
       ["Operaciones", "/operaciones"],
       ["Precio máximo", "/precio"],
+      ["Competencia", "/competencia"],
       ["Resumen", "/resumen"],
       ["Noticias", "/noticias"],
       ["Asistente", "/asistente"],
@@ -23,14 +24,14 @@ describe("shell navigation", () => {
 
   it("shows Configuración and every main item to the Administrator", () => {
     const menu = navFor("ADMIN");
-    expect(labels(menu.main)).toEqual(["Mercado", "Historial", "Operaciones", "Precio máximo", "Resumen", "Noticias", "Asistente"]);
+    expect(labels(menu.main)).toEqual(["Mercado", "Historial", "Operaciones", "Precio máximo", "Competencia", "Resumen", "Noticias", "Asistente"]);
     expect(labels(menu.footer)).toEqual(["Configuración"]);
   });
 
   it("hides Configuración and Costos from the User", () => {
     const menu = navFor("USER");
     const all = labels([...menu.main, ...menu.footer]);
-    expect(all).toEqual(["Mercado", "Historial", "Operaciones", "Precio máximo", "Resumen", "Noticias", "Asistente"]);
+    expect(all).toEqual(["Mercado", "Historial", "Operaciones", "Precio máximo", "Competencia", "Resumen", "Noticias", "Asistente"]);
     expect(all).not.toContain("Configuración");
     expect(all).not.toContain("Costos");
   });
