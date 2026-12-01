@@ -164,13 +164,13 @@ export async function handleChat(request: Request, deps: ChatDeps): Promise<Resp
   if (recent.length === 0) return json(400, "La solicitud no es válida.");
 
   const company = await deps.company(actor);
-  const ownTools = deps.tools(actor);
   const today = bogotaDateKey(new Date());
 
   const attempt = (candidate: ChatModel, willFallBack: boolean) => {
     const webTools = webSearch ? (candidate.webSearchTools ?? {}) : {};
     const hasWeb = Object.keys(webTools).length > 0;
-    const tools: ToolSet = { ...ownTools, ...webTools };
+    // With the web open, injected text could leak figures into a search or URL, so no Administrator tool is offered.
+    const tools: ToolSet = { ...deps.tools(hasWeb ? { ...actor, role: "USER" } : actor), ...webTools };
     return convertToModelMessages(recent as UIMessage[], { tools }).then((modelMessages) =>
       openStream({
         model: candidate.model,

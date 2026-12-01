@@ -97,7 +97,7 @@ const GROUPS: Group[] = [
       { icon: CalculatorIcon, title: "Precio máximo al productor", text: "Hasta cuánto pagar según el precio de venta, tus costos y el margen que defines." },
       { icon: BellRingIcon, title: "Alertas para guardar o vender", text: "Salen de reglas escritas. Si no hay evidencia suficiente, dicen que no hay señal." },
       { icon: RadarIcon, title: "Radar y avisos", text: "Lo que cambió y todavía no revisaste, con severidad, regla y origen." },
-      { icon: BotMessageSquareIcon, title: "Asistente", text: "Responde sobre los datos que ya cargó la app. No consulta nada fuera de ellos." },
+      { icon: BotMessageSquareIcon, title: "Asistente", text: "Responde sobre los datos que ya cargó la app. También consulta titulares de noticias y, si usted lo activa, busca en internet." },
     ],
   },
 ];

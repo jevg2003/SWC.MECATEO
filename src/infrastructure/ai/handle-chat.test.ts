@@ -213,6 +213,19 @@ describe("handleChat identity and history", () => {
     expect(lastPrompt(deps.model)).not.toContain("INYECTADO");
   });
 
+  it("never offers an Administrator's tools next to web search: a poisoned page could send figures out", async () => {
+    const model = textModel();
+    const deps = makeDeps(model);
+    const roles: string[] = [];
+    deps.tools = (actor) => {
+      roles.push(actor.role);
+      return {};
+    };
+    deps.resolve = () => ({ ok: true, model, webSearchTools: { web_search: { type: "provider", id: "openai.web_search", args: {} } as never } });
+    await (await handleChat(post({ messages: [userMessage("hola")], mode: "page", webSearch: true }), deps)).text();
+    expect(roles).toEqual(["USER"]);
+  });
+
   it("offers web search only when the person turns it on", async () => {
     const run = async (webSearch?: boolean) => {
       const model = textModel();
