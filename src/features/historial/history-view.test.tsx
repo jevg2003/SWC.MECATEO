@@ -13,6 +13,7 @@ import { HistoryView } from "./history-view";
 const history: History = {
   indicator: "FNC_FR94",
   unit: "COP/carga",
+  news: [{ date: "2026-12-04", title: "Sube el café", outlet: "Portafolio", url: "https://www.portafolio.co/a" }],
   series: [
     {
       year: 2026,
@@ -41,6 +42,8 @@ describe("HistoryView", () => {
     const row = within(screen.getByRole("table")).getByRole("row", { name: /2026-12/ });
     expect(row).toHaveTextContent("150");
 
+    await userEvent.setup().click(screen.getByRole("button", { name: /1 noticia/, expanded: false }));
+    expect(screen.getByRole("link", { name: "Sube el café" })).toHaveAttribute("href", "https://www.portafolio.co/a");
     await userEvent.setup().click(screen.getByRole("button", { name: "Comparar por año" }));
     await vi.waitFor(() => expect(fetchHistory).toHaveBeenLastCalledWith(expect.objectContaining({ view: "year", indicator: "FNC_FR94" })));
   });

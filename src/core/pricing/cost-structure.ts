@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { nonNegativeDecimal } from "./sale-contract";
+import { nonNegativeDecimal } from "./decimals";
 
-export const COST_CONCEPTS = ["PLANT_TRANSPORT", "MILLING", "BAGS", "SAMPLING", "PORT_TRANSPORT", "EXPORT_LOGISTICS", "FINANCING", "LEVY", "COMMISSION", "OTHER"] as const;
+export const COST_CONCEPTS = ["PLANT_TRANSPORT", "MILLING", "BAGS", "SAMPLING", "PORT_TRANSPORT", "EXPORT_LOGISTICS", "FINANCING", "LEVY", "COMMISSION", "CERTIFICATION", "OTHER"] as const;
 const SALE_TYPES = ["INTERNATIONAL", "NATIONAL"] as const;
 type SaleType = (typeof SALE_TYPES)[number];
 

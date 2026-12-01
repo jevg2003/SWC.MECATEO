@@ -1,19 +1,14 @@
-import { newsSettingsOf } from "@/core/company/profile";
-import { buildNewsSettingsTermGroups } from "@/core/news/settings";
 import { readFlags } from "@/infrastructure/flags";
-import { createFetcher } from "@/infrastructure/http/fetcher";
 import { handleChat, type ChatDeps } from "@/infrastructure/ai/handle-chat";
 import { resolveModel } from "@/infrastructure/ai/model";
 import { createCoffeeTools } from "@/infrastructure/ai/tools";
-import { loadNews } from "@/infrastructure/sources/rss/service";
+import { readNews } from "../news/news";
 import { embed } from "../rag/embed";
 import { resolveActor, type Actor } from "../context";
 import type { Db } from "../db/client";
 import { companiesOf } from "../db/company-profile-repository";
 import type { EndpointDeps } from "../http/define-endpoint";
 import { isAllowedOrigin } from "../http/origin";
-
-const FEED_TIMEOUT_MS = 12_000;
 
 export interface ChatRouteDeps extends EndpointDeps {
   db: Db;
@@ -42,14 +37,7 @@ export function chatRoute(deps?: ChatRouteDeps): (request: Request) => Promise<R
           db,
           now: () => new Date(),
           embed,
-          news: async (limit) =>
-            loadNews({
-              fetcher: createFetcher({ timeoutMs: FEED_TIMEOUT_MS, retryDelayMs: 0 }),
-              now: new Date(),
-              flags: readFlags(),
-              limit,
-              termGroups: buildNewsSettingsTermGroups(newsSettingsOf((await profileOf(actor)).newsTerms)),
-            }),
+          news: (limit) => readNews(db, { flags: readFlags(), limit, now: new Date() }),
         }),
     });
   };

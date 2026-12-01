@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { historyInput, historyOutput } from "@/contracts/history";
-import { quote, trmRate } from "../db/schema";
+import { newsItem, quote, trmRate } from "../db/schema";
 import { hasTestDb, useTestDb } from "../db/test-db";
 import { getHistory } from "./history";
 
@@ -49,6 +49,27 @@ describe.skipIf(!hasTestDb)("history (Postgres, fixed clock)", () => {
           ],
         },
       ]);
+    }));
+
+  it("places the coffee headlines of the range on their Bogota day, and none in the year view", () =>
+    rollback(async ({ db }) => {
+      await db.delete(newsItem);
+      const row = (url: string, publishedAt: string, coffee = true) => ({
+        url,
+        id: url,
+        title: url,
+        outlet: "Portafolio",
+        feedId: "portafolio",
+        via: "rss" as const,
+        coffee,
+        publishedAt: new Date(publishedAt),
+        capturedAt: now,
+      });
+      // 02:00 UTC on the 8th is still the 7th in Bogota.
+      await db.insert(newsItem).values([row("https://x.co/a", "2026-12-08T02:00:00Z"), row("https://x.co/other", "2026-12-07T15:00:00Z", false), row("https://x.co/late", "2026-12-12T15:00:00Z")]);
+      const input = { indicator: "FNC_FR94", from: "2026-12-04", to: "2026-12-11" } as const;
+      expect((await getHistory(db, { ...input, view: "range" }, now)).news).toEqual([{ date: "2026-12-07", title: "https://x.co/a", outlet: "Portafolio", url: "https://x.co/a" }]);
+      expect((await getHistory(db, { ...input, view: "year" }, now)).news).toEqual([]);
     }));
 
   it("overlays the same calendar period, one series per year with data", () =>

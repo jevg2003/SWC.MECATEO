@@ -50,8 +50,9 @@ export type PriceResult =
 const money = (value: Decimal) => value.toFixed(0, Decimal.ROUND_HALF_UP);
 
 /** Maximum payable price per carga of 125 kg of dry parchment at `fr`, in the fixed order of plan §5.3. */
-export function computeMaxPayablePrice({ contract, costs, fr, market, yieldRows }: PriceInput): PriceResult {
+export function computeMaxPayablePrice({ contract, costs: companyCosts, fr, market, yieldRows }: PriceInput): PriceResult {
   const { formula } = contract;
+  const costs = contract.costs ?? companyCosts;
   const saleType = saleTypeOf(formula);
   const applicable = costs.concepts.filter(
     (c) => c.appliesTo.includes(saleType) && (!c.onlyIfReference || (formula.variant === "INTL_EXCHANGE_PLUS_DIFF" && formula.reference === c.onlyIfReference)),

@@ -2,6 +2,8 @@ import type { PgBoss, Queue } from "pg-boss";
 import { z } from "zod";
 import { bogotaDateKey } from "@/core/time/bogota";
 import { getDb, getPool, inTransaction } from "../db/client";
+import { readFlags } from "@/infrastructure/flags";
+import { captureNews } from "../news/news";
 import { runBandJob, runSnapshotJob } from "../pricing/jobs";
 import { ingestDocument } from "../rag/documents";
 import { embed } from "../rag/embed";
@@ -16,6 +18,7 @@ export const PRICING_SNAPSHOT_QUEUE = "pricing.snapshot";
 export const BAND_PUBLISH_QUEUE = "band.publish";
 export const SIGNALS_EVALUATE_QUEUE = "signals.evaluate";
 export const RAG_INGEST_QUEUE = "rag.ingest";
+export const NEWS_CAPTURE_QUEUE = "news.capture";
 
 /** Plan §9. retryDelay is in seconds; every queue has its `<queue>.dead`. */
 const QUEUES: Record<string, Omit<Queue, "name">> = {
@@ -26,6 +29,7 @@ const QUEUES: Record<string, Omit<Queue, "name">> = {
   [BAND_PUBLISH_QUEUE]: { policy: "exclusive", retryLimit: 6, retryDelay: 1800 },
   [SIGNALS_EVALUATE_QUEUE]: { policy: "exclusive", retryLimit: 3, retryDelay: 60, retryBackoff: true },
   [RAG_INGEST_QUEUE]: { policy: "exclusive", retryLimit: 3, retryDelay: 60, retryBackoff: true },
+  [NEWS_CAPTURE_QUEUE]: { policy: "exclusive", retryLimit: 3, retryDelay: 600, retryBackoff: true },
 };
 
 export async function createQueues(boss: PgBoss): Promise<void> {
@@ -45,6 +49,16 @@ export async function registerJobs(boss: PgBoss): Promise<void> {
   });
   // Catch up on start so a fresh deploy does not wait for 07:00; the key keeps it once per day.
   await boss.send(CAPTURE_TRM_QUEUE, null, { singletonKey: `trm:${bogotaDateKey(new Date())}` });
+  // Twice a day: the feeds list only their latest headlines.
+  await boss.schedule(NEWS_CAPTURE_QUEUE, "0 6,15 * * *", null, { tz: JOBS_TZ, singletonKey: NEWS_CAPTURE_QUEUE });
+  await boss.work(NEWS_CAPTURE_QUEUE, async () => {
+    const { inserted, ok, failed } = await captureNews(getDb(), { flags: readFlags(), now: new Date() });
+    console.log(`[news.capture] inserted ${inserted}, feeds ok ${ok}, failed ${failed}`);
+    // Retry only when nothing answered; a single failing feed is recorded and shown.
+    if (ok === 0 && failed > 0) throw new Error("news.capture: no feed answered");
+  });
+  // Catch up on start; inserting the same headlines again adds nothing.
+  await boss.send(NEWS_CAPTURE_QUEUE, null, { singletonKey: NEWS_CAPTURE_QUEUE });
   // The static key keeps one run queued or active; the alert unique key makes it idempotent per day.
   await boss.schedule(SIGNALS_EVALUATE_QUEUE, "30 17 * * 1-5", null, { tz: JOBS_TZ, singletonKey: SIGNALS_EVALUATE_QUEUE });
   await boss.work(SIGNALS_EVALUATE_QUEUE, async () => {

@@ -57,6 +57,13 @@
       "when": 1796107117631,
       "tag": "0007_rag",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796110179314,
+      "tag": "0008_news",
+      "breakpoints": true
     }
   ]
 }

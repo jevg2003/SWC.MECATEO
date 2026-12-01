@@ -16,6 +16,7 @@ import { ApiError } from "@/features/mercado/api";
 import { formatDay, formatNumber } from "@/features/mercado/format";
 import { fetchHistory } from "./api";
 import { HistoryChart } from "./history-chart";
+import { NewsByDay, newsByDay } from "./news-by-day";
 import { gapRanges, monthlyAverages } from "./series";
 
 const INDICATORS: Record<MarketIndicatorId, string> = { FNC_FR94: "Precio interno FNC FR 94", KC_CLOSE: "Cierre contrato C", TRM: "TRM" };
@@ -75,6 +76,7 @@ function MonthlyTable({ history }: { history: History }) {
 }
 
 function Result({ input }: { input: HistoryInput }) {
+  const [day, setDay] = useState<string>();
   const query = useQuery({ queryKey: ["history.series", input], queryFn: () => fetchHistory(input) });
   if (query.isPending) return <p className="text-sm text-muted-foreground">Cargando historial…</p>;
   if (query.isError) {
@@ -87,15 +89,17 @@ function Result({ input }: { input: HistoryInput }) {
   if (!history.series.some(({ points }) => points.some((point) => point.value !== null))) {
     return <RegionEmpty title="sin dato" description="No hay valores guardados en este periodo." />;
   }
+  const days = newsByDay(history.news);
   return (
     <div className="flex flex-col gap-4">
       <ChartPanel
         title={`${INDICATORS[history.indicator]} (${history.unit})`}
         description={input.view === "year" ? `Mismo periodo del año: ${history.series.map((s) => s.year).join(", ")}` : `${formatDay(input.from)} a ${formatDay(input.to)}`}
       >
-        <HistoryChart series={history.series} unit={history.unit} />
+        <HistoryChart series={history.series} unit={history.unit} marks={days.map(({ date, items }) => ({ date, count: items.length }))} onSelectDay={setDay} />
         <Gaps series={history.series} />
       </ChartPanel>
+      <NewsByDay days={days} selected={day} onSelect={setDay} />
       <MonthlyTable history={history} />
     </div>
   );

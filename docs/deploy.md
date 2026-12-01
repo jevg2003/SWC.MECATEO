@@ -71,3 +71,10 @@ Needs explicit authorization. Not done yet; the VPS has not been inspected.
 4. In Dokploy, database > Advanced > Custom Docker Image: `pgvector/pgvector:0.8.7-pg17-trixie`. Same volume. Redeploy (short outage).
 5. Deploy the app. Migration 0007 runs `CREATE EXTENSION IF NOT EXISTS vector`: the role in `DATABASE_URL` must be allowed to create it (a superuser, as the Dokploy default; otherwise create the extension once as superuser first).
 6. If the logs show a collation version mismatch: `REINDEX DATABASE <db>;` then `ALTER DATABASE <db> REFRESH COLLATION VERSION;`.
+
+## News (migration 0008)
+
+- The `news.capture` pg-boss queue reads the media RSS feeds at 06:00 and 15:00 (Bogota) and once on start; failures after the retries go to `news.capture.dead`. Only title, outlet, date and link are stored.
+- `/noticias`, the history chart marks and the assistant read the stored headlines. A feed that fails keeps its last headlines and says since when. History starts with the first capture: there is no backfill.
+- `FEATURE_NEWS_RSS` and `FEATURE_GOOGLE_NEWS` (off by default, DEC-09) apply to the capture and to what is served.
+- Headlines are not indexed in the assistant's document search.

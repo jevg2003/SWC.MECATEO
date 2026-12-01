@@ -65,6 +65,8 @@ export const pricingDetailOutput = z.strictObject({
       contractName: text,
       contractVersion: z.number().int(),
       costVersion: z.number().int(),
+      /** The contract carries its own cost structure: `costVersion` was not used. */
+      ownCosts: z.boolean(),
       coffeeType: text,
       fr: z.number().int(),
       /** The contract the User band of this type and FR comes from. */

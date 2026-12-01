@@ -28,7 +28,7 @@ describe("administrator price forms", () => {
 
   it("shows each contract problem under its field and previews with point-decimal strings", async () => {
     postPreview.mockResolvedValue({ valueDate: "2026-11-30", rows: [] });
-    mount(<ContractForm contracts={[]} />);
+    mount(<ContractForm contracts={[]} companyCosts={DEFAULT_COST_STRUCTURE} />);
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Calcular ejemplo" }));
     expect(await screen.findByText("El nombre es obligatorio")).toBeInTheDocument();
@@ -40,6 +40,27 @@ describe("administrator price forms", () => {
     await user.click(screen.getByRole("button", { name: "Calcular ejemplo" }));
     await vi.waitFor(() => expect(postPreview).toHaveBeenCalled());
     expect(postPreview.mock.calls[0]![0]).toMatchObject({ name: "Excelso", formula: { differential: "-12.5" }, pasillaOwnPriceCopKg: null });
+  });
+
+  it("previews a contract with its counterparty and its own costs; a blank certification is left out", async () => {
+    postPreview.mockResolvedValue({ valueDate: "2026-11-30", rows: [] });
+    mount(<ContractForm contracts={[]} companyCosts={DEFAULT_COST_STRUCTURE} />);
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Nombre"), "Excelso");
+    await user.type(screen.getByLabelText(/Cliente o contraparte/), "Aliado");
+    await user.type(screen.getByLabelText("Diferencial (USc/lb)"), "26");
+    await user.click(screen.getByRole("checkbox", { name: "Costos y margen propios de este contrato" }));
+    await user.type(screen.getByLabelText("Margen mínimo del contrato (% del ingreso bruto)"), "4");
+    await user.click(screen.getByRole("button", { name: "Calcular ejemplo" }));
+    await vi.waitFor(() => expect(postPreview).toHaveBeenCalledTimes(1));
+    const first = postPreview.mock.calls[0]![0];
+    expect(first).toMatchObject({ counterparty: "Aliado", costs: { marginPct: "4" } });
+    expect(first.costs.concepts).toEqual(DEFAULT_COST_STRUCTURE.concepts);
+
+    await user.type(screen.getByLabelText(/^Certificaciones del contrato/), "3");
+    await user.click(screen.getByRole("button", { name: "Calcular ejemplo" }));
+    await vi.waitFor(() => expect(postPreview).toHaveBeenCalledTimes(2));
+    expect(postPreview.mock.calls[1]![0].costs.concepts.at(-1)).toMatchObject({ concept: "CERTIFICATION", cost: { mode: "FIXED", value: "3" } });
   });
 
   it("saves the costs as point-decimal strings and puts a range error under the margin", async () => {

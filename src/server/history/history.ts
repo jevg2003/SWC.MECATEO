@@ -1,10 +1,11 @@
-import { and, asc, between, desc, eq, lte, sql } from "drizzle-orm";
-import type { History, HistoryInput, HistoryPoint, HistorySeries } from "@/contracts/history";
+import { and, asc, between, desc, eq, gte, inArray, lt, lte, sql } from "drizzle-orm";
+import type { History, HistoryInput, HistoryNews, HistoryPoint, HistorySeries } from "@/contracts/history";
 import type { MarketIndicatorId } from "@/contracts/shared/market";
-import { addDaysToKey } from "@/core/time/bogota";
+import { addDaysToKey, bogotaDateKey, bogotaStartOfDay } from "@/core/time/bogota";
 import { isBusinessDay, lastClosedBusinessDay, type HolidaySet } from "@/core/time/business-calendar";
+import { readFlags } from "@/infrastructure/flags";
 import type { Db } from "../db/client";
-import { holiday, quote, trmRate } from "../db/schema";
+import { holiday, newsItem, quote, trmRate } from "../db/schema";
 
 const UNITS: Record<MarketIndicatorId, string> = { TRM: "COP/USD", FNC_FR94: "COP/carga", KC_CLOSE: "USc/lb" };
 
@@ -66,6 +67,21 @@ function yearsBefore(day: string, years: number): string {
   return new Date(Date.UTC(year - years, month - 1, date)).toISOString().slice(0, 10);
 }
 
+/** shortcut: only the newest headlines of a long range get a marker; page or group in SQL when that is missed. */
+const MAX_NEWS = 300;
+
+async function readNewsMarks(db: Db, from: string, to: string): Promise<HistoryNews[]> {
+  const flags = readFlags();
+  const via = [...(flags.newsRss ? ["rss" as const] : []), ...(flags.googleNews ? ["google-news" as const] : [])];
+  const rows = await db
+    .select({ publishedAt: newsItem.publishedAt, title: newsItem.title, outlet: newsItem.outlet, url: newsItem.url })
+    .from(newsItem)
+    .where(and(newsItem.coffee, inArray(newsItem.via, via), gte(newsItem.publishedAt, bogotaStartOfDay(from)), lt(newsItem.publishedAt, bogotaStartOfDay(addDaysToKey(to, 1)))))
+    .orderBy(desc(newsItem.publishedAt), newsItem.url)
+    .limit(MAX_NEWS);
+  return rows.map(({ publishedAt, ...row }) => ({ date: bogotaDateKey(publishedAt), ...row }));
+}
+
 /** Read model of /historial (F5-1a, RF-02). */
 export async function getHistory(db: Db, input: HistoryInput, now: Date): Promise<History> {
   const { indicator, from, to, view } = input;
@@ -81,5 +97,7 @@ export async function getHistory(db: Db, input: HistoryInput, now: Date): Promis
     const points = await readWindow(db, indicator, start, end, due, holidays);
     if (back === 0 || points.some((point) => point.value !== null)) series.push({ year: Number(start.slice(0, 4)), points });
   }
-  return { indicator, unit: UNITS[indicator], series };
+  // Overlaid years share one axis, so a headline could not be told apart by year: no marks there.
+  const news = view === "range" ? await readNewsMarks(db, from, to) : [];
+  return { indicator, unit: UNITS[indicator], series, news };
 }

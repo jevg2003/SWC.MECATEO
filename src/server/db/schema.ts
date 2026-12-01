@@ -272,3 +272,35 @@ export const documentChunk = pgTable(
   },
   (t) => [unique("document_chunk_document_ordinal_key").on(t.documentId, t.ordinal), index("document_chunk_company_idx").on(t.companyId, t.audience)],
 );
+
+// Plan v3 (T-P1). Public media headlines, the same for every company: no company_id (c.2).
+export const newsItem = pgTable(
+  "news_item",
+  {
+    /** Canonical link: the dedupe key. */
+    url: text("url").primaryKey(),
+    /** `news:<hash of url>`, the id the screens use. */
+    id: text("id").notNull(),
+    /** Only title, outlet, date and link are kept (rights of the outlet). */
+    title: text("title").notNull(),
+    outlet: text("outlet").notNull(),
+    feedId: text("feed_id").notNull(),
+    via: text("via", { enum: ["rss", "google-news"] }).notNull(),
+    publishedAt: timestamp("published_at", { withTimezone: true }).notNull(),
+    /** Matches the default coffee terms: what the history chart marks and a limited list keeps first. */
+    coffee: boolean("coffee").notNull(),
+    capturedAt: timestamp("captured_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("news_item_coffee_published_idx").on(t.coffee, t.publishedAt)],
+);
+
+/** Result of the latest capture of each feed, so a failing source is shown and its data marked old. */
+export const newsFeedStatus = pgTable("news_feed_status", {
+  feedId: text("feed_id").primaryKey(),
+  outlet: text("outlet").notNull(),
+  status: text("status", { enum: ["ok", "error"] }).notNull(),
+  httpStatus: integer("http_status"),
+  message: text("message"),
+  checkedAt: timestamp("checked_at", { withTimezone: true }).notNull(),
+  lastOkAt: timestamp("last_ok_at", { withTimezone: true }),
+});

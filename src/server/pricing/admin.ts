@@ -104,6 +104,8 @@ export async function pricingDetail(db: Db, companyId: CompanyId): Promise<Prici
       contractName: contract.value.name,
       contractVersion: row.contractVersion,
       costVersion: row.costVersion,
+      // The result is of this contract version, not of the latest one.
+      ownCosts: contract.value.costs !== null,
       coffeeType: row.coffeeType,
       fr: row.fr,
       isBandReference: references.has(row.id),

@@ -1,8 +1,8 @@
 import { z } from "zod";
+import { costStructureSchema } from "./cost-structure";
+import { decimalString, nonNegativeDecimal } from "./decimals";
 
-const message = "Ingrese un número con punto decimal";
-export const decimalString = z.string({ error: message }).trim().regex(/^-?\d+(\.\d+)?$/, { error: message });
-export const nonNegativeDecimal = z.string({ error: message }).trim().regex(/^\d+(\.\d+)?$/, { error: "Ingrese un número de 0 o más, con punto decimal" });
+export { decimalString, nonNegativeDecimal };
 const positive = nonNegativeDecimal.refine((v) => /[1-9]/.test(v), { error: "El valor debe ser mayor que 0" });
 
 const fixedOn = z.iso.date({ error: "Indique la fecha de fijación" });
@@ -34,6 +34,10 @@ export const saleContractSchema = z
     active: z.boolean(),
     /** Reference contract of its coffee type for the User band; without one, the lowest PMP wins (DEC-05). */
     isReference: z.boolean(),
+    /** Client this contract sells to. Rows saved before the field existed read as null. */
+    counterparty: z.string().trim().max(120, { error: "Use 120 caracteres como máximo" }).nullable().default(null),
+    /** Own cost structure and margin; null uses the company one. */
+    costs: costStructureSchema.nullable().default(null),
   })
   .superRefine((c, ctx) => {
     if (c.formula.variant !== "INTL_EXCHANGE_PLUS_DIFF" && c.pasilla === "FNC_PRICE")

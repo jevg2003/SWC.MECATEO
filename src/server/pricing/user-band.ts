@@ -27,7 +27,7 @@ async function isPendingSetup(db: Db, companyId: CompanyId, coffeeType: string):
   const contracts = (await latestContracts(db, companyId)).filter((c) => c.value.active && c.value.coffeeType === coffeeType);
   if (contracts.length === 0) return true;
   const costs = await latestCosts(db, companyId);
-  return contracts.some((c) => !isStructureComplete(costs.value, saleTypeOf(c.value.formula)));
+  return contracts.some((c) => !isStructureComplete(c.value.costs ?? costs.value, saleTypeOf(c.value.formula)));
 }
 
 /**

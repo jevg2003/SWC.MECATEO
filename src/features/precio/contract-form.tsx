@@ -7,10 +7,12 @@ import type { NumericRules } from "@/components/forms/numeric-input";
 import { CheckboxField, DateField, DecimalField, RadioField, TextField } from "@/components/reui/form-fields";
 import { Button } from "@/components/ui/button";
 import type { Contracts } from "@/contracts/pricing-admin";
+import type { CostConcept, CostStructure } from "@/core/pricing/cost-structure";
 import { saleContractSchema, type SaleContract } from "@/core/pricing/sale-contract";
 import { postContract, postPreview } from "./admin-api";
-import { ResultSummary } from "./admin-labels";
+import { CONCEPT_LABELS, ResultSummary } from "./admin-labels";
 import { fetchBandOptions } from "./api";
+import { costIssues, formConcepts, rulesOf, toStructure, unitOf } from "./cost-fields";
 
 const EMPTY = {
   name: "",
@@ -29,13 +31,31 @@ const EMPTY = {
   fixedPrice: "",
   pasilla: "FNC_PRICE",
   pasillaOwnPriceCopKg: "",
+  counterparty: "",
+  costMargin: "",
 };
 type TextName = keyof typeof EMPTY;
-type Draft = typeof EMPTY & { active: boolean; isReference: boolean };
-const NEW: Draft = { ...EMPTY, active: false, isReference: false };
+type Draft = typeof EMPTY & {
+  active: boolean;
+  isReference: boolean;
+  ownCosts: boolean;
+  /** Concepts of the own structure and their values, by position. */
+  costConcepts: CostConcept[];
+  costValues: string[];
+};
+const NEW: Draft = { ...EMPTY, active: false, isReference: false, ownCosts: false, costConcepts: [], costValues: [] };
 
-const toDraft = ({ formula, ...contract }: SaleContract): Draft => ({
+/** Draft fields of a cost structure: the contract's own one, or a copy of the company's to start from. */
+function costDraft(structure: CostStructure) {
+  const costConcepts = formConcepts(structure);
+  return { costConcepts, costValues: costConcepts.map((c) => c.cost?.value ?? ""), costMargin: structure.marginPct ?? "" };
+}
+
+const toDraft = ({ formula, ...contract }: SaleContract, companyCosts: CostStructure): Draft => ({
   ...NEW,
+  ...costDraft(contract.costs ?? companyCosts),
+  ownCosts: contract.costs !== null,
+  counterparty: contract.counterparty ?? "",
   name: contract.name,
   coffeeType: contract.coffeeType,
   pasilla: contract.pasilla,
@@ -63,6 +83,8 @@ const toContract = (d: Draft) => ({
   pasillaOwnPriceCopKg: d.pasilla === "OWN_PRICE" ? d.pasillaOwnPriceCopKg || null : null,
   active: d.active,
   isReference: d.isReference,
+  counterparty: d.counterparty.trim() || null,
+  costs: d.ownCosts ? toStructure(d.costConcepts, d.costValues, d.costMargin) : null,
   formula:
     d.variant === "INTL_EXCHANGE_PLUS_DIFF"
       ? {
@@ -90,15 +112,20 @@ const FIELD_OF_PATH: Record<string, TextName> = {
   "formula.trm.fixedOn": "trmFixedOn",
   "formula.adjustment.value": "adjustmentValue",
   "formula.fixedPrice": "fixedPrice",
+  counterparty: "counterparty",
 };
 
 function validate({ value }: { value: Draft }) {
   const issues = saleContractSchema.safeParse(toContract(value)).error?.issues;
   if (!issues) return undefined;
-  return { fields: Object.fromEntries(issues.map((i) => [FIELD_OF_PATH[i.path.join(".")] ?? i.path.join("."), { message: i.message }])) };
+  const fields = issues
+    .filter((i) => i.path[0] !== "costs")
+    .map((i) => [FIELD_OF_PATH[i.path.join(".")] ?? i.path.join("."), { message: i.message }] as const);
+  const own = value.ownCosts ? costIssues(value.costConcepts, value.costValues, value.costMargin, { value: (i) => `costValues[${i}]`, margin: "costMargin" }) : [];
+  return { fields: Object.fromEntries([...fields, ...own]) };
 }
 
-export function ContractForm({ contracts }: { contracts: Contracts["contracts"] }) {
+export function ContractForm({ contracts, companyCosts }: { contracts: Contracts["contracts"]; companyCosts: CostStructure }) {
   const queryClient = useQueryClient();
   const options = useQuery({ queryKey: ["pricing.options"], queryFn: fetchBandOptions });
   const [contractId, setContractId] = useState<string>();
@@ -152,6 +179,15 @@ export function ContractForm({ contracts }: { contracts: Contracts["contracts"] 
   const check = (name: "active" | "isReference", label: string) => (
     <form.Field name={name}>{(field) => <CheckboxField field={field} label={label} />}</form.Field>
   );
+
+  /** The own structure starts as a copy of the company one. */
+  function startOwnCosts(on: boolean) {
+    if (!on || draft.costConcepts.length > 0) return;
+    const start = costDraft(companyCosts);
+    form.setFieldValue("costConcepts", start.costConcepts);
+    form.setFieldValue("costValues", start.costValues);
+    form.setFieldValue("costMargin", start.costMargin);
+  }
   const error = save.error ?? preview.error;
 
   return (
@@ -167,7 +203,7 @@ export function ContractForm({ contracts }: { contracts: Contracts["contracts"] 
       <h2 className="text-lg font-semibold">Contratos de venta</h2>
       <div className="flex flex-wrap gap-2">
         {contracts.map((c) => (
-          <Button key={c.contractId} type="button" size="sm" variant={c.contractId === contractId ? "default" : "outline"} onClick={() => load(toDraft(c.value), c.contractId)}>
+          <Button key={c.contractId} type="button" size="sm" variant={c.contractId === contractId ? "default" : "outline"} onClick={() => load(toDraft(c.value, companyCosts), c.contractId)}>
             {c.value.name} (v{c.version}
             {c.value.active ? ", activo" : ""})
           </Button>
@@ -177,6 +213,7 @@ export function ContractForm({ contracts }: { contracts: Contracts["contracts"] 
         </Button>
       </div>
       {text("name", "Nombre")}
+      {text("counterparty", "Cliente o contraparte", false)}
       {radio("coffeeType", "Tipo de café del contrato", (options.data?.coffeeTypes ?? []).map((t) => [t.code, t.name]))}
       {radio("variant", "Fórmula de venta", [
         ["INTL_EXCHANGE_PLUS_DIFF", "Internacional: bolsa más diferencial"],
@@ -204,6 +241,28 @@ export function ContractForm({ contracts }: { contracts: Contracts["contracts"] 
       {draft.variant === "NAT_FIXED_PRICE" && number("fixedPrice", "Precio pactado (pesos por carga)", { integer: true })}
       {radio("pasilla", "Pasilla", [["FNC_PRICE", "Precio FNC"], ["OWN_PRICE", "Precio propio"], ["ZERO", "No se valora"]])}
       {draft.pasilla === "OWN_PRICE" && number("pasillaOwnPriceCopKg", "Precio propio de la pasilla (pesos por kg)", { integer: true })}
+      <form.Field name="ownCosts" listeners={{ onChange: ({ value }) => startOwnCosts(value) }}>
+        {(field) => <CheckboxField field={field} label="Costos y margen propios de este contrato" />}
+      </form.Field>
+      {draft.ownCosts &&
+        draft.costConcepts.map((item, index) => (
+          <form.Field key={`${item.concept}-${index}`} name={`costValues[${index}]`}>
+            {(field) => (
+              <DecimalField
+                field={field}
+                label={`${CONCEPT_LABELS[item.concept]} del contrato (${unitOf(item)})`}
+                placeholder={item.concept === "CERTIFICATION" ? "No aplica" : "Pendiente"}
+                required={false}
+                {...rulesOf(item)}
+              />
+            )}
+          </form.Field>
+        ))}
+      {draft.ownCosts && (
+        <form.Field name="costMargin">
+          {(field) => <DecimalField field={field} label="Margen mínimo del contrato (% del ingreso bruto)" placeholder="Pendiente" required={null} decimals={2} />}
+        </form.Field>
+      )}
       {check("active", "Activo")}
       {check("isReference", "Contrato de referencia de la banda")}
 

@@ -9,7 +9,7 @@ import { GOOGLE_NEWS_MAX_ITEMS_PER_GROUP, buildGoogleNewsSearches, buildGoogleNe
 import { mergeHeadlines, type SourcedHeadline } from "./merge";
 
 /** Whether a headline passes the term groups; a Colombian outlet stands in for the context words. */
-const isRelevant = (item: { title: string; outlet: string }, groups: readonly TermGroup[]) =>
+export const isRelevant = (item: { title: string; outlet: string }, groups: readonly TermGroup[]) =>
   matchTermGroups(item.title, groups, { contextAssumed: isColombianOutlet(item.outlet, COLOMBIAN_OUTLETS) }).length > 0;
 
 export interface NewsApiItem {

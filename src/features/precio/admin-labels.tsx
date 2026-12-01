@@ -14,6 +14,7 @@ export const CONCEPT_LABELS: Record<CostConcept["concept"], string> = {
   FINANCING: "Financiación",
   LEVY: "Contribución cafetera",
   COMMISSION: "Comisiones",
+  CERTIFICATION: "Certificaciones",
   OTHER: "Otro",
 };
 

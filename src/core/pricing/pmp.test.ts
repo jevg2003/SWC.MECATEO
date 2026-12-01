@@ -108,3 +108,26 @@ describe("pricing rules", () => {
     expect(saleContractSchema.safeParse({ ...national, pasilla: "OWN_PRICE" }).error?.issues[0]?.path).toEqual(["pasillaOwnPriceCopKg"]);
   });
 });
+
+describe("contract with its own cost structure (R-16, R-18)", () => {
+  const company = costs("22.0", "1", "5");
+  const own = costStructureSchema.parse({
+    concepts: [usc("22.0"), { concept: "CERTIFICATION", appliesTo: [...BOTH], cost: { mode: "FIXED", value: "10000", unit: "COP_CARGA" } }, commission("1")],
+    marginPct: "5",
+  });
+  const withCosts = (value: typeof own | null) => saleContractSchema.parse({ ...intl("26.3"), counterparty: "Aliado", costs: value });
+
+  it("keeps table 5.4 without an own structure", () => {
+    expect(ok({ contract: withCosts(null), costs: company }).pmp).toBe("1920819");
+  });
+
+  it("uses the own structure instead of the company one, certification included", () => {
+    const result = ok({ contract: withCosts(own), costs: company });
+    expect(result.pmp).toBe("1910819");
+    expect(result.concepts).toContainEqual({ concept: "CERTIFICATION", amount: "10000" });
+  });
+
+  it("judges completeness on the own structure", () => {
+    expect(ok({ contract: withCosts(own), costs: DEFAULT_COST_STRUCTURE }).status).toBe("OK");
+  });
+});

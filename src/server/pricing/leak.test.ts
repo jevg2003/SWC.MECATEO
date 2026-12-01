@@ -36,9 +36,9 @@ vi.mock("../jobs/boss", () => ({ getBoss: async () => ({ send: async () => null 
 const S = 50_000;
 const ORIGIN = "https://swc.example.co";
 // Figures of the DEC-02 example behind the seeded band: PMP, gross income, D, fixed costs, commission, margin.
-const CANARIES = ["1920819", "1.920.819", "2211384", "2.211.384", "26.3", "26,3", "157882", "157.882", "22114", "22.114", "110569", "110.569", "CANARY"];
+const CANARIES = ["1920819", "1.920.819", "2211384", "2.211.384", "26.3", "26,3", "157882", "157.882", "22114", "22.114", "110569", "110.569", "73517", "73.517", "CANARY"];
 const SENSITIVE_KEYS = new Set(
-  ["pmp", "pmpExact", "pmpCopKg", "grossIncome", "salePrice", "pasillaIncome", "fixedCosts", "pctCosts", "margin", "marginPct", "commission", "differential", "formula", "breakdown", "contract", "contracts", "contractId", "contractName", "contractVersion", "cost", "costs", "costVersion", "concepts", "isReference", "isBandReference", "inputs", "quoteVersions", "missing", "detail"].map((k) => k.toLowerCase()),
+  ["pmp", "pmpExact", "pmpCopKg", "grossIncome", "salePrice", "pasillaIncome", "fixedCosts", "pctCosts", "margin", "marginPct", "commission", "differential", "formula", "breakdown", "contract", "contracts", "contractId", "contractName", "contractVersion", "cost", "costs", "costVersion", "concepts", "isReference", "isBandReference", "inputs", "quoteVersions", "missing", "detail", "counterparty", "ownCosts"].map((k) => k.toLowerCase()),
 );
 
 type Spec = EndpointSpec<never, Record<string, never>>;
@@ -167,7 +167,15 @@ describe.skipIf(!hasTestDb)("F4-5 leak contract (Postgres)", () => {
     return bands;
   }
 
-  async function price(tx: TxContext, company: CompanyId, marginPct: string, contracts = [intlContract, nationalContract]) {
+  /** A contract with a client and costs of its own, priced above the others so the band stays the same. */
+  const ownContract = {
+    ...intlContract,
+    name: "CANARY-OWN",
+    counterparty: "CANARY-CLIENT",
+    costs: { concepts: [{ concept: "CERTIFICATION" as const, appliesTo: ["INTERNATIONAL" as const], cost: { mode: "FIXED" as const, value: "73517", unit: "COP_CARGA" as const } }, ...exampleCosts().concepts], marginPct: "1" },
+  };
+
+  async function price(tx: TxContext, company: CompanyId, marginPct: string, contracts = [intlContract, nationalContract, ownContract]) {
     await saveCosts(tx.db, company, exampleCosts(marginPct), "a@x.co", at("08:00"));
     for (const contract of contracts) await saveContract(tx.db, company, { contract }, "a@x.co", at("08:00"));
   }

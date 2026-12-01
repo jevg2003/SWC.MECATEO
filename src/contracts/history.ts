@@ -38,10 +38,16 @@ export const historySeriesSchema = z.strictObject({
 });
 export type HistorySeries = z.infer<typeof historySeriesSchema>;
 
+/** A coffee headline on the day (Bogota) it was published: context for the chart. */
+export const historyNewsSchema = z.strictObject({ date: z.iso.date(), title: z.string(), outlet: z.string(), url: z.string() });
+export type HistoryNews = z.infer<typeof historyNewsSchema>;
+
 export const historyOutput = z.strictObject({
   indicator: marketIndicatorIdSchema,
   unit: z.string(),
   /** One series in the range view; one per year with data in the year view, newest first. */
   series: z.array(historySeriesSchema),
+  /** Newest first; empty in the year view. */
+  news: z.array(historyNewsSchema),
 });
 export type History = z.infer<typeof historyOutput>;

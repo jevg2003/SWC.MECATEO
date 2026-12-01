@@ -29,7 +29,7 @@ export default function AdminView() {
               {row.isBandReference ? " · contrato de referencia" : ""}
             </h3>
             <p className="text-xs text-muted-foreground">
-              Contrato v{row.contractVersion}, costos v{row.costVersion}, cotizaciones{" "}
+              Contrato v{row.contractVersion}, {row.ownCosts ? "costos propios del contrato" : `costos v${row.costVersion}`}, cotizaciones{" "}
               {Object.entries(row.quoteVersions)
                 .map(([indicator, version]) => `${indicator} v${version}`)
                 .join(", ") || "ninguna"}
@@ -40,7 +40,7 @@ export default function AdminView() {
       </section>
       {setup.data && (
         <>
-          <ContractForm contracts={setup.data.contracts} />
+          <ContractForm contracts={setup.data.contracts} companyCosts={setup.data.costs.value} />
           <CostsForm key={setup.data.costs.version} costs={setup.data.costs} />
         </>
       )}
