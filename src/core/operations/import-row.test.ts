@@ -44,3 +44,9 @@ describe("operation row schema (DEC-07)", () => {
     expect(columnsOf({ ...sale, bolsa_usc_lb: "", diferencial_usc_lb: "" })).toEqual(["bolsa_usc_lb", "diferencial_usc_lb"]);
   });
 });
+
+describe("fromCommaDecimal with a leading zero", () => {
+  it.each(["0.500", "019.200", "00.5"])("refuses %s instead of reading its dot as thousands", (text) => {
+    expect(fromCommaDecimal(text)).toBeNull();
+  });
+});

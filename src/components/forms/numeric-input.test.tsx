@@ -74,6 +74,12 @@ describe("NumericInput", () => {
     }
   });
 
+  it.each(["019.200", "00.5"])("refuses %s: reading its dot as a decimal point would shrink it", async (text) => {
+    await pasted(text, { decimals: 3 });
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.getByRole("textbox")).toHaveValue(text);
+  });
+
   it("sends a point-decimal string while the comma is being typed", async () => {
     await typed("1,");
     expect(sent()).toBe("1");

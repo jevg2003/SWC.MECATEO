@@ -57,7 +57,7 @@ export const UNIT_CATALOG_CODE: Record<(typeof UNITS)[number], string> = {
 
 /** `1.234,5` to `1234.5`; null when it is not a number written with decimal comma. */
 export function fromCommaDecimal(text: string): string | null {
-  return /^-?(\d{1,3}(\.\d{3})+|\d+)(,\d+)?$/.test(text) ? text.replaceAll(".", "").replace(",", ".") : null;
+  return /^-?([1-9]\d{0,2}(\.\d{3})+|\d+)(,\d+)?$/.test(text) ? text.replaceAll(".", "").replace(",", ".") : null;
 }
 
 const text = (max: number) => z.string().trim().max(max, { error: `Máximo ${max} caracteres` });

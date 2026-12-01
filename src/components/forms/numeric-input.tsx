@@ -25,6 +25,8 @@ function read(raw: string, { integer, decimals, negative, list }: NumericRules):
   const refuse = (error: string) => ({ value: REFUSED + raw, error });
   if (list) return /^[\d, ]*$/.test(raw) ? { value: raw } : refuse("Use números enteros separados por coma");
   let text = raw.trim();
+  // "019.200" is neither thousands nor a clear decimal: reading the dot would shrink it a thousand times.
+  if (/^-?0\d+\./.test(text)) return refuse("No es un número válido. Ejemplo: 1.234,5");
   if (THOUSANDS.test(text)) text = text.replaceAll(".", "");
   else if (!integer && /^-?\d*\.\d*$/.test(text)) text = text.replace(".", ",");
   if (!/^-?\d*(,\d*)?$/.test(text)) return refuse("No es un número válido. Ejemplo: 1.234,5");
