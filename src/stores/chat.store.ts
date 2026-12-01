@@ -28,7 +28,7 @@ export interface Conversation {
 
 export interface ChatState {
   conversations: Conversation[];
-  /** Conversation open on the /asistente page. */
+  /** Legacy: the full page is gone; kept so saved data keeps its shape. */
   activeId: string | null;
   /** Conversation open in the side panel. Survives navigation and reloads. */
   sheetActiveId: string | null;

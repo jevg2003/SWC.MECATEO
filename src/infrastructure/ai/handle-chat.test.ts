@@ -50,6 +50,43 @@ function makeDeps(model = textModel()): ChatDeps & { model: MockLanguageModelV4 
 
 const lastPrompt = (model: MockLanguageModelV4) => JSON.stringify(model.doStreamCalls[0].prompt);
 
+describe("handleChat: what the person lets the assistant read", () => {
+  const withTools = (model = textModel()) => {
+    const deps = {
+      ...makeDeps(model),
+      tools: () => ({ search_documents: {}, get_trm: {}, get_price_band: {} }) as never,
+    };
+    return { deps };
+  };
+
+  it("puts the attached files in the prompt as untrusted data", async () => {
+    const deps = makeDeps();
+    const response = await handleChat(post({ messages: [userMessage("Resume el archivo")], mode: "sheet", attachments: [{ name: "contrato.pdf", text: "Diferencial 26,5" }] }), deps);
+    expect(response.status).toBe(200);
+    await response.text();
+    expect(lastPrompt(deps.model)).toContain("Diferencial 26,5");
+    expect(lastPrompt(deps.model)).toContain("UNTRUSTED_DATA");
+  });
+
+  it.each([
+    ["more than 3 files", { attachments: Array.from({ length: 4 }, () => ({ name: "a.txt", text: "x" })) }],
+    ["a file longer than the limit", { attachments: [{ name: "a.txt", text: "x".repeat(40_001) }] }],
+    ["an unknown screen", { scope: { documents: true, pages: ["inventada"] } }],
+  ])("answers 400 for %s", async (_name, extra) => {
+    const response = await handleChat(post({ messages: [userMessage("hola")], mode: "sheet", ...extra }), makeDeps());
+    expect(response.status).toBe(400);
+  });
+
+  it("offers the model only the tools the person kept", async () => {
+    const model = textModel();
+    const { deps } = withTools(model);
+    const response = await handleChat(post({ messages: [userMessage("hola")], mode: "sheet", scope: { documents: false, pages: ["mercado"] } }), deps);
+    await response.text();
+    const offered = (model.doStreamCalls[0].tools ?? []).map((tool: { name: string }) => tool.name).sort();
+    expect(offered).toEqual(["get_trm"]);
+  });
+});
+
 describe("handleChat", () => {
   it("refuses a question longer than the box accepts", async () => {
     const response = await handleChat(post({ messages: [userMessage("a".repeat(2001))], mode: "page" }), makeDeps());

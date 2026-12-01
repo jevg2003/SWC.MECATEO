@@ -60,7 +60,7 @@ export function FileView({ id, isAdmin }: { id: string; isAdmin: boolean }) {
           <input type="radio" name="keep" className="mt-1" checked={keep === "chat"} onChange={() => setKeep("chat")} />
           <span>
             Solo en esta conversación
-            <span className="block text-[13px] text-muted-foreground">Se borra al cerrar o recargar la página.</span>
+            <span className="block text-[13px] text-muted-foreground">Se borra al cambiar o eliminar la conversación, y al recargar la página.</span>
           </span>
         </label>
         {isAdmin && (

@@ -47,6 +47,7 @@ function HistoryMenu({ onRename }: { onRename: () => void }) {
   const newConversation = useChatStore((state) => state.newConversation);
   const selectSheetConversation = useChatStore((state) => state.selectSheetConversation);
   const deleteConversation = useChatStore((state) => state.deleteConversation);
+  const clearAttachments = useAssistantUi((state) => state.clear);
   const hasMessages = (active?.messages.length ?? 0) > 0;
 
   return (
@@ -57,7 +58,10 @@ function HistoryMenu({ onRename }: { onRename: () => void }) {
         <ChevronDownIcon aria-hidden="true" data-icon="inline-end" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-72">
-        <DropdownMenuItem onClick={() => (hasMessages || !active ? newConversation("sheet") : undefined)}>
+        <DropdownMenuItem onClick={() => {
+            clearAttachments();
+            if (hasMessages || !active) newConversation("sheet");
+          }}>
           <PlusIcon aria-hidden="true" />
           Nueva conversación
         </DropdownMenuItem>
@@ -66,7 +70,10 @@ function HistoryMenu({ onRename }: { onRename: () => void }) {
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <DropdownMenuLabel>Conversaciones anteriores</DropdownMenuLabel>
-              <DropdownMenuRadioGroup value={active?.id ?? ""} onValueChange={(id) => selectSheetConversation(id)}>
+              <DropdownMenuRadioGroup value={active?.id ?? ""} onValueChange={(id) => {
+                clearAttachments();
+                selectSheetConversation(id);
+              }}>
                 {history.slice(0, MAX_HISTORY).map((conversation) => (
                   <DropdownMenuRadioItem key={conversation.id} value={conversation.id}>
                     <span className="min-w-0 flex-1 truncate">{conversation.title}</span>
@@ -88,6 +95,7 @@ function HistoryMenu({ onRename }: { onRename: () => void }) {
               variant="destructive"
               onClick={() => {
                 runtime.discard(active.id);
+                clearAttachments();
                 deleteConversation(active.id);
               }}
             >
@@ -118,10 +126,10 @@ function ContextChips() {
       <button type="button" className={`${chip} ${extra > 0 ? on : off}`} onClick={open}>
         {extra > 0 ? `${extra} ${extra === 1 ? "pantalla" : "pantallas"} de datos` : "Sin datos de pantallas"}
       </button>
-      <button type="button" className={`${chip} ${scope.documents ? on : off}`} aria-pressed={scope.documents} onClick={open}>
+      <button type="button" className={`${chip} ${scope.documents ? on : off}`} aria-label={`Documentos, ${scope.documents ? "activados" : "desactivados"}. Abrir contexto`} onClick={open}>
         Documentos
       </button>
-      <button type="button" className={`${chip} ${webSearch ? on : off}`} aria-pressed={webSearch} onClick={open}>
+      <button type="button" className={`${chip} ${webSearch ? on : off}`} aria-label={`Internet, ${webSearch ? "activado" : "desactivado"}. Abrir contexto`} onClick={open}>
         Internet
       </button>
     </div>

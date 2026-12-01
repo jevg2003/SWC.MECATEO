@@ -5,6 +5,7 @@ import { ArrowUpIcon, GlobeIcon, SquareIcon } from "lucide-react";
 import type { KeyboardEvent } from "react";
 import { useFieldMeta } from "@/components/reui/form-fields";
 import { Toggle } from "@/components/ui/toggle";
+import { useAssistantUi } from "@/stores/assistant-ui.store";
 import { useChatStore } from "@/stores/chat.store";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from "@/components/ui/input-group";
 import { AttachButton, AttachmentChips } from "./attachment-chips";
@@ -56,13 +57,15 @@ function MessageBox({ field, busy, placeholder }: MessageBoxProps) {
 /** Message box: Enter sends, Shift+Enter adds a line. */
 export function Composer({ onSubmit, busy = false, onStop, placeholder = "Escriba su pregunta" }: Props) {
   const webSearch = useChatStore((state) => state.webSearch);
+  // A file still being read would be left out of the question without a word: wait for it.
+  const reading = useAssistantUi((state) => state.attachments.some((file) => file.status === "reading"));
   const setWebSearch = useChatStore((state) => state.setWebSearch);
   const form = useForm({
     defaultValues: { message: "" },
     validationLogic: revalidateLogic(),
     validators: { onDynamic: messageSchema },
     onSubmit: ({ value, formApi }) => {
-      if (busy) return;
+      if (busy || useAssistantUi.getState().attachments.some((file) => file.status === "reading")) return;
       onSubmit(value.message.trim());
       formApi.reset();
     },
@@ -101,7 +104,7 @@ export function Composer({ onSubmit, busy = false, onStop, placeholder = "Escrib
           ) : (
             <form.Subscribe selector={(state) => hasText(state.values.message)}>
               {(canSend) => (
-                <InputGroupButton type="submit" variant="default" size="icon-xs" className="ml-auto" aria-label="Enviar mensaje" disabled={!canSend}>
+                <InputGroupButton type="submit" variant="default" size="icon-xs" className="ml-auto" aria-label="Enviar mensaje" disabled={!canSend || reading}>
                   <ArrowUpIcon aria-hidden="true" />
                 </InputGroupButton>
               )}
@@ -109,7 +112,7 @@ export function Composer({ onSubmit, busy = false, onStop, placeholder = "Escrib
           )}
         </InputGroupAddon>
       </InputGroup>
-      <p className="text-xs text-muted-foreground">La IA puede equivocarse. Verifica las fuentes.</p>
+      <p className="text-xs text-muted-foreground">{reading ? "Espere a que termine de leer el archivo." : "La IA puede equivocarse. Verifique las fuentes."}</p>
     </form>
   );
 }

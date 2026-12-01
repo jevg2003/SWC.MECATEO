@@ -1,4 +1,4 @@
-import { ATTACHMENT_TYPES, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENT_CHARS, extractedSchema } from "@/contracts/assistant";
+import { ATTACHMENT_TYPES, MAX_NAME_CHARS, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENT_CHARS, extractedSchema } from "@/contracts/assistant";
 import { resolveActor } from "../context";
 import { fail, NO_STORE, type EndpointDeps } from "../http/define-endpoint";
 import { isAllowedOrigin } from "../http/origin";
@@ -31,7 +31,8 @@ async function readCapped(request: Request): Promise<Buffer | null> {
  * text once and returns it. The file is never saved, indexed or shared with the company.
  */
 export function attachmentRoute(deps?: AttachmentDeps): (request: Request) => Promise<Response> {
-  const allow = rateLimiter(20, 5 * 60_000);
+  // One PDF at a time shares a queue with document indexing: keep a single person from filling it.
+  const allow = rateLimiter(8, 5 * 60_000);
   return async (request) => {
     try {
       const { env, findUserByEmail, extract = extractText } = deps ?? (await defaultDeps());
@@ -44,7 +45,8 @@ export function attachmentRoute(deps?: AttachmentDeps): (request: Request) => Pr
       if (!Number.isInteger(declared) || declared < 0) return fail(411, "LENGTH_REQUIRED", "Envíe un archivo con su tamaño.");
       if (declared > MAX_ATTACHMENT_BYTES) return fail(413, "TOO_LARGE", "El archivo supera 5 MB.");
 
-      const name = (new URL(request.url).searchParams.get("name") ?? "").trim().slice(0, 120);
+      const name = (new URL(request.url).searchParams.get("name") ?? "").trim();
+      if (name.length > MAX_NAME_CHARS) return fail(400, "INVALID_INPUT", `El nombre del archivo supera ${MAX_NAME_CHARS} caracteres.`);
       const extension = name.includes(".") ? name.split(".").pop()!.toLowerCase() : "";
       const mime = Object.hasOwn(ATTACHMENT_TYPES, extension) ? ATTACHMENT_TYPES[extension] : undefined;
       if (!name || !mime) return fail(415, "UNSUPPORTED_TYPE", "Solo se admiten archivos PDF, TXT y Markdown.");
@@ -53,7 +55,7 @@ export function attachmentRoute(deps?: AttachmentDeps): (request: Request) => Pr
       if (!bytes) return fail(413, "TOO_LARGE", "El archivo supera 5 MB.");
       if (bytes.length === 0) return fail(400, "INVALID_INPUT", "El archivo está vacío.");
 
-      const text = await extract(mime, bytes);
+      const text = await extract(mime, bytes, { truncate: true });
       const truncated = text.length > MAX_ATTACHMENT_CHARS;
       return Response.json(extractedSchema.parse({ name, text: text.slice(0, MAX_ATTACHMENT_CHARS), truncated }), { headers: NO_STORE });
     } catch (error) {

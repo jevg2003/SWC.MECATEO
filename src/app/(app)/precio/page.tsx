@@ -10,7 +10,11 @@ export default async function PrecioPage() {
   return (
     <PageTabs
       title="Precio máximo pagable"
-      description="Lo más que se puede pagar por una carga de café sin perder el margen, según el contrato de venta, los costos y el mercado de hoy."
+      description={
+        isAdmin
+          ? "Lo más que se puede pagar por una carga de café sin perder el margen, según el contrato de venta, los costos y el mercado de hoy."
+          : "Hasta cuánto puede pagar hoy por una carga de café, según el mercado."
+      }
       tabs={[
         { value: "consulta", label: "Consulta", content: <PrecioScreen isAdmin={isAdmin} /> },
         { value: "calculo", label: "Cálculo", hidden: !isAdmin, content: <PrecioScreen isAdmin={isAdmin} part="calculo" /> },

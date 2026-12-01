@@ -2,7 +2,7 @@ import type { UIMessage } from "ai";
 import { MAX_MESSAGES } from "@/contracts/shared/chat";
 import { companyHeaders } from "@/lib/company-header";
 
-/** Under the 400 KB the server accepts, leaving room for the screen context. */
+/** Under the 700 KB the server accepts, leaving room for the attachments and the screen context. */
 const HISTORY_BYTES = 300 * 1024;
 
 /** The server reads only the text of the latest turns: sending the rest ends a long chat in a 413. */

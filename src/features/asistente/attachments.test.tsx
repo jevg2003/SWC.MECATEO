@@ -88,3 +88,23 @@ describe("ContextPanel", () => {
     await waitFor(() => expect(useChatStore.getState().webSearch).toBe(true));
   });
 });
+
+describe("Composer with a file being read", () => {
+  it("does not send until the file is read, and says why", async () => {
+    const { Composer } = await import("./composer");
+    useAssistantUi.setState({ attachments: [{ id: "1", name: "a.txt", size: 10, status: "reading" }] });
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    render(<Composer onSubmit={onSubmit} />);
+    await user.type(screen.getByLabelText("Mensaje para el asistente"), "hola");
+    expect(screen.getByRole("button", { name: "Enviar mensaje" })).toBeDisabled();
+    expect(screen.getByText("Espere a que termine de leer el archivo.")).toBeInTheDocument();
+    await user.keyboard("{Enter}");
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    useAssistantUi.setState({ attachments: [{ id: "1", name: "a.txt", size: 10, status: "ready", text: "x" }] });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Enviar mensaje" })).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: "Enviar mensaje" }));
+    expect(onSubmit).toHaveBeenCalledWith("hola");
+  });
+});

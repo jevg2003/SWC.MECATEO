@@ -76,11 +76,15 @@ function plainText(bytes: Buffer): string {
   }
 }
 
-export async function extractText(mime: string, bytes: Buffer): Promise<string> {
+/** `truncate`: a text above the limit is cut instead of refused (a chat attachment, not an indexed document). */
+export async function extractText(mime: string, bytes: Buffer, { truncate = false }: { truncate?: boolean } = {}): Promise<string> {
   const text = (mime === "application/pdf" ? await pdfText(bytes) : plainText(bytes)).trim();
   // Scanned PDFs have no text layer: without OCR there is nothing to index.
   if (!text) throw new DocumentError("El documento no tiene texto (los PDF escaneados no se pueden leer).");
-  if (text.length > MAX_TEXT_CHARS) throw new DocumentError("El documento tiene demasiado texto. Divídalo en partes.");
+  if (text.length > MAX_TEXT_CHARS) {
+    if (truncate) return text.slice(0, MAX_TEXT_CHARS);
+    throw new DocumentError("El documento tiene demasiado texto. Divídalo en partes.");
+  }
   return text;
 }
 

@@ -22,7 +22,7 @@ test.afterAll(async () => {
 });
 
 test("ADMIN saves the cost structure", async ({ page }) => {
-  await page.goto("/precio");
+  await page.goto("/precio?tab=costos");
   const form = page.getByRole("form", { name: "Estructura de costos" });
   await form.getByLabel(/Comisiones/).fill("1");
   await form.getByLabel(/Margen mínimo/).fill("5");

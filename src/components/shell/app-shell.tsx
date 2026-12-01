@@ -187,9 +187,13 @@ export function AppShell({ children, role }: Props) {
           <footer className="shrink-0 text-xs text-muted-foreground print:hidden">
             <p>
               {APP_NAME}: herramienta independiente, sin aval de las entidades que publican los datos.{" "}
-              <Link href="/configuracion?tab=acerca" className="underline underline-offset-4 outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
-                Fuentes y límites
-              </Link>
+              {role === "ADMIN" ? (
+                <Link href="/configuracion?tab=acerca" className="underline underline-offset-4 outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
+                  Fuentes y límites
+                </Link>
+              ) : (
+                "Las fuentes de cada dato se muestran junto a él."
+              )}
             </p>
           </footer>
         </div>

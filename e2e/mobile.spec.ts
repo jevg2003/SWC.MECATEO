@@ -161,11 +161,14 @@ test("/operaciones", async ({ page }) => {
 });
 
 test("/precio", async ({ page }) => {
-  await page.goto("/precio");
+  await page.goto("/precio?tab=costos");
   await expect(page.getByRole("button", { name: "Guardar costos" })).toBeAttached();
-  await check(page, "precio");
-  await reach(page, "button", "Calcular ejemplo");
+  await check(page, "precio-costos");
   await reach(page, "button", "Guardar costos");
+  await page.goto("/precio?tab=contratos");
+  await expect(page.getByRole("button", { name: "Calcular ejemplo" })).toBeAttached();
+  await check(page, "precio-contratos");
+  await reach(page, "button", "Calcular ejemplo");
 });
 
 test("panel del asistente", async ({ page }) => {

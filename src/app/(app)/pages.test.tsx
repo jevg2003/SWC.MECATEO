@@ -21,7 +21,7 @@ vi.mock("@/features/configuracion/usuarios/usuarios-tab", () => ({ UsuariosTab: 
 vi.mock("@/features/acerca/acerca-view", () => ({ AcercaView: stub("acerca") }));
 
 import { ConfiguracionTabs as ConfiguracionPage } from "./configuracion/configuracion-tabs";
-import EntornoPage from "./entorno/page";
+import { EntornoTabs as EntornoPage } from "./entorno/entorno-tabs";
 
 const tabNames = () => screen.getAllByRole("tab").map((tab) => tab.textContent);
 

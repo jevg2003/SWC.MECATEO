@@ -22,7 +22,8 @@ export { MAX_MESSAGES };
 /** Tool-call rounds per answer. */
 export const MAX_STEPS = 6;
 /** Whole request body budget (bytes). */
-export const MAX_BODY_BYTES = 400 * 1024;
+// History (300 KB) + 3 attachments of 40 000 characters (up to 360 KB with accents) + the screen context.
+export const MAX_BODY_BYTES = 700 * 1024;
 const MAX_OUTPUT_TOKENS = 1500;
 
 const messageSchema = z.object({

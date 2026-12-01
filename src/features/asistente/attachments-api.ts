@@ -1,4 +1,4 @@
-import { ATTACHMENT_TYPES, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS, extractedSchema } from "@/contracts/assistant";
+import { ATTACHMENT_TYPES, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS, MAX_NAME_CHARS, extractedSchema } from "@/contracts/assistant";
 import { useAssistantUi } from "@/stores/assistant-ui.store";
 
 /** The reason a file cannot be attached, or null. Checked before anything is uploaded. */
@@ -6,6 +6,7 @@ export function checkFile(file: File, alreadyAttached: number): string | null {
   const extension = file.name.includes(".") ? file.name.split(".").pop()!.toLowerCase() : "";
   if (alreadyAttached >= MAX_ATTACHMENTS) return `Puede adjuntar hasta ${MAX_ATTACHMENTS} archivos.`;
   if (!Object.hasOwn(ATTACHMENT_TYPES, extension)) return "Solo se admiten archivos PDF, TXT y Markdown.";
+  if (file.name.length > MAX_NAME_CHARS) return `El nombre del archivo supera ${MAX_NAME_CHARS} caracteres.`;
   if (file.size === 0) return "El archivo está vacío.";
   if (file.size > MAX_ATTACHMENT_BYTES) return "El archivo supera 5 MB.";
   return null;

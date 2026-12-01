@@ -24,10 +24,11 @@ export const MAX_ATTACHMENTS = 3;
 /** Characters of one attached file that reach the model. */
 export const MAX_ATTACHMENT_CHARS = 40_000;
 export const ATTACHMENT_TYPES: Record<string, string> = { pdf: "application/pdf", txt: "text/plain", md: "text/markdown" };
+export const MAX_NAME_CHARS = 120;
 export const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
 
 /** A file attached to the next questions. The text is read once and lives only in the browser and in the request. */
-export const attachmentSchema = z.object({ name: z.string().trim().min(1).max(120), text: z.string().min(1).max(MAX_ATTACHMENT_CHARS) });
+export const attachmentSchema = z.object({ name: z.string().trim().min(1).max(MAX_NAME_CHARS), text: z.string().min(1).max(MAX_ATTACHMENT_CHARS) });
 export type Attachment = z.infer<typeof attachmentSchema>;
 
 export const extractedSchema = z.object({ name: z.string(), text: z.string(), truncated: z.boolean() });
