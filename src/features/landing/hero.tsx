@@ -38,7 +38,7 @@ export function Hero() {
             Lee el contexto de Colombia antes de decidir
           </h1>
           <p className="landing-rise max-w-[52ch] text-base leading-relaxed text-muted-foreground [animation-delay:80ms] md:text-lg">
-            Dólar, contratos públicos, competidores, noticias y regulación, convertidos en avisos con una regla que puedes leer.
+            Dólar, contratos, competidores y normas en avisos que puedes verificar.
           </p>
           <div className="landing-rise flex flex-wrap items-center gap-x-6 gap-y-3 [animation-delay:160ms]">
             <SpecialEnterButton />
