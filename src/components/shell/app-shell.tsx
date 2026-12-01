@@ -1,11 +1,12 @@
 "use client";
 
-import { CoffeeIcon, PanelLeftIcon } from "lucide-react";
+import { HomeIcon, PanelLeftIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { CSSProperties, ReactNode } from "react";
 import type { Role } from "@/core/access/role";
-import { APP_NAME, BRAND_HREF, isNavActive, navFor, navTitle } from "./nav";
+import { APP_NAME, BRAND_HREF, HOME_HREF, isNavActive, navFor, navTitle } from "./nav";
+import { SwcSymbol } from "@/components/brand/swc-logo";
 import { UndoNoticeHost } from "@/components/events/undo-notice";
 import { ThemeTogglerButton } from "@/components/animate-ui/components/buttons/theme-toggler";
 import { Button } from "@/components/ui/button";
@@ -35,7 +36,7 @@ import {
 function Logo() {
   return (
     <Link href={BRAND_HREF} aria-label={`${APP_NAME}, mercado`} className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-      <CoffeeIcon aria-hidden="true" className="size-7 text-foreground" />
+      <SwcSymbol className="size-7 text-foreground" />
     </Link>
   );
 }
@@ -100,6 +101,12 @@ export function AppShell({ children, role }: Props) {
                 </SidebarMenuButton>
               </SidebarMenuItem>
             ))}
+            <SidebarMenuItem>
+              <SidebarMenuButton tooltip="Inicio" aria-label="Inicio" render={<Link href={HOME_HREF} />}>
+                <HomeIcon aria-hidden="true" />
+                <span className="group-data-[collapsible=icon]:sr-only">Inicio</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
           </SidebarMenu>
           <ThemeTogglerButton variant="ghost" size="icon-sm" direction="ltr" modes={["light", "dark"]} aria-label="Cambiar tema" />
         </SidebarFooter>

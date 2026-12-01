@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APP_NAME, BRAND_HREF, CONFIG_ITEM, NAV, isNavActive, navFor, navTitle } from "./nav";
+import { APP_NAME, BRAND_HREF, CONFIG_ITEM, HOME_HREF, NAV, isNavActive, navFor, navTitle } from "./nav";
 
 const labels = (items: readonly { label: string }[]) => items.map((item) => item.label);
 
@@ -39,8 +39,9 @@ describe("shell navigation", () => {
     expect(isNavActive("/", "/mercado")).toBe(false);
   });
 
-  it("links the brand to /mercado", () => {
+  it("links the brand to /mercado and Inicio to the landing", () => {
     expect(BRAND_HREF).toBe("/mercado");
+    expect(HOME_HREF).toBe("/");
   });
 
   it("derives the page title from the pathname", () => {

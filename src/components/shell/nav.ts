@@ -1,10 +1,13 @@
 import { CalculatorIcon, ArrowLeftRightIcon, HistoryIcon, NewspaperIcon, RadarIcon, SettingsIcon, TrendingUpIcon, type LucideIcon } from "lucide-react";
 import type { Role } from "@/core/access/role";
 
-/** Name of the app in the header and the browser tab. */
-export const APP_NAME = "Comercializadora de café";
+/** Name of the platform in the header and the browser tab. */
+export const APP_NAME = "Smart Work Core";
 
-/** The first page of the app: `/` redirects here. */
+/** The public landing page. The app itself lives under the (app) route group. */
+export const HOME_HREF = "/";
+
+/** The first page of the app. */
 export const BRAND_HREF = "/mercado";
 
 export interface NavItem {

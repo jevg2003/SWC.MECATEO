@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Mercado del Café",
-    short_name: "Café",
+    name: "Smart Work Core",
+    short_name: "SWC",
     description: "Precios del café, TRM y alertas para decidir compras y ventas.",
     start_url: "/",
     display: "standalone",

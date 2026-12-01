@@ -71,12 +71,6 @@ test.describe("Smoke", () => {
   }
 });
 
-test("/ redirects to /mercado", async ({ page }) => {
-  await mockSources(page);
-  await page.goto("/");
-  await expect(page).toHaveURL(/\/mercado$/);
-});
-
 test.describe("Legacy routes", () => {
   for (const [route, destination] of LEGACY) {
     test(`${route} redirects to its tab`, async ({ page }) => {
