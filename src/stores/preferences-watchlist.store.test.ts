@@ -68,10 +68,10 @@ describe("preferences store", () => {
 
   it("resets to the defaults and persists under one versioned key", async () => {
     const storage = createMemoryStorage();
-    const store = createPreferencesStore({ storage, settings: TEST_SETTINGS });
+    const store = createPreferencesStore({ storage, settings: () => TEST_SETTINGS });
     store.getState().setThreshold("trmDailyMovePct", 3);
     expect(storage.data.has(storeKey("preferences"))).toBe(true);
-    const fresh = createPreferencesStore({ storage, settings: TEST_SETTINGS });
+    const fresh = createPreferencesStore({ storage, settings: () => TEST_SETTINGS });
     await fresh.persist.rehydrate();
     expect(fresh.getState().thresholds.trmDailyMovePct).toBe(3);
     fresh.getState().reset();

@@ -1,10 +1,9 @@
 import { createHash } from "node:crypto";
 import { eq } from "drizzle-orm";
 import type { PgBoss } from "pg-boss";
-import { AppError } from "@/contracts/shared/errors";
 import type { DailyQuotesInput, DailyQuotesResult, QuoteWarning } from "@/contracts/shared/market";
 import { isBusinessDay } from "@/core/time/business-calendar";
-import type { Actor } from "../context";
+import { assertOperator, type Actor } from "../context";
 import type { Db, TxContext } from "../db/client";
 import { previousQuote, saveQuoteVersion, type Indicator } from "../db/quote-repository";
 import { auditLog, holiday } from "../db/schema";
@@ -19,11 +18,6 @@ const LINES: { indicator: Indicator; field: "fncFr94" | "kcClose" | "pasilla"; u
 
 const pct = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 1 });
 const amount = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 2 });
-
-/** ADMIN, or a USER with loads_daily_price (DEC-11). */
-export function assertCanLoadDailyPrice(actor: Actor): void {
-  if (actor.role !== "ADMIN" && !actor.loadsDailyPrice) throw new AppError("FORBIDDEN", "Sin permiso para cargar el precio diario");
-}
 
 async function warningsFor(db: Db, input: DailyQuotesInput, actor: Actor): Promise<QuoteWarning[]> {
   const warnings: QuoteWarning[] = [];
@@ -52,7 +46,7 @@ async function warningsFor(db: Db, input: DailyQuotesInput, actor: Actor): Promi
  * the audit row and the pricing.snapshot job share the caller's transaction.
  */
 export async function saveDailyQuotes(tx: TxContext, boss: Pick<PgBoss, "send">, input: DailyQuotesInput, actor: Actor): Promise<DailyQuotesResult> {
-  assertCanLoadDailyPrice(actor);
+  assertOperator(actor);
   if (!input.confirm) {
     const warnings = await warningsFor(tx.db, input, actor);
     const [first, ...rest] = warnings;

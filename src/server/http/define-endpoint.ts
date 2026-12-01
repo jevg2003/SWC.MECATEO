@@ -19,11 +19,11 @@ export interface EndpointDeps {
   findUserByEmail: FindUserByEmail;
 }
 
-const NO_STORE = { "Cache-Control": "no-store" };
-const fail = (status: number, code: string, message: string, extra?: object) =>
+export const NO_STORE = { "Cache-Control": "no-store" };
+export const fail = (status: number, code: string, message: string, extra?: object) =>
   Response.json({ code, message, ...extra }, { status, headers: NO_STORE });
 
-async function readInput(request: Request): Promise<unknown> {
+export async function readInput(request: Request): Promise<unknown> {
   if (request.method === "GET" || request.method === "HEAD") return Object.fromEntries(new URL(request.url).searchParams);
   const type = request.headers.get("content-type") ?? "";
   if (type.includes("multipart/form-data") || type.includes("application/x-www-form-urlencoded")) {

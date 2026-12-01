@@ -1,5 +1,11 @@
 import { z } from "zod";
 
+const emailList = z
+  .string()
+  .default("")
+  .transform((list) => list.split(",").map((email) => email.trim()).filter(Boolean))
+  .pipe(z.array(z.email()));
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -8,14 +14,16 @@ const envSchema = z
     APP_ORIGIN: z.url(),
     DEV_ACCESS_EMAIL: z.email().optional(),
     // Comma-separated; read only while the initial company has no ADMIN (DEC-11).
-    BOOTSTRAP_ADMIN_EMAILS: z
-      .string()
-      .default("")
-      .transform((list) => list.split(",").map((email) => email.trim()).filter(Boolean))
-      .pipe(z.array(z.email())),
+    BOOTSTRAP_ADMIN_EMAILS: emailList,
+    // Who may create companies and write the data every company shares. Unset: BOOTSTRAP_ADMIN_EMAILS.
+    PLATFORM_OPERATOR_EMAILS: emailList,
   })
   // The dev identity fallback must never reach a non-development build (plan §11, risk 1).
-  .transform((env) => (env.NODE_ENV === "development" ? env : { ...env, DEV_ACCESS_EMAIL: undefined }));
+  .transform((env) => ({
+    ...env,
+    DEV_ACCESS_EMAIL: env.NODE_ENV === "development" ? env.DEV_ACCESS_EMAIL : undefined,
+    PLATFORM_OPERATOR_EMAILS: env.PLATFORM_OPERATOR_EMAILS.length > 0 ? env.PLATFORM_OPERATOR_EMAILS : env.BOOTSTRAP_ADMIN_EMAILS,
+  }));
 
 export type Env = z.infer<typeof envSchema>;
 

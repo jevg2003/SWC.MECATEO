@@ -12,6 +12,7 @@ import {
   updateUnitInput,
   yieldVersionOutput,
 } from "@/contracts/catalog";
+import { assertOperator } from "../context";
 import type { Db } from "../db/client";
 import * as repo from "../db/catalog-repository";
 import { auditLog } from "../db/schema";
@@ -22,13 +23,13 @@ export const catalogEndpoint = {
   roles: ["ADMIN", "USER"],
   input: catalogInput,
   output: { ADMIN: catalogOutput, USER: catalogOutput },
-  async handler() {
+  async handler({ actor }) {
     const { getDb } = await import("../db/client");
-    return repo.listCatalog(getDb());
+    return repo.getCompanyCatalog(getDb(), actor.companyId);
   },
 } satisfies EndpointSpec<typeof catalogInput, { ADMIN: typeof catalogOutput; USER: typeof catalogOutput }>;
 
-/** An Administrator-only write: the change and its audit row share one transaction. */
+/** The catalog is shared by every company: operator-only. The change and its audit row share one transaction. */
 function adminWrite<I extends z.ZodType, O extends z.ZodType>(
   name: string,
   input: I,
@@ -41,6 +42,7 @@ function adminWrite<I extends z.ZodType, O extends z.ZodType>(
     input,
     output: { ADMIN: output },
     async handler({ input: data, actor }) {
+      assertOperator(actor);
       const { getPool, inTransaction } = await import("../db/client");
       return inTransaction(getPool(), async (tx) => {
         const result = await write(tx.db, data, actor.email);

@@ -1,4 +1,6 @@
 import { saveSettingInput, saveSettingOutput, settingsInput, settingsOutput } from "@/contracts/settings";
+import { assertOperator } from "../context";
+import { GLOBAL_KEYS } from "../db/settings-repository";
 import type { EndpointSpec } from "../http/define-endpoint";
 import { getSettingsSnapshot, saveSetting } from "./settings";
 
@@ -20,6 +22,7 @@ export const saveSettingEndpoint = {
   input: saveSettingInput,
   output: { ADMIN: saveSettingOutput },
   async handler({ input, actor }) {
+    if (GLOBAL_KEYS.includes(input.key)) assertOperator(actor);
     const { getPool, inTransaction } = await import("../db/client");
     return inTransaction(getPool(), (tx) => saveSetting(tx.db, actor.companyId, input, actor.email));
   },

@@ -47,7 +47,7 @@ describe.skipIf(!hasTestDb)("pricing (Postgres, fixed clock)", () => {
       await saveCosts(tx.db, company, exampleCosts(), ACTOR, at("08:00"));
       await tx.executeSql("insert into trm_rate (valid_from, valid_to, value) values ($1, $1, 3497)", [DAY]);
       await saveContract(tx.db, company, { contract: { ...intlContract, active: false } }, ACTOR, at("08:00"));
-      await saveDailyQuotes(tx, boss, dailyQuotesInput.parse({ valueDate: DAY, fncFr94: "2130000", kcClose: "268.20", pasilla: "12000", confirm: true }), testActor(ACTOR, "ADMIN", { companyId: company }));
+      await saveDailyQuotes(tx, boss, dailyQuotesInput.parse({ valueDate: DAY, fncFr94: "2130000", kcClose: "268.20", pasilla: "12000", confirm: true }), testActor(ACTOR, "ADMIN", { companyId: company, isOperator: true }));
       await saveContract(tx.db, company, { contract: intlContract }, ACTOR, at("09:00"));
       await saveContract(tx.db, company, { contract: nationalContract }, ACTOR, at("09:00"));
       await tx.executeSql("delete from pmp_result");

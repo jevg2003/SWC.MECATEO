@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
 import { lastClosedBusinessDay, previousBusinessDay } from "../src/core/time/business-calendar";
+import { seedAdmin } from "./support";
 
 /**
  * RF-01 / F1-8 against a seeded database. It wipes `quote` and `trm_rate`, so it only runs with
@@ -26,10 +27,7 @@ test.beforeAll(async () => {
   const holidays = new Set(rows.map((row) => row.date));
   expectedDay = lastClosedBusinessDay(new Date(), holidays);
   previousDay = previousBusinessDay(expectedDay, holidays);
-  await pool.query(
-    "insert into app_user (email, role) values ($1, 'ADMIN') on conflict (lower(email)) do update set role = 'ADMIN', active = true",
-    [ADMIN],
-  );
+  await seedAdmin(pool, ADMIN);
 });
 
 async function seed(quotes: { indicator: string; day: string; value: string; unit: string }[]) {
@@ -52,7 +50,7 @@ test("dato del día: value, unit, date, source and who loaded it, not stale", as
   await expect(fnc).toContainText("2.130.000");
   await expect(fnc).toContainText("COP/carga");
   await expect(fnc).toContainText("Fuente: FNC (ingreso manual)");
-  await expect(fnc).toContainText("Cargado por: carga@example.co");
+  await expect(fnc).toContainText("Cargado por: Operador de la plataforma");
   await expect(fnc).not.toContainText("Desactualizado");
   const kc = indicator(page, /Cierre contrato C/);
   await expect(kc).toContainText("380,5");

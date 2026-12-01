@@ -1,9 +1,11 @@
 import { asc, desc, eq, sql } from "drizzle-orm";
 import type { Catalog } from "@/contracts/catalog";
+import type { CompanyId } from "@/contracts/shared/company";
 import { AppError } from "@/contracts/shared/errors";
 import type { YieldRow } from "@/core/catalog/yield-table";
 import type { Db } from "./client";
 import { coffeeType, unit, yieldTableRow } from "./schema";
+import { authorFor } from "./settings-repository";
 
 /** Turns the expected Postgres constraint errors into a business error; anything else is rethrown. */
 async function translate<T>(work: Promise<T>, messages: Partial<Record<"23505" | "23503", string>>): Promise<T> {
@@ -35,6 +37,13 @@ export async function listCatalog(db: Db) {
       }
     : null;
   return { coffeeTypes, units, yieldTable };
+}
+
+/** The catalog as one company sees it. */
+export async function getCompanyCatalog(db: Db, companyId: CompanyId) {
+  const catalog = await listCatalog(db);
+  const author = await authorFor(db, companyId);
+  return { ...catalog, yieldTable: catalog.yieldTable && { ...catalog.yieldTable, editedBy: author(catalog.yieldTable.editedBy) } };
 }
 
 export async function createCoffeeType(db: Db, input: { code: string; name: string }): Promise<void> {

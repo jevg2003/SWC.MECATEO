@@ -1,6 +1,7 @@
 import { dailyQuotesInput, dailyQuotesOutput, marketSnapshotInput, marketSnapshotOutput } from "@/contracts/shared/market";
 import type { EndpointSpec } from "../http/define-endpoint";
-import { assertCanLoadDailyPrice, saveDailyQuotes } from "./daily-quotes";
+import { assertOperator } from "../context";
+import { saveDailyQuotes } from "./daily-quotes";
 import { getMarketSnapshot } from "./snapshot";
 
 export const marketSnapshotEndpoint = {
@@ -20,8 +21,9 @@ export const saveDailyQuotesEndpoint = {
   input: dailyQuotesInput,
   output: { ADMIN: dailyQuotesOutput, USER: dailyQuotesOutput },
   async handler({ input, actor }) {
-    // Checked before touching the database, so a USER without the flag gets 403 and nothing else.
-    assertCanLoadDailyPrice(actor);
+    // Quotes are shared by every company, so a company's loader flag no longer grants this.
+    // Checked before touching the database, so anyone else gets 403 and nothing else.
+    assertOperator(actor);
     const [{ getPool, inTransaction }, { getBoss }] = await Promise.all([import("../db/client"), import("../jobs/boss")]);
     const boss = await getBoss();
     return inTransaction(getPool(), (tx) => saveDailyQuotes(tx, boss, input, actor));

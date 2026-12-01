@@ -23,10 +23,10 @@ const post = (email: string) =>
 describe("quotes.saveDaily endpoint guards", () => {
   const handler = defineEndpoint(saveDailyQuotesEndpoint, deps);
 
-  it("answers 403 to a USER without loads_daily_price", async () => {
+  it("answers 403 to someone who is not a platform operator", async () => {
     const res = await handler(post("user@x.co"));
     expect(res.status).toBe(403);
-    expect(await res.json()).toEqual({ code: "FORBIDDEN", message: "Sin permiso para cargar el precio diario" });
+    expect(await res.json()).toEqual({ code: "FORBIDDEN", message: "Solo el operador de la plataforma puede hacer este cambio" });
   });
 
   it("answers 403 Pendiente de alta to a valid Access email that is not registered, without data", async () => {

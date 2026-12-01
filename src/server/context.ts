@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AppError } from "@/contracts/shared/errors";
 import type { CompanyId } from "@/contracts/shared/company";
 import { ACCESS_EMAIL_HEADER } from "@/lib/access-handler";
 import type { Env } from "./env";
@@ -23,6 +24,8 @@ export interface AppUser {
 }
 export interface Actor extends Membership {
   email: string;
+  /** Listed in PLATFORM_OPERATOR_EMAILS. */
+  isOperator: boolean;
 }
 
 export interface Denial {
@@ -45,13 +48,24 @@ function companyCookie(headers: Headers): string | undefined {
   return found?.slice(prefix.length);
 }
 
+/** The signed-in email, or undefined: shared by the company endpoints and the account ones. */
+export const requestEmail = (headers: Headers, env: Env): string | undefined => headers.get(ACCESS_EMAIL_HEADER) ?? env.DEV_ACCESS_EMAIL;
+
+export const isPlatformOperator = (env: Env, email: string): boolean =>
+  env.PLATFORM_OPERATOR_EMAILS.some((operator) => operator.toLowerCase() === email.toLowerCase());
+
+/** Quotes, catalog, yield table and market sources are one for every company, and so is creating companies. */
+export function assertOperator(actor: Pick<Actor, "isOperator">): void {
+  if (!actor.isOperator) throw new AppError("FORBIDDEN", "Solo el operador de la plataforma puede hacer este cambio");
+}
+
 /**
  * Identity comes only from `x-access-email`, which the proxy sets after verifying the Access JWT
  * and always strips from incoming requests. `DEV_ACCESS_EMAIL` is already undefined outside
  * NODE_ENV=development (see env.ts). The company and the role come from the membership.
  */
 export async function resolveActor(headers: Headers, env: Env, findUserByEmail: FindUserByEmail): Promise<ActorResult> {
-  const email = headers.get(ACCESS_EMAIL_HEADER) ?? env.DEV_ACCESS_EMAIL;
+  const email = requestEmail(headers, env);
   if (!email) return denied(401, "UNAUTHENTICATED", "Sesión requerida");
   const user = await findUserByEmail(email);
   if (!user?.active || user.memberships.length === 0) return denied(403, "PENDING_REGISTRATION", "Pendiente de alta");
@@ -60,7 +74,7 @@ export async function resolveActor(headers: Headers, env: Env, findUserByEmail: 
   // A cookie for a company the person does not belong to never falls back to another one.
   const membership = wanted === undefined ? user.memberships[0] : user.memberships.find((m) => m.companyId === wanted);
   if (!membership) return denied(403, "FORBIDDEN", "Sin acceso a esta empresa");
-  // shortcut: without a cookie and with several companies nobody is picked; the selector arrives with T-R5.
+  // Without a cookie and with several companies nobody is picked: the person chooses at /empresas.
   if (wanted === undefined && user.memberships.length > 1) return denied(403, "COMPANY_REQUIRED", "Elija una empresa");
-  return { type: "actor", actor: { email: user.email, ...membership } };
+  return { type: "actor", actor: { email: user.email, isOperator: isPlatformOperator(env, user.email), ...membership } };
 }

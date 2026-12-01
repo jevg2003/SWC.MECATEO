@@ -74,15 +74,22 @@ export function preferencesDefaults(settings: NewsSettings = NEWS_SETTINGS) {
 
 export interface PreferencesStoreOptions {
   storage?: StateStorage;
-  /** Where the defaults come from. */
-  settings?: NewsSettings;
+  /** Where the defaults come from; read each time they are needed. */
+  settings?: () => NewsSettings;
 }
 
-export function createPreferencesStore({ storage, settings = NEWS_SETTINGS }: PreferencesStoreOptions = {}) {
+let companyNewsSettings: NewsSettings = NEWS_SETTINGS;
+
+/** The active company's search terms become the defaults of the app store; call before rehydrating it. */
+export function setCompanyNewsSettings(settings: NewsSettings): void {
+  companyNewsSettings = settings;
+}
+
+export function createPreferencesStore({ storage, settings = () => companyNewsSettings }: PreferencesStoreOptions = {}) {
   return create<PreferencesState>()(
     persist(
       (set) => ({
-        ...preferencesDefaults(settings),
+        ...preferencesDefaults(settings()),
         setThreshold: (key, value) => {
           if (!Number.isFinite(value) || value <= 0) {
             return { ok: false, error: { message: "El umbral debe ser un número mayor que cero." } };
@@ -98,7 +105,7 @@ export function createPreferencesStore({ storage, settings = NEWS_SETTINGS }: Pr
           }),
         setNewsContext: (id, rules) =>
           set((state) => ({ newsContext: { ...state.newsContext, [id]: { requireAny: cleanTerms(rules.requireAny), excludeAny: cleanTerms(rules.excludeAny) } } })),
-        reset: () => set(preferencesDefaults(settings)),
+        reset: () => set(preferencesDefaults(settings())),
       }),
       {
         name: storeKey("preferences"),
@@ -108,7 +115,7 @@ export function createPreferencesStore({ storage, settings = NEWS_SETTINGS }: Pr
         // Starts from the defaults, so anything added later keeps its default when older data is loaded.
         merge: (persisted, current) => {
           const saved = (persisted ?? {}) as Partial<PreferencesState>;
-          const defaults = preferencesDefaults(settings);
+          const defaults = preferencesDefaults(settings());
           return {
             ...current,
             ...defaults,

@@ -5,12 +5,14 @@ import { operationInputSchema, updateOperationInput } from "@/contracts/operatio
 import type { CompanyId } from "@/contracts/shared/company";
 import { COMPANY_COOKIE, type Actor, type Role } from "./context";
 import { findAppUserByEmail } from "./db/app-user-repository";
+import { getCompanyCatalog, saveYieldTable } from "./db/catalog-repository";
 import type { Db, TxContext } from "./db/client";
 import * as operationsRepo from "./db/operations-repository";
 import { alert, company, quote } from "./db/schema";
 import { addMember, createTestCompany, hasTestDb, initialCompanyId, useTestDb } from "./db/test-db";
 import { parseEnv } from "./env";
 import { defineEndpoint, type EndpointDeps } from "./http/define-endpoint";
+import { getMarketSnapshot } from "./market/snapshot";
 import { importConfirm, importPreview } from "./operations/imports";
 import { createOperation, listOperations, updateOperation, voidOperation } from "./operations/operations";
 import { csvFile, purchase } from "./operations/test-kit";
@@ -147,6 +149,19 @@ describe.skipIf(!hasTestDb)("two companies stay apart (Postgres)", () => {
       expect((await readSetting(db, a, "market.sources")).variationWarningPct).toBe(9);
       expect(JSON.stringify(await getSettingsSnapshot(db, a))).not.toContain("secret-b@x.co");
       expect(JSON.stringify(await getSettingsSnapshot(db, b))).toContain("secret-b@x.co");
+    }));
+
+  it("shared market data does not reveal the email of who loaded it to another company", () =>
+    rollback(async ({ db }) => {
+      const [a, b] = await twoCompanies(db);
+      await addMember(db, b, "secret-b@x.co", "ADMIN");
+      await db.delete(quote);
+      await db.insert(quote).values({ indicator: "FNC_FR94", valueDate: DAY, value: "2130000", unit: "COP/carga", source: "manual", enteredBy: "secret-b@x.co" });
+      await saveYieldTable(db, [{ fr: 94, kgExcelso: "93.09", kgPasilla: "8.16" }], "secret-b@x.co");
+      const views = async (companyId: CompanyId) =>
+        JSON.stringify([await getMarketSnapshot(db, new Date(), testActor("p@x.co", "ADMIN", { companyId })), await getCompanyCatalog(db, companyId)]);
+      expect(await views(a)).not.toContain("secret-b@x.co");
+      expect(await views(b)).toContain("secret-b@x.co");
     }));
 
   it("signals.evaluate writes per active company, and an alert of one is invisible to the other", () =>

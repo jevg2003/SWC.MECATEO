@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import pg from "pg";
+import { seedAdmin } from "./support";
 
 /**
  * F6-2a against a seeded database. It wipes `alert`, so it only runs with E2E_DATABASE_URL pointing at
@@ -14,14 +15,12 @@ const pool = new pg.Pool({ connectionString: DB_URL });
 test.afterAll(() => pool.end());
 
 test.beforeAll(async () => {
-  await pool.query(
-    "insert into app_user (email, role) values ($1, 'ADMIN') on conflict (lower(email)) do update set role = 'ADMIN', active = true",
-    [ADMIN],
-  );
+  const companyId = await seedAdmin(pool, ADMIN);
   await pool.query("delete from alert");
   await pool.query(
-    `insert into alert (value_date, horizon_days, "use", outcome, no_signal_reason, valid_until)
-     select current_date, h, 'STORAGE', 'NO_SIGNAL', 'NO_BACKTEST_APPROVED', current_date + 3 from unnest(array[30, 60]) as h`,
+    `insert into alert (company_id, value_date, horizon_days, "use", outcome, no_signal_reason, valid_until)
+     select $1, current_date, h, 'STORAGE', 'NO_SIGNAL', 'NO_BACKTEST_APPROVED', current_date + 3 from unnest(array[30, 60]) as h`,
+    [companyId],
   );
 });
 

@@ -11,7 +11,7 @@ import { createQueues, PRICING_SNAPSHOT_QUEUE } from "../jobs/queues";
 import { saveSetting } from "../settings/settings";
 import { saveDailyQuotes } from "./daily-quotes";
 
-const admin: Actor = testActor("admin@x.co", "ADMIN");
+const admin: Actor = testActor("admin@x.co", "ADMIN", { isOperator: true });
 // 2001-03-02 is a Friday, 2001-03-03 a Saturday, 2001-03-05 a Monday: far from real data.
 const form = (valueDate: string, fncFr94: string, confirm = false) =>
   dailyQuotesInput.parse({ valueDate, fncFr94, kcClose: "380.50", pasilla: "9000", confirm });

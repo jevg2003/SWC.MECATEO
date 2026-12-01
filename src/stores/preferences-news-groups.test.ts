@@ -9,7 +9,7 @@ const KEY = storeKey("preferences");
 
 const setup = (storage = createMemoryStorage()) => ({
   storage,
-  create: () => createPreferencesStore({ storage, settings: TEST_SETTINGS }),
+  create: () => createPreferencesStore({ storage, settings: () => TEST_SETTINGS }),
 });
 
 describe("preferences news term groups", () => {

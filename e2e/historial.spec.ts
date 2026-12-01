@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import pg from "pg";
+import { seedAdmin } from "./support";
 
 /**
  * F5-1a against a seeded database. It wipes `quote`, so it only runs with E2E_DATABASE_URL pointing at
@@ -14,10 +15,7 @@ const pool = new pg.Pool({ connectionString: DB_URL });
 test.afterAll(() => pool.end());
 
 test.beforeAll(async () => {
-  await pool.query(
-    "insert into app_user (email, role) values ($1, 'ADMIN') on conflict (lower(email)) do update set role = 'ADMIN', active = true",
-    [ADMIN],
-  );
+  await seedAdmin(pool, ADMIN);
   await pool.query("delete from quote");
   // One value about two weeks ago and one a year before it: the days around them are gaps.
   await pool.query(

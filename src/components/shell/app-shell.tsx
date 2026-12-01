@@ -7,6 +7,8 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Role } from "@/core/access/role";
 import { APP_NAME, BRAND_HREF, HOME_HREF, isNavActive, navFor, navTitle } from "./nav";
 import { SwcSymbol } from "@/components/brand/swc-logo";
+import { useActiveCompany } from "./company-context";
+import { CompanySwitcher } from "./company-switcher";
 import { UndoNoticeHost } from "@/components/events/undo-notice";
 import { ThemeTogglerButton } from "@/components/animate-ui/components/buttons/theme-toggler";
 import { Button } from "@/components/ui/button";
@@ -62,6 +64,7 @@ export function AppShell({ children, role }: Props) {
   const pathname = usePathname();
   const title = navTitle(pathname);
   const menu = navFor(role);
+  const company = useActiveCompany();
 
   return (
     <SidebarProvider
@@ -92,6 +95,7 @@ export function AppShell({ children, role }: Props) {
         </SidebarContent>
 
         <SidebarFooter className="items-center justify-center py-3 in-data-[mobile=true]:items-start in-data-[mobile=true]:px-4">
+          <CompanySwitcher />
           <SidebarMenu>
             {menu.footer.map(({ href, label, icon: Icon }) => (
               <SidebarMenuItem key={href}>
@@ -122,6 +126,16 @@ export function AppShell({ children, role }: Props) {
                   <BreadcrumbLink render={<Link href={BRAND_HREF} />}>{APP_NAME}</BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden sm:block" />
+                {company && (
+                  <>
+                    <BreadcrumbItem className="min-w-0">
+                      <BreadcrumbLink className="truncate" render={<Link href="/empresas" />}>
+                        {company.displayName}
+                      </BreadcrumbLink>
+                    </BreadcrumbItem>
+                    <BreadcrumbSeparator />
+                  </>
+                )}
                 <BreadcrumbItem className="min-w-0">
                   <BreadcrumbPage className="truncate">{title}</BreadcrumbPage>
                 </BreadcrumbItem>

@@ -5,7 +5,7 @@ import type { Env } from "../env";
 import { testUser } from "../test-users";
 import { requireRegistered } from "./require-user";
 
-const env = {} as Env;
+const env = { PLATFORM_OPERATOR_EMAILS: [] as string[] } as Env;
 const request = new Request("http://localhost/api/news", { headers: { "x-access-email": "a@example.com" } });
 const user: AppUser = testUser("a@example.com", "USER");
 

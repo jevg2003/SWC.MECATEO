@@ -5,7 +5,7 @@ import { hasTestDb, useTestDb } from "../db/test-db";
 import { testActor } from "../test-users";
 import { getMarketSnapshot } from "./snapshot";
 
-const admin = testActor("admin@x.co", "ADMIN");
+const admin = testActor("admin@x.co", "ADMIN", { isOperator: true });
 // Monday 2026-12-07 at 19:00 Bogota: the last closed business day is that Monday.
 const now = new Date("2026-12-08T00:00:00Z");
 
@@ -24,7 +24,7 @@ describe.skipIf(!hasTestDb)("market snapshot (Postgres, fixed clock)", () => {
 
       const snapshot = marketSnapshotOutput.parse(await getMarketSnapshot(db, now, admin));
       const byId = Object.fromEntries(snapshot.indicators.map((i) => [i.id, i]));
-      expect(byId.FNC_FR94).toMatchObject({ value: "2130000", valueDate: "2026-12-07", enteredBy: "carga@x.co", stale: false });
+      expect(byId.FNC_FR94).toMatchObject({ value: "2130000", valueDate: "2026-12-07", enteredBy: "Operador de la plataforma", stale: false });
       expect(byId.KC_CLOSE).toMatchObject({ value: "380.5", valueDate: "2026-12-03", stale: true });
       expect(byId.TRM).toMatchObject({ value: null, valueDate: null, stale: true });
       expect(snapshot.series.FNC_FR94).toEqual([{ date: "2026-12-04", value: "2000000" }, { date: "2026-12-07", value: "2130000" }]);
@@ -35,7 +35,7 @@ describe.skipIf(!hasTestDb)("market snapshot (Postgres, fixed clock)", () => {
     rollback(async ({ db }) => {
       await db.delete(trmRate);
       await db.insert(trmRate).values({ validFrom: "2026-12-05", validTo: "2026-12-09", value: "3700.10" });
-      const snapshot = await getMarketSnapshot(db, now, { ...admin, role: "USER" });
+      const snapshot = await getMarketSnapshot(db, now, { ...admin, isOperator: false });
       expect(snapshot.indicators.find((i) => i.id === "TRM")).toMatchObject({ value: "3700.10", validTo: "2026-12-09", stale: false, enteredBy: null });
       expect(snapshot.canLoadDailyPrice).toBe(false);
     }));

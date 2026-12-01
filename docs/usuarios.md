@@ -6,10 +6,20 @@ El rol es **por empresa**: una persona puede ser `ADMIN` en una y `USER` en otra
 
 | Rol | Puede |
 |---|---|
-| `ADMIN` | Todo dentro de su empresa, incluido cargar el precio diario FNC. |
-| `USER` | Ver el tablero de su empresa. Con `loads_daily_price = true` también carga el precio diario FNC (formulario de `/mercado`). |
+| `ADMIN` | Todo lo propio de su empresa: costos, contratos, operaciones y ajustes. |
+| `USER` | Ver el tablero de su empresa. |
 
-La empresa activa es la de la cookie `swc-company`. Una cookie de una empresa ajena responde 403. Sin cookie se usa la única membresía; con varias, responde 403 «Elija una empresa» (el selector todavía no existe).
+## Operador de la plataforma
+
+Los correos de `PLATFORM_OPERATOR_EMAILS` (si está vacía, los de `BOOTSTRAP_ADMIN_EMAILS`) son los únicos que:
+
+- crean empresas (`/onboarding`) y traen las que quedaron en el navegador (`/empresas`); quien crea queda como `ADMIN`;
+- escriben los datos compartidos: precio diario FNC y KC (formulario de `/mercado`), tipos de café, unidades, tabla de factor de rendimiento y el ajuste `market.sources` (los tres últimos además piden rol `ADMIN` en la empresa activa);
+- usan las preguntas con IA del onboarding.
+
+La columna `loads_daily_price` ya no da permiso: el precio es uno para todas las empresas. El correo de quien cargó un dato compartido solo se muestra a su propia empresa; las demás ven «Operador de la plataforma».
+
+La empresa activa es la de la cookie `swc-company`, que fija `POST /api/companies/active` solo para una membresía propia. Una cookie de una empresa ajena responde 403. Sin cookie se usa la única membresía; con varias, la persona elige en `/empresas` o en el selector de la barra lateral.
 
 Operaciones, importaciones, costos, contratos, cálculos, bandas, alertas y los ajustes `pricing.band`, `yield.base` y `alerts.thresholds` son de cada empresa. Son comunes a todas: precios de mercado, TRM, festivos, catálogo, tabla de rendimiento y el ajuste `market.sources`.
 
@@ -29,9 +39,9 @@ Son dos pasos y los dos hacen falta:
 ```sql
 INSERT INTO app_user (email) VALUES ('persona@empresa.co') ON CONFLICT DO NOTHING;
 
--- role: 'ADMIN' o 'USER'. loads_daily_price = true para quien además carga el precio diario FNC.
-INSERT INTO company_member (company_id, email, role, loads_daily_price)
-SELECT c.id, u.email, 'USER', false
+-- role: 'ADMIN' o 'USER'.
+INSERT INTO company_member (company_id, email, role)
+SELECT c.id, u.email, 'USER'
 FROM company c, app_user u
 WHERE c.slug = 'cafe-cali' AND lower(u.email) = lower('persona@empresa.co');
 ```
@@ -39,14 +49,6 @@ WHERE c.slug = 'cafe-cali' AND lower(u.email) = lower('persona@empresa.co');
 El correo no distingue mayúsculas (índice único sobre `lower(email)`). `INSERT 0 0` en la segunda sentencia significa que no se encontró la empresa o el correo.
 
 Las columnas `app_user.role` y `app_user.loads_daily_price` ya no se leen; una migración posterior las borra.
-
-## Cambiar la marca de carga del precio diario
-
-```sql
-UPDATE company_member SET loads_daily_price = true
-WHERE lower(email) = lower('persona@empresa.co')
-  AND company_id = (SELECT id FROM company WHERE slug = 'cafe-cali');
-```
 
 ## Desactivar un usuario
 

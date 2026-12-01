@@ -4,7 +4,7 @@ import type { Db } from "./client";
 import { companyMember, companySetting, setting } from "./schema";
 
 /** Market data sources are one for everybody; every other key belongs to a company. */
-const GLOBAL_KEYS: readonly string[] = ["market.sources"];
+export const GLOBAL_KEYS: readonly string[] = ["market.sources"];
 
 async function newestSetting(db: Db, companyId: CompanyId, key: string, until?: Date) {
   const global = GLOBAL_KEYS.includes(key);
@@ -31,6 +31,13 @@ export async function insertSetting(db: Db, companyId: CompanyId, key: string, v
   else await db.insert(companySetting).values({ ...row, companyId });
 }
 
+/** Shared data is shown to every company; the email of its author only to the author's own company. */
+export async function authorFor(db: Db, companyId: CompanyId): Promise<(email: string | null) => string | null> {
+  const members = await db.select({ email: companyMember.email }).from(companyMember).where(eq(companyMember.companyId, companyId));
+  const emails = new Set(members.map((m) => m.email.toLowerCase()));
+  return (email) => (email === null || emails.has(email.toLowerCase()) ? email : "Operador de la plataforma");
+}
+
 /** Newest first: the company's own changes plus the global ones. */
 export async function settingHistory(db: Db, companyId: CompanyId, limit: number) {
   const own = await db
@@ -40,14 +47,7 @@ export async function settingHistory(db: Db, companyId: CompanyId, limit: number
     .orderBy(desc(companySetting.validFrom))
     .limit(limit);
   const global = await db.select().from(setting).orderBy(desc(setting.validFrom)).limit(limit);
-  const members = await db.select({ email: companyMember.email }).from(companyMember).where(eq(companyMember.companyId, companyId));
-  const emails = new Set(members.map((m) => m.email.toLowerCase()));
-  // Who of another company changed a global setting is not this company's business.
-  const shared = global.map(({ key, value, editedBy, validFrom }) => ({
-    key,
-    value,
-    editedBy: editedBy && emails.has(editedBy.toLowerCase()) ? editedBy : null,
-    validFrom,
-  }));
+  const author = await authorFor(db, companyId);
+  const shared = global.map(({ key, value, editedBy, validFrom }) => ({ key, value, editedBy: author(editedBy), validFrom }));
   return [...own, ...shared].sort((a, b) => b.validFrom.getTime() - a.validFrom.getTime()).slice(0, limit);
 }

@@ -5,6 +5,7 @@ import type { Actor } from "../context";
 import type { Db } from "../db/client";
 import { quoteSeries, type Quote } from "../db/quote-repository";
 import { holiday } from "../db/schema";
+import { authorFor } from "../db/settings-repository";
 import { trmForDate, trmSeries } from "../db/trm-repository";
 import { TRM_DATASET_URL } from "../sources/trm/datos-gov-co";
 
@@ -13,7 +14,15 @@ const FNC_URL = "https://federaciondecafeteros.org/wp/estadisticas-cafeteras/";
 
 const oldestFirst = (points: SeriesPoint[]) => points.reverse();
 
-function quoteIndicator(id: "FNC_FR94" | "KC_CLOSE", label: string, unit: string, source: string, latest: Quote | undefined, stale: boolean): MarketIndicator {
+function quoteIndicator(
+  id: "FNC_FR94" | "KC_CLOSE",
+  label: string,
+  unit: string,
+  source: string,
+  latest: Quote | undefined,
+  stale: boolean,
+  author: (email: string | null) => string | null,
+): MarketIndicator {
   return {
     id,
     label,
@@ -23,7 +32,7 @@ function quoteIndicator(id: "FNC_FR94" | "KC_CLOSE", label: string, unit: string
     validTo: null,
     source,
     sourceUrl: FNC_URL,
-    enteredBy: latest?.enteredBy ?? null,
+    enteredBy: author(latest?.enteredBy ?? null),
     stale,
   };
 }
@@ -31,12 +40,13 @@ function quoteIndicator(id: "FNC_FR94" | "KC_CLOSE", label: string, unit: string
 /** Read model of /mercado (F1-8): three indicators with provenance and staleness, plus their series. */
 export async function getMarketSnapshot(db: Db, now: Date, actor: Actor): Promise<MarketSnapshot> {
   const today = bogotaDateKey(now);
-  const [holidays, fnc, kc, trmRanges, trmToday] = await Promise.all([
+  const [holidays, fnc, kc, trmRanges, trmToday, author] = await Promise.all([
     db.select({ date: holiday.date }).from(holiday),
     quoteSeries(db, "FNC_FR94", SERIES_POINTS),
     quoteSeries(db, "KC_CLOSE", SERIES_POINTS),
     trmSeries(db, SERIES_POINTS),
     trmForDate(db, today),
+    authorFor(db, actor.companyId),
   ]);
   const holidaySet = new Set(holidays.map((h) => h.date));
   // Weekend or holiday: the last business value stays on screen with its own date (DEC-15).
@@ -44,7 +54,7 @@ export async function getMarketSnapshot(db: Db, now: Date, actor: Actor): Promis
 
   return {
     asOf: now.toISOString(),
-    canLoadDailyPrice: actor.role === "ADMIN" || actor.loadsDailyPrice,
+    canLoadDailyPrice: actor.isOperator,
     indicators: [
       {
         id: "TRM",
@@ -58,8 +68,8 @@ export async function getMarketSnapshot(db: Db, now: Date, actor: Actor): Promis
         enteredBy: null,
         stale: isTrmStale(trm, now),
       },
-      quoteIndicator("FNC_FR94", "Precio interno FNC FR 94", "COP/carga", "FNC (ingreso manual)", fnc[0], isDailyQuoteStale(fnc[0]?.valueDate ?? null, now, holidaySet)),
-      quoteIndicator("KC_CLOSE", "Cierre contrato C publicado por la FNC", "USc/lb", "FNC (ingreso manual)", kc[0], isDailyQuoteStale(kc[0]?.valueDate ?? null, now, holidaySet)),
+      quoteIndicator("FNC_FR94", "Precio interno FNC FR 94", "COP/carga", "FNC (ingreso manual)", fnc[0], isDailyQuoteStale(fnc[0]?.valueDate ?? null, now, holidaySet), author),
+      quoteIndicator("KC_CLOSE", "Cierre contrato C publicado por la FNC", "USc/lb", "FNC (ingreso manual)", kc[0], isDailyQuoteStale(kc[0]?.valueDate ?? null, now, holidaySet), author),
     ],
     series: {
       TRM: oldestFirst(trmRanges.map((r) => ({ date: r.validFrom, value: r.value }))),
