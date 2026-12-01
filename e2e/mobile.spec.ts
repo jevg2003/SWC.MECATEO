@@ -140,8 +140,8 @@ test("/mercado with alerts", async ({ page }) => {
   await reach(page, "button", "Marcar como vista");
 });
 
-test("/historial", async ({ page }) => {
-  await page.goto("/historial");
+test("/mercado?tab=historico", async ({ page }) => {
+  await page.goto("/mercado?tab=historico");
   await expect(page.getByRole("button", { name: "Comparar por año" })).toBeVisible();
   await expect(page.getByText("Cargando historial")).toBeHidden();
   await check(page, "historial");
@@ -168,9 +168,10 @@ test("/precio", async ({ page }) => {
   await reach(page, "button", "Guardar costos");
 });
 
-test("/asistente", async ({ page }) => {
+test("panel del asistente", async ({ page }) => {
   await mockChat(page, Array.from({ length: 40 }, (_, i) => `Línea ${i + 1} de una respuesta larga.`).join("\n\n"));
-  await page.goto("/asistente");
+  await page.goto("/mercado");
+  await page.getByRole("button", { name: "Asistente" }).click();
   await page.getByLabel("Mensaje para el asistente").fill("hola");
   await page.getByRole("button", { name: "Enviar mensaje" }).click();
   await expect(page.getByText("Línea 40 de una respuesta larga.")).toBeVisible();

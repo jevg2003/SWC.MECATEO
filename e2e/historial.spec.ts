@@ -9,7 +9,7 @@ import { seedAdmin } from "./support";
 const DB_URL = process.env.E2E_DATABASE_URL;
 const ADMIN = process.env.DEV_ACCESS_EMAIL ?? "e2e-admin@example.co";
 
-test.skip(!DB_URL, "Set E2E_DATABASE_URL (throwaway database shared with the dev server) to run the /historial E2E");
+test.skip(!DB_URL, "Set E2E_DATABASE_URL (throwaway database shared with the dev server) to run the /mercado?tab=historico E2E");
 
 const pool = new pg.Pool({ connectionString: DB_URL });
 test.afterAll(() => pool.end());
@@ -25,7 +25,7 @@ test.beforeAll(async () => {
 });
 
 test("gap shown as 'sin dato', monthly average, and one series per year", async ({ page }) => {
-  await page.goto("/historial");
+  await page.goto("/mercado?tab=historico");
   await expect(page.getByText(/^sin dato:/)).toBeVisible();
   await expect(page.getByRole("table", { name: /Promedio mensual/ })).toContainText("2.000.000");
 

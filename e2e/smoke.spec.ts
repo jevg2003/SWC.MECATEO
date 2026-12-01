@@ -35,14 +35,17 @@ async function mockSources(page: Page) {
 
 // Each page and every tab it offers. /mercado has its own spec (it needs a seeded database).
 const ROUTES = [
-  "/resumen", "/resumen?tab=avisos", "/resumen?tab=linea-de-tiempo",
-  "/noticias",
+  "/entorno", "/entorno?tab=avisos", "/entorno?tab=noticias", "/entorno?tab=linea-de-tiempo",
   "/configuracion", "/configuracion?tab=reglas", "/configuracion?tab=fuentes", "/configuracion?tab=acerca",
 ];
 
 // Routes of the old navigation and the tab that replaced each one.
 const LEGACY: [string, RegExp][] = [
-  ["/senales", /\/resumen\?tab=avisos$/],
+  ["/senales", /\/entorno\?tab=avisos$/],
+  ["/resumen", /\/entorno$/],
+  ["/noticias", /\/entorno\?tab=noticias$/],
+  ["/historial", /\/mercado\?tab=historico$/],
+  ["/asistente", /\/mercado$/],
   ["/preferencias", /\/configuracion\?tab=reglas$/],
 ];
 
@@ -82,7 +85,7 @@ test.describe("Legacy routes", () => {
 });
 
 // Every layout keeps the page still on a desktop: only the columns scroll.
-const PAGE_ROUTES = ["/resumen", "/resumen?tab=avisos", "/noticias", "/configuracion"];
+const PAGE_ROUTES = ["/entorno", "/entorno?tab=avisos", "/entorno?tab=noticias", "/configuracion"];
 
 test.describe("Desktop layout (1280px)", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
