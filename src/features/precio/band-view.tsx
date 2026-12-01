@@ -90,7 +90,7 @@ export function BandView() {
   if (!options.data) return <p>Cargando…</p>;
 
   return (
-    <div className="flex max-w-xl flex-col gap-4">
+    <div className="flex max-w-xl flex-col gap-5">
       <form
         noValidate
         aria-label="Consultar precio máximo"

@@ -63,6 +63,17 @@ describe("administrator price forms", () => {
     expect(postPreview.mock.calls[1]![0].costs.concepts.at(-1)).toMatchObject({ concept: "CERTIFICATION", cost: { mode: "FIXED", value: "3" } });
   });
 
+  it("asks for the live result by itself once the contract is valid, without pressing the button", async () => {
+    postPreview.mockResolvedValue({ valueDate: "2026-11-30", rows: [] });
+    mount(<ContractForm contracts={[]} companyCosts={DEFAULT_COST_STRUCTURE} />);
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Nombre"), "Excelso");
+    expect(postPreview).not.toHaveBeenCalled();
+    await user.type(screen.getByLabelText("Diferencial (USc/lb)"), "26");
+    await vi.waitFor(() => expect(postPreview).toHaveBeenCalled(), { timeout: 2000 });
+    expect(postPreview.mock.calls.at(-1)![0]).toMatchObject({ name: "Excelso", formula: { differential: "26" } });
+  });
+
   it("saves the costs as point-decimal strings and puts a range error under the margin", async () => {
     postCosts.mockResolvedValue({ version: 1 });
     mount(<CostsForm costs={{ version: 0, value: DEFAULT_COST_STRUCTURE }} />);
