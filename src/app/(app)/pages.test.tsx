@@ -38,9 +38,10 @@ describe("pages with tabs", () => {
     expect(screen.getByText("vista radar")).toBeInTheDocument();
   });
 
-  it("Noticias: Noticias", () => {
+  it("Noticias: a single section shows no tab bar, only its content", () => {
     render(<NoticiasPage />);
-    expect(tabNames()).toEqual(["Noticias"]);
+    expect(screen.queryAllByRole("tab")).toHaveLength(0);
+    expect(screen.getByText("vista noticias")).toBeInTheDocument();
   });
 
   it("Configuración: Reglas y preferencias, Usuarios, Documentos, Fuentes, Acerca", () => {
