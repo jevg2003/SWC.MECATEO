@@ -66,8 +66,10 @@ const requiredText = (max: number) => text(max).min(1, { error: "Es obligatorio"
 
 /** A decimal as text (never a float), with a point. */
 const decimal = (pattern: RegExp, error: string) => text(20).refine((v) => v === "" || pattern.test(v), { error });
-const positive = (pattern = /^(?=.*[1-9])\d+(\.\d+)?$/, error = "Debe ser un número mayor que 0") => decimal(pattern, error);
-const required = <S extends z.ZodType<string, string>>(schema: S) => schema.refine((v) => v !== "", { error: "Es obligatorio" });
+const POSITIVE = /^(?=.*[1-9])\d+(\.\d+)?$/;
+const positive = () => decimal(POSITIVE, "Debe ser un número mayor que 0");
+/** A required decimal; the minimum length is what marks the form field as required. */
+const required = (pattern: RegExp, error: string) => requiredText(20).refine((v) => v === "" || pattern.test(v), { error });
 
 const choice = <const T extends readonly [string, ...string[]]>(values: T) => z.enum(values, { error: `Use ${values.join(", ")}` });
 
@@ -78,12 +80,12 @@ export const operationFields = {
     .refine((v) => v >= "2000-01-01", { error: "La fecha no puede ser anterior a 2000-01-01" }),
   tipo_operacion: choice(OPERATION_TYPES),
   tipo_cafe: requiredText(40),
-  cantidad: required(positive(/^(?=.*[1-9])\d+(\.\d{1,3})?$/, "Debe ser un número mayor que 0 con máximo 3 decimales")),
+  cantidad: required(/^(?=.*[1-9])\d+(\.\d{1,3})?$/, "Debe ser un número mayor que 0 con máximo 3 decimales"),
   unidad: choice(UNITS),
   factor_rendimiento: text(20)
     .refine((v) => v === "" || frSchema.safeParse(v).success, { error: "El factor de rendimiento va de 80 a 130, máximo 2 decimales" })
     .default(""),
-  precio_unitario: required(positive()),
+  precio_unitario: required(POSITIVE, "Debe ser un número mayor que 0"),
   moneda: choice(CURRENCIES),
   unidad_precio: choice(PRICE_UNITS),
   contraparte: requiredText(120),

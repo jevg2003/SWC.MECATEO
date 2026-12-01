@@ -136,3 +136,10 @@ describe("matchNewsItems with Colombian outlets", () => {
     expect(filterRelevantNews(items)).toEqual([]);
   });
 });
+
+it("does not read the region name Eje Cafetero as coffee news", async () => {
+  const { matchTermGroups } = await import("../text/match");
+  const groups = [{ id: "coffee", label: "Café", terms: ["cafetero", "café"] }];
+  expect(matchTermGroups("Capturas en el Eje Cafetero", groups)).toEqual([]);
+  expect(matchTermGroups("Sube el café del Eje Cafetero", groups).map((m) => m.term)).toEqual(["café"]);
+});

@@ -1,5 +1,5 @@
-import { and, asc, eq } from "drizzle-orm";
-import { ALERT_HORIZONS, type AlertEvidence, type ALERT_OUTCOMES, type NoSignalReason } from "@/contracts/alerts";
+import { and, asc, eq, isNull } from "drizzle-orm";
+import { ALERT_HORIZONS, alertEvidenceSchema, type AlertEvidence, type ALERT_OUTCOMES, type NoSignalReason } from "@/contracts/alerts";
 import { addDaysToKey, bogotaDateKey } from "@/core/time/bogota";
 import { isBusinessDay, type HolidaySet } from "@/core/time/business-calendar";
 import { isDailyQuoteStale } from "@/core/time/staleness";
@@ -7,7 +7,7 @@ import type { Db } from "../db/client";
 import { forEachCompany } from "../db/company-repository";
 import { holiday, quote } from "../db/schema";
 import { readSetting } from "../settings/settings";
-import { ACCEPTANCE, forecastAt, judge, MIN_SIMILAR, RULE_VERSION, walkForward, type PriceRow } from "./backtest";
+import { ACCEPTANCE, firstDayFrom, forecastAt, judge, MIN_SIMILAR, RULE_VERSION, walkForward, type PriceRow } from "./backtest";
 import { alert } from "./schema";
 
 /**
@@ -69,6 +69,27 @@ function evaluateHorizon({ days, asOf, today, forecasts }: ReturnType<typeof pre
 }
 
 /**
+ * R-05: writes what the price did on every alert whose horizon has passed, once. Same reading as the backtest:
+ * the price of the alert's day against the first published day from asOf + horizon.
+ */
+async function recordOutcomes(db: Db, rows: readonly PriceRow[]): Promise<void> {
+  // Rows come oldest version first: the latest one of each day stays.
+  const prices = new Map(rows.map((row) => [row.date, row.value]));
+  const days = [...prices.keys()].sort();
+  const pending = await db.select({ id: alert.id, horizonDays: alert.horizonDays, evidence: alert.evidence }).from(alert).where(isNull(alert.observedResult));
+  for (const { id, horizonDays, evidence } of pending) {
+    const asOf = alertEvidenceSchema.safeParse(evidence).data?.asOf;
+    if (!asOf) continue;
+    const end = firstDayFrom(days, addDaysToKey(asOf, horizonDays));
+    const start = prices.get(asOf);
+    if (end === null || start === undefined) continue;
+    const price = prices.get(end)!;
+    const observedResult = `${price > start ? "SUBIO" : "NO_SUBIO"}: ${start} (${asOf}) -> ${price} (${end})`;
+    await db.update(alert).set({ observedResult }).where(eq(alert.id, id));
+  }
+}
+
+/**
  * Job `signals.evaluate`: one evaluation per horizon over the FNC price, copied to every active company.
  * The unique key (company_id, value_date, horizon_days, use) makes a second run on the same day a no-op.
  * Returns the number of rows written.
@@ -101,5 +122,6 @@ export async function evaluateSignals(db: Db, now: Date): Promise<number> {
       .returning({ id: alert.id });
     written += inserted.length;
   });
+  await recordOutcomes(db, rows);
   return written;
 }

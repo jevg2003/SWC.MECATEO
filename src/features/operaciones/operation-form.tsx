@@ -41,7 +41,7 @@ function valuesOf(operation: Operation | null): z.input<typeof operationInputSch
 
 interface Props {
   operation: Operation | null;
-  coffeeTypes: { code: string; name: string; active: boolean }[];
+  coffeeTypes: { code: string; name: string; active: boolean; enabled: boolean }[];
   onSaved: (message: string) => void;
   onCancel: () => void;
 }
@@ -58,7 +58,7 @@ export function OperationForm({ operation, coffeeTypes, onSaved, onCancel }: Pro
     validators: { onDynamic: operationInputSchema },
     onSubmit: ({ value }) => save.mutate(operationInputSchema.parse(value)),
   });
-  const types = coffeeTypes.filter((t) => t.active || t.code === operation?.coffeeType).map((t) => ({ value: t.code, label: t.name }));
+  const types = coffeeTypes.filter((t) => (t.active && t.enabled) || t.code === operation?.coffeeType).map((t) => ({ value: t.code, label: t.name }));
 
   const text = (name: keyof OperationInput, label: string) => (
     <form.Field name={name}>{(field) => <TextField field={field} label={label} />}</form.Field>
@@ -97,10 +97,7 @@ export function OperationForm({ operation, coffeeTypes, onSaved, onCancel }: Pro
         {number("cantidad", "Cantidad", { decimals: 3 }, "Máximo 3 decimales")}
         {select("unidad", "Unidad", options(UNITS))}
         {number("factor_rendimiento", "Factor de rendimiento", { decimals: 2 }, "Vacío: FR base vigente")}
-        {/* Pesos have no cents here; a dollar price does. */}
-        <form.Subscribe selector={(state) => state.values.moneda}>
-          {(currency) => number("precio_unitario", "Precio unitario", currency === "COP" ? { integer: true } : { decimals: 4 })}
-        </form.Subscribe>
+        {number("precio_unitario", "Precio unitario", { decimals: 4 })}
         {select("moneda", "Moneda", options(CURRENCIES))}
         {select("unidad_precio", "Unidad del precio", options(PRICE_UNITS))}
         {text("contraparte", "Contraparte")}

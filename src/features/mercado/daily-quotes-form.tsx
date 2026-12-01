@@ -14,9 +14,9 @@ import { ApiError, postDailyQuotes } from "./api";
 const FNC_PUBLIC_URL = "https://federaciondecafeteros.org/wp/estadisticas-cafeteras/";
 
 const FIELDS = [
-  { name: "fncFr94", label: "Precio interno FNC FR 94", hint: "COP por carga de 125 kg", decimals: 0 },
+  { name: "fncFr94", label: "Precio interno FNC FR 94", hint: "COP por carga de 125 kg", decimals: 2 },
   { name: "kcClose", label: "Cierre contrato C", hint: "Centavos de dólar por libra (USc/lb), con coma decimal", decimals: 2 },
-  { name: "pasilla", label: "Precio de la pasilla", hint: "COP por kg", decimals: 0 },
+  { name: "pasilla", label: "Precio de la pasilla", hint: "COP por kg", decimals: 2 },
 ] as const;
 
 /** Manual daily FNC form (DEC-06). Only rendered for ADMIN or a USER with loads_daily_price. */

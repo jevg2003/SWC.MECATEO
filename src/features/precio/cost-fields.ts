@@ -12,8 +12,7 @@ export const unitOf = (item: CostConcept) => {
 };
 
 export const rulesOf = (item: CostConcept) => {
-  if (isPercent(item)) return { decimals: 2 };
-  return item.cost?.mode === "FIXED" && item.cost.unit !== "USC_LB_EXC" ? { integer: true } : { decimals: 4 };
+  return { decimals: isPercent(item) ? 2 : 4 };
 };
 
 /** A blank value is pending: no band is published until commission and margin are set. */

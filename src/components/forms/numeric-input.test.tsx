@@ -31,74 +31,72 @@ async function pasted(text: string, rules: NumericRules = {}) {
   await userEvent.paste(text);
 }
 
+/** Marked as invalid: no contract can read it, so it can never be saved as another number. */
+const refused = (text: string) => `!${text}`;
+
 describe("NumericInput", () => {
   it.each([
-    ["1e5", "15"],
-    ["1E+5", "15"],
-    ["abc", ""],
-    ["-3", "3"],
-  ])("never holds letters or signs when typing %s", async (text, shown) => {
-    await typed(text);
-    expect(input()).toHaveValue(shown);
-    expect(sent()).toBe(shown);
-  });
-
-  it.each(["1e5", "abc", "-3", "+3", "1.23,4", "1,2,3"])("refuses the whole paste of %s", async (text) => {
-    await pasted(text);
-    expect(input()).toHaveValue("");
-    expect(sent()).toBe("");
+    ["1e5", {}],
+    ["abc", {}],
+    ["-5", {}],
+    ["19200,50", { integer: true }],
+    ["1,2345", { decimals: 2 }],
+    ["1.23,4", {}],
+    ["1,2,3", {}],
+    ["94.5", { list: true }],
+  ] as [string, NumericRules][])("keeps %s as typed and as pasted, shows an error and sends no number", async (text, rules) => {
+    for (const enter of [typed, pasted]) {
+      await enter(text, rules);
+      expect(input()).toHaveValue(text);
+      expect(sent()).toBe(refused(text));
+      expect(input()).toHaveAttribute("aria-invalid", "true");
+      expect(screen.getByRole("alert")).not.toBeEmptyDOMElement();
+      cleanup();
+    }
   });
 
   it.each([
-    ["1.234,5", "1234,5", "1234.5"],
-    ["2.130.000", "2130000", "2130000"],
-    ["380.5", "380,5", "380.5"],
-    ["0,125", "0,125", "0.125"],
-  ])("reads a pasted %s with the Colombian format", async (text, shown, value) => {
-    await pasted(text);
-    expect(input()).toHaveValue(shown);
-    expect(sent()).toBe(value);
+    ["19200,50", { decimals: 2 }, "19200.50"],
+    ["2400000,5", {}, "2400000.5"],
+    ["1.234,5", {}, "1234.5"],
+    ["2.400.000", { decimals: 3 }, "2400000"],
+    ["2.130.000", { integer: true }, "2130000"],
+    ["380.5", {}, "380.5"],
+    ["0,125", {}, "0.125"],
+    ["-2,5", { negative: true }, "-2.5"],
+  ] as [string, NumericRules, string][])("reads %s the same typed or pasted, without rewriting it", async (text, rules, value) => {
+    for (const enter of [typed, pasted]) {
+      await enter(text, rules);
+      expect(input()).toHaveValue(text);
+      expect(sent()).toBe(value);
+      expect(screen.queryByRole("alert")).toBeNull();
+      cleanup();
+    }
   });
 
-  it("keeps the comma on screen and sends a point-decimal string", async () => {
+  it("sends a point-decimal string while the comma is being typed", async () => {
     await typed("1,");
-    expect(input()).toHaveValue("1,");
     expect(sent()).toBe("1");
     await userEvent.type(input(), "50");
     expect(input()).toHaveValue("1,50");
     expect(sent()).toBe("1.50");
   });
 
-  it("takes a typed point as the decimal comma where decimals are allowed", async () => {
-    await typed("380.5");
-    expect(input()).toHaveValue("380,5");
+  it("accepts digits, commas and spaces in a list of whole numbers", async () => {
+    await typed("94, 95", { list: true });
+    expect(sent()).toBe("94, 95");
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("ignores typed thousands points in a whole-number field", async () => {
-    await typed("2.130.000", { integer: true });
-    expect(sent()).toBe("2130000");
-    expect(input()).toHaveAttribute("inputmode", "numeric");
-  });
-
-  it("stops at the decimals of the field", async () => {
-    await typed("1,2345", { decimals: 2 });
-    expect(sent()).toBe("1.23");
-  });
-
-  it("allows a leading minus only where negatives are valid", async () => {
-    await typed("-2,5", { negative: true });
-    expect(sent()).toBe("-2.5");
-  });
-
-  it("accepts only digits, commas and spaces in a list of whole numbers", async () => {
-    await typed("94, 9e5-", { list: true });
-    expect(input()).toHaveValue("94, 95");
-  });
-
-  it("shows a stored value with a comma and lets surplus decimals be erased", async () => {
-    render(<Harness initial="2000.50" integer />);
+  it("shows a stored value with a comma", () => {
+    render(<Harness initial="2000.50" decimals={2} />);
     expect(input()).toHaveValue("2000,50");
-    await userEvent.type(input(), "{Backspace}");
-    expect(input()).toHaveValue("2000,5");
+  });
+
+  it("can be emptied after a refused text", async () => {
+    await typed("-5");
+    await userEvent.clear(input());
+    expect(sent()).toBe("");
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

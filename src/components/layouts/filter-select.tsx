@@ -23,16 +23,16 @@ export function FilterSelect({ label, value, options, onChange, allLabel = "Todo
   const id = useId();
 
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex max-w-full min-w-0 items-center gap-1.5">
       <label htmlFor={id} className="text-xs text-muted-foreground">
         {label}
       </label>
-      <div className="relative">
+      <div className="relative min-w-0">
         <select
           id={id}
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          className="h-8 appearance-none rounded-lg border border-input bg-background ps-2.5 pe-7 text-sm outline-none transition-colors hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+          className="h-8 w-full max-w-64 truncate appearance-none rounded-lg border border-input bg-background ps-2.5 pe-7 text-sm outline-none transition-colors hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
         >
           <option value="">{allLabel}</option>
           {options.map((option) => (

@@ -94,3 +94,33 @@ export type ImportPreview = z.infer<typeof importPreviewOutput>;
 export const importConfirmInput = z.strictObject({ batchId: z.uuid() });
 export const importConfirmOutput = z.strictObject({ created: z.number().int(), skipped: z.number().int() });
 export type ImportResult = z.infer<typeof importConfirmOutput>;
+
+/** R-13. Prices only: nothing here may carry costs or margins (a USER reads it). */
+export const comparisonInput = z
+  .strictObject({
+    from: z.iso.date({ error: "Indique desde qué fecha" }).optional(),
+    to: z.iso.date({ error: "Indique hasta qué fecha" }).optional(),
+    coffeeType: z.string().min(1).max(40).default("pergamino_seco"),
+  })
+  .refine((v) => !v.from || !v.to || v.from <= v.to, { path: ["to"], error: "La fecha final no puede ser anterior a la inicial" });
+
+const side = z.strictObject({
+  count: z.number().int(),
+  /** Operations left out: dollar prices without a TRM. */
+  excluded: z.number().int(),
+  kg: z.string(),
+  avgCopCarga: z.string().nullable(),
+  vsFncPct: z.string().nullable(),
+  vsCompetitorsPct: z.string().nullable(),
+});
+export const comparisonOutput = z.strictObject({
+  from: z.iso.date(),
+  to: z.iso.date(),
+  coffeeType: z.string(),
+  purchases: side,
+  sales: side,
+  /** Average FNC price of the period; only for dry parchment, the coffee it quotes. */
+  market: z.strictObject({ fncCopCarga: z.string().nullable(), days: z.number().int() }),
+  competitors: z.strictObject({ copCarga: z.string().nullable(), prices: z.number().int() }),
+});
+export type Comparison = z.infer<typeof comparisonOutput>;

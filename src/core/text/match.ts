@@ -33,6 +33,9 @@ export function normalizeText(text: string): string {
     .trim();
 }
 
+/** Place names that contain a product word: "Eje Cafetero" alone is not coffee news. */
+const PLACE_NAMES = ["eje cafetero"];
+
 export interface MatchOptions {
   /** The context words are taken as present: only the exclusions still apply. */
   contextAssumed?: boolean;
@@ -51,12 +54,14 @@ const phrasesOf = (words: readonly string[] | undefined) => (words ?? []).map(no
  */
 export function matchTermGroups(text: string, groups: readonly TermGroup[], options: MatchOptions = {}): TermMatch[] {
   const haystack = ` ${normalizeText(text)} `;
+  const withoutPlaces = PLACE_NAMES.reduce((rest, place) => rest.replaceAll(` ${place} `, " "), haystack);
   return groups.flatMap((group) => {
     if (phrasesOf(group.excludeAny).some((phrase) => hasPhrase(haystack, phrase))) return [];
     return group.terms.flatMap((spec) => {
       const term = termName(spec);
       const needle = normalizeText(term);
-      if (!needle || !hasPhrase(haystack, needle)) return [];
+      // A term that names the place itself still matches it.
+      if (!needle || !hasPhrase(PLACE_NAMES.some((place) => needle.includes(place)) ? haystack : withoutPlaces, needle)) return [];
       const context = typeof spec === "string" || options.contextAssumed ? [] : phrasesOf(spec.requireAny);
       if (context.length > 0 && !context.some((phrase) => hasPhrase(haystack, phrase))) return [];
       return [{ groupId: group.id, term }];

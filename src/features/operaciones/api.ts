@@ -1,4 +1,5 @@
 import {
+  comparisonOutput,
   importConfirmOutput,
   importPreviewOutput,
   listOperationsOutput,
@@ -14,6 +15,7 @@ import { companyHeaders } from "@/lib/company-header";
 const body = (value: unknown) => JSON.stringify(value);
 
 export const fetchOperations = (page: number) => fetchJson(`/api/operations?page=${page}`, listOperationsOutput);
+export const fetchComparison = (query: Record<string, string>) => fetchJson(`/api/operations/comparison?${new URLSearchParams(query)}`, comparisonOutput);
 export const createOperation = (input: OperationInput) => fetchJson("/api/operations", savedOperationOutput, { method: "POST", body: body(input) });
 export const updateOperation = (id: number, input: OperationInput) =>
   fetchJson("/api/operations", savedOperationOutput, { method: "PATCH", body: body({ id, ...input }) });

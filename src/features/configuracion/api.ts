@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { catalogOutput, codeOutput, yieldVersionOutput, type Catalog } from "@/contracts/catalog";
+import { catalogOutput, codeOutput, companyTypesOutput, yieldVersionOutput, type Catalog } from "@/contracts/catalog";
 import { documentIdOutput, listDocumentsOutput, type Audience } from "@/contracts/documents";
 import { listMembersOutput, memberOutput, type InviteMemberInput, type SetMemberActiveInput } from "@/contracts/members";
 import { saveSettingOutput, settingsOutput, type SaveSettingInput, type SettingsSnapshot } from "@/contracts/settings";
@@ -32,6 +32,7 @@ export const postSetting = (input: SaveSettingInput) => fetchJson("/api/settings
 export const fetchCatalog = (): Promise<Catalog> => fetchJson("/api/catalog", catalogOutput);
 export const writeCatalog = (path: "types" | "units", method: "POST" | "PATCH" | "DELETE", body: unknown) =>
   fetchJson(`/api/catalog/${path}`, codeOutput, method, body);
+export const postCompanyTypes = (codes: string[]) => fetchJson("/api/catalog/company-types", companyTypesOutput, "POST", { codes });
 export const postYieldTable = (rows: unknown) => fetchJson("/api/catalog/yield-table", yieldVersionOutput, "POST", { rows });
 
 export const fetchDocuments = () => fetchJson("/api/documents", listDocumentsOutput);

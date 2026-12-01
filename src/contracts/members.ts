@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const email = z.string().trim().toLowerCase().pipe(z.email({ error: "Escriba un correo válido" }).max(200));
+const email = z.string().trim().toLowerCase().min(1, { error: "Escriba un correo válido", abort: true }).pipe(z.email({ error: "Escriba un correo válido" }).max(200));
 const role = z.enum(["ADMIN", "USER"], { error: "Elija un rol" });
 
 export const memberSchema = z.strictObject({ email: z.string(), role, active: z.boolean() });

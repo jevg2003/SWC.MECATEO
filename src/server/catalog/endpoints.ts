@@ -3,11 +3,13 @@ import {
   catalogInput,
   catalogOutput,
   codeOutput,
+  companyTypesOutput,
   createCoffeeTypeInput,
   createUnitInput,
   deleteCoffeeTypeInput,
   deleteUnitInput,
   saveYieldTableInput,
+  setCompanyTypesInput,
   updateCoffeeTypeInput,
   updateUnitInput,
   yieldVersionOutput,
@@ -25,7 +27,7 @@ export const catalogEndpoint = {
   output: { ADMIN: catalogOutput, USER: catalogOutput },
   async handler({ actor }) {
     const { getDb } = await import("../db/client");
-    return repo.getCompanyCatalog(getDb(), actor.companyId);
+    return repo.getCompanyCatalog(getDb(), actor.companyId, actor.role);
   },
 } satisfies EndpointSpec<typeof catalogInput, { ADMIN: typeof catalogOutput; USER: typeof catalogOutput }>;
 
@@ -71,3 +73,19 @@ export const deleteUnitEndpoint = codeWrite("catalog.deleteUnit", deleteUnitInpu
 export const saveYieldTableEndpoint = adminWrite("catalog.saveYieldTable", saveYieldTableInput, yieldVersionOutput, async (db, input, actor) => ({
   version: await repo.saveYieldTable(db, input.rows, actor),
 }));
+
+/** Per company, so its ADMIN decides: no platform operator needed. */
+export const setCompanyTypesEndpoint = {
+  name: "catalog.setCompanyTypes",
+  roles: ["ADMIN"],
+  input: setCompanyTypesInput,
+  output: { ADMIN: companyTypesOutput },
+  async handler({ input, actor }) {
+    const { getPool, inTransaction } = await import("../db/client");
+    return inTransaction(getPool(), async (tx) => {
+      await repo.setCompanyTypes(tx.db, actor.companyId, input.codes);
+      await tx.db.insert(auditLog).values({ companyId: actor.companyId, actor: actor.email, action: "catalog.setCompanyTypes", entity: "catalog", after: input });
+      return input;
+    });
+  },
+} satisfies EndpointSpec<typeof setCompanyTypesInput, { ADMIN: typeof companyTypesOutput }>;

@@ -105,7 +105,8 @@ describe("NumberField", () => {
   it("does not allow decimals where the schema asks for whole numbers", async () => {
     render(<NumberHarness onSubmit={() => {}} />);
     await userEvent.type(screen.getByLabelText("Días"), "4,5");
-    expect(screen.getByLabelText("Días")).toHaveValue("45");
+    expect(screen.getByLabelText("Días")).toHaveValue("4,5");
+    expect(screen.getByRole("alert")).toHaveTextContent("Solo números enteros");
   });
 
   it("shows the message of the schema for a value out of range or empty", async () => {

@@ -25,6 +25,7 @@ interface JsonNode {
   enum?: unknown[];
   minLength?: number;
   maxLength?: number;
+  pattern?: string;
   minItems?: number;
   maxItems?: number;
   minimum?: number;
@@ -58,7 +59,8 @@ function acceptsEmpty(node: JsonNode): boolean {
   if (node.const !== undefined) return node.const === "";
   if (node.enum) return node.enum.includes("");
   const types = typesOf(node);
-  if (types.includes("string")) return (node.minLength ?? 0) === 0;
+  // A date, an id or a regex that cannot match "" requires a value as much as a minimum length does.
+  if (types.includes("string")) return (node.minLength ?? 0) === 0 && (node.pattern === undefined || new RegExp(node.pattern).test(""));
   if (types.includes("array")) return (node.minItems ?? 0) === 0;
   return false;
 }

@@ -3,8 +3,9 @@ import type { AddCompetitorInput, AddPriceInput, Competition } from "@/contracts
 import { AppError } from "@/contracts/shared/errors";
 import { addDaysToKey, bogotaDateKey } from "@/core/time/bogota";
 import type { Actor } from "../context";
+import { companyTypeCodes } from "../db/catalog-repository";
 import type { Db } from "../db/client";
-import { auditLog, coffeeType, competitor, competitorPrice } from "../db/schema";
+import { auditLog, competitor, competitorPrice } from "../db/schema";
 
 /** DEC-08: a price older than this is shown as out of date and does not count as coverage. */
 const STALE_DAYS = 7;
@@ -75,8 +76,7 @@ export async function addPrice(db: Db, input: AddPriceInput, actor: Actor, now =
   const [owner] = await db.select({ id: competitor.id }).from(competitor).where(ownCompetitor(actor, input.competitorId));
   if (!owner) throw missing();
   if (input.date > bogotaDateKey(now)) throw new AppError("CONFLICT", "La fecha no puede ser futura");
-  const [type] = await db.select({ code: coffeeType.code }).from(coffeeType).where(eq(coffeeType.code, input.coffeeType));
-  if (!type) throw new AppError("CONFLICT", "El tipo de café no existe");
+  if (!(await companyTypeCodes(db, actor.companyId)).has(input.coffeeType)) throw new AppError("CONFLICT", "La empresa no maneja este tipo de café");
   // DEC-08: anyone records what was reported to them; only an Administrator may call it official or published.
   const confidence = actor.role === "ADMIN" ? input.confidence : "reportado";
   const [row] = await db

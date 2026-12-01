@@ -63,13 +63,13 @@ describe("news.keyword-mention.v1", () => {
     expect(run([makeNews("a", "Empresa Ejemplo", "2026-10-21T15:00:00.000Z")])).toEqual([]);
   });
 
-  it("emits one signal per matching group and labels Google News items", () => {
+  it("emits one signal per headline, for the first matching group, and labels Google News items", () => {
     const signals = run([
       makeNews("g", "Empresa Ejemplo y el reciclaje", "2026-10-19T10:00:00.000Z", { via: "google-news" }),
     ]);
-    expect(signals.map((s) => s.ruleText.includes("Café en Colombia") || s.ruleText.includes("Mercado internacional"))).toEqual([true, true]);
+    expect(signals).toHaveLength(1);
+    expect(signals[0].ruleText).toContain("Café en Colombia");
     expect(signals[0].detail).toContain("vía Google News");
-    expect(new Set(signals.map((s) => s.id)).size).toBe(2);
   });
 
   it("uses the term group of the preferences (an emptied group never matches)", () => {

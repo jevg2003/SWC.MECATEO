@@ -9,7 +9,8 @@ export const bandInput = z.strictObject({
   price: z
     .string()
     .trim()
-    .regex(/^\d{1,12}(\.\d+)?$/, { error: "Ingrese el precio en pesos por carga, sin puntos de miles" })
+    .regex(/^\d{1,12}(\.\d+)?$/, { error: "Ingrese el precio en pesos por carga, sin puntos de miles", abort: true })
+    .refine((value) => Number(value) > 0, { error: "El precio debe ser mayor que 0" })
     .optional(),
 });
 export type BandInput = z.input<typeof bandInput>;

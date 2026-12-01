@@ -48,7 +48,7 @@ export function CompetenciaView({ isAdmin }: { isAdmin: boolean }) {
       <PriceForm
         isAdmin={isAdmin}
         competitors={query.data.competitors.filter((c) => c.active).map((c) => ({ value: c.id, label: c.name }))}
-        coffeeTypes={(catalog.data?.coffeeTypes ?? []).filter((t) => t.active).map((t) => ({ value: t.code, label: t.name }))}
+        coffeeTypes={(catalog.data?.coffeeTypes ?? []).filter((t) => t.active && t.enabled).map((t) => ({ value: t.code, label: t.name }))}
         onSaved={refresh}
       />
       {isAdmin && <CompetitorForm onSaved={refresh} />}

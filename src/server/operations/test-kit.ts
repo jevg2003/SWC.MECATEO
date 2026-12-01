@@ -28,15 +28,16 @@ const depsFor = (tx: TxContext): EndpointDeps => ({
 export function api(tx: TxContext) {
   const endpoints = operationEndpoints((work) => work(tx.db));
   const deps = depsFor(tx);
-  const call = async (spec: unknown, email: string, init: { method?: string; body?: BodyInit; headers?: Record<string, string> } = {}) => {
+  const call = async (spec: unknown, email: string, init: { method?: string; body?: BodyInit; headers?: Record<string, string>; url?: string } = {}) => {
     const headers: Record<string, string> = { "x-access-email": email, ...(init.headers ?? { "sec-fetch-site": "same-origin" }) };
     if (typeof init.body === "string") headers["content-type"] = "application/json";
-    const request = new Request(`${ORIGIN}/api/operations`, { method: init.method ?? "POST", headers, body: init.body });
+    const request = new Request(`${ORIGIN}/api/operations${init.url ?? ""}`, { method: init.method ?? "POST", headers, body: init.body });
     const response = await defineEndpoint(spec as typeof endpoints.void, deps)(request);
     // Test helper: each assertion states the shape it expects.
     return { status: response.status, body: (await response.json()) as any }; // eslint-disable-line @typescript-eslint/no-explicit-any
   };
   return {
+    comparison: (email: string, query = "") => call(endpoints.comparison, email, { method: "GET", url: `?${query}` }),
     list: (email: string) => call(endpoints.list, email, { method: "GET" }),
     create: (email: string, input: object) => call(endpoints.create, email, { body: JSON.stringify(input) }),
     update: (email: string, input: object) => call(endpoints.update, email, { method: "PATCH", body: JSON.stringify(input) }),

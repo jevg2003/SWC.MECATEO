@@ -40,13 +40,17 @@ describe("BandView", () => {
     expect(screen.queryByLabelText(/contrato|fecha/i)).not.toBeInTheDocument();
   });
 
-  it("holds only digits in the price field and refuses to ask with zero letters", async () => {
+  it("keeps a refused price on screen and asks only with a number", async () => {
     fetchBand.mockResolvedValue({ date: "2026-11-30", status: "PENDING_SETUP", band: null, light: null });
     view();
     const price = await screen.findByLabelText("Precio que piensa pagar (opcional)");
     const user = userEvent.setup();
     await user.type(price, "-1.880.000e");
-    expect(price).toHaveValue("1880000");
+    expect(price).toHaveValue("-1.880.000e");
+    await user.click(screen.getByRole("button", { name: "Consultar" }));
+    expect(fetchBand).not.toHaveBeenCalledWith(expect.objectContaining({ price: expect.anything() }));
+    await user.clear(price);
+    await user.type(price, "1.880.000");
     await user.click(screen.getByRole("button", { name: "Consultar" }));
     expect(fetchBand).toHaveBeenLastCalledWith({ coffeeType: "pergamino_seco", fr: 94, price: "1880000" });
   });

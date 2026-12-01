@@ -13,7 +13,8 @@ export type CoffeeType = z.infer<typeof coffeeTypeSchema>;
 export const catalogInput = z.strictObject({});
 
 export const catalogOutput = z.strictObject({
-  coffeeTypes: z.array(coffeeTypeSchema),
+  /** `enabled`: the company handles it (R-24). A USER receives only those. */
+  coffeeTypes: z.array(coffeeTypeSchema.extend({ enabled: z.boolean() })),
   units: z.array(unitSchema),
   /** Current version; null before the first one. */
   yieldTable: z
@@ -29,6 +30,8 @@ export const createUnitInput = unitSchema.omit({ active: true });
 export const updateUnitInput = unitSchema.pick({ code: true, name: true, active: true });
 export const deleteCoffeeTypeInput = z.strictObject({ code: coffeeTypeCodeSchema });
 export const deleteUnitInput = z.strictObject({ code: unitCodeSchema });
+export const setCompanyTypesInput = z.strictObject({ codes: z.array(coffeeTypeCodeSchema).min(1, { error: "Elija al menos un tipo de café" }).max(100) });
+export const companyTypesOutput = z.strictObject({ codes: z.array(z.string()) });
 export const saveYieldTableInput = z.strictObject({ rows: yieldRowsSchema });
 
 export const codeOutput = z.strictObject({ code: z.string() });

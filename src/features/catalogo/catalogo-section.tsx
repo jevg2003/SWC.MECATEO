@@ -6,9 +6,10 @@ import { z } from "zod";
 import { SettingsContent, SettingsDescription, SettingsHeader, SettingsSection, SettingsTitle } from "@/components/layouts/settings-section";
 import { DecimalField, NumberField, SelectField, TextField, type Choice } from "@/components/reui/form-fields";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { FieldError } from "@/components/ui/field";
-import { createCoffeeTypeInput, createUnitInput, saveYieldTableInput, updateCoffeeTypeInput, type Catalog } from "@/contracts/catalog";
-import { fetchCatalog, postYieldTable, writeCatalog } from "@/features/configuracion/api";
+import { createCoffeeTypeInput, createUnitInput, saveYieldTableInput, updateCoffeeTypeInput, type Catalog, type CoffeeType } from "@/contracts/catalog";
+import { fetchCatalog, postCompanyTypes, postYieldTable, writeCatalog } from "@/features/configuracion/api";
 
 /** Administrator catalog (RF-08): coffee types, units and the versioned FR table. */
 export function CatalogoSection() {
@@ -31,6 +32,7 @@ export function CatalogoSection() {
           {mutation.error.message}
         </p>
       )}
+      <CompanyTypes types={coffeeTypes} onSave={(codes) => run(() => postCompanyTypes(codes))} />
       <EntryList
         title="Tipos de café"
         description="Un tipo en uso no se elimina: se desactiva."
@@ -74,17 +76,44 @@ export function CatalogoSection() {
   );
 }
 
+/** R-24: which of the shared types this company handles; the rest are not offered to it. */
+function CompanyTypes({ types, onSave }: { types: Catalog["coffeeTypes"]; onSave: (codes: string[]) => void }) {
+  const handled = types.filter((type) => type.enabled).map((type) => type.code);
+  return (
+    <SettingsSection>
+      <SettingsHeader>
+        <SettingsTitle>Tipos de café de la empresa</SettingsTitle>
+        <SettingsDescription>Solo estos se ofrecen en operaciones, competencia, contratos y precio. Debe quedar al menos uno.</SettingsDescription>
+      </SettingsHeader>
+      <SettingsContent>
+        <fieldset aria-label="Tipos de café de la empresa" className="flex flex-col gap-2">
+          {types.map((type) => (
+            <label key={type.code} className="flex items-center gap-2 text-sm">
+              <Checkbox
+                checked={type.enabled}
+                disabled={type.enabled && handled.length === 1}
+                onCheckedChange={(checked) => onSave(checked === true ? [...handled, type.code] : handled.filter((code) => code !== type.code))}
+              />
+              {type.name}
+            </label>
+          ))}
+        </fieldset>
+      </SettingsContent>
+    </SettingsSection>
+  );
+}
+
 const cupScoreFormSchema = z.strictObject({ code: z.string().min(1, { error: "Elija un tipo" }), cupScore: updateCoffeeTypeInput.shape.cupScore });
 
 /** Sets or clears (empty box) the cup score of an existing type. */
-function CupScoreForm({ types, onSave }: { types: Catalog["coffeeTypes"]; onSave: (type: Catalog["coffeeTypes"][number]) => void }) {
+function CupScoreForm({ types, onSave }: { types: Catalog["coffeeTypes"]; onSave: (type: CoffeeType) => void }) {
   const form = useForm({
     defaultValues: { code: "", cupScore: "" } as z.input<typeof cupScoreFormSchema>,
     validationLogic: revalidateLogic(),
     validators: { onDynamic: cupScoreFormSchema },
     onSubmit: ({ value }) => {
       const type = types.find((t) => t.code === value.code);
-      if (type) onSave({ ...type, cupScore: cupScoreFormSchema.parse(value).cupScore ?? null });
+      if (type) onSave({ code: type.code, name: type.name, active: type.active, cupScore: cupScoreFormSchema.parse(value).cupScore ?? null });
     },
   });
   return (

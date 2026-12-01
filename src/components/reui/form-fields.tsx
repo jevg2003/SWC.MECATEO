@@ -5,7 +5,7 @@ import { Fragment, useId, useRef, useState, type ComponentProps, type ReactNode 
 import type { z } from "zod"
 import { DatePicker } from "@/components/date/date-picker"
 import type { DateDirection } from "@/components/date/presets"
-import { NumericInput, type NumericRules } from "@/components/forms/numeric-input"
+import { isRefused, NumericInput, type NumericRules } from "@/components/forms/numeric-input"
 import { AutoTextarea, CharCounter } from "@/components/reui/auto-textarea"
 import {
   Combobox,
@@ -164,7 +164,8 @@ function NumericBox({
         {unit && <span className="text-sm text-muted-foreground">{unit}</span>}
       </div>
       {hint && <FieldDescription id={`${id}-hint`}>{hint}</FieldDescription>}
-      <Errors field={field} extraError={extraError} />
+      {/* The input already says why it refused the text: no second message from the schema. */}
+      {!isRefused(value) && <Errors field={field} extraError={extraError} />}
     </Field>
   )
 }

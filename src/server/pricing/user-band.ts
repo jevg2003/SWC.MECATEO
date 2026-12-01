@@ -8,7 +8,7 @@ import { isStructureComplete } from "@/core/pricing/cost-structure";
 import { saleTypeOf } from "@/core/pricing/sale-contract";
 import { bogotaDateKey } from "@/core/time/bogota";
 import { isBusinessDay, previousBusinessDay } from "@/core/time/business-calendar";
-import { listCatalog } from "../db/catalog-repository";
+import { companyTypeCodes, listCatalog } from "../db/catalog-repository";
 import type { Db } from "../db/client";
 import { holiday } from "../db/schema";
 import { readSetting } from "../settings/settings";
@@ -19,7 +19,8 @@ import { isAfterPublishTime } from "./snapshot";
 export async function bandOptions(db: Db, companyId: CompanyId): Promise<BandOptions> {
   const { coffeeTypes } = await listCatalog(db);
   const { publishedFr } = await readSetting(db, companyId, "pricing.band");
-  return { coffeeTypes: coffeeTypes.filter((t) => t.active).map(({ code, name }) => ({ code, name })), publishedFr };
+  const handled = await companyTypeCodes(db, companyId);
+  return { coffeeTypes: coffeeTypes.filter((t) => t.active && handled.has(t.code)).map(({ code, name }) => ({ code, name })), publishedFr };
 }
 
 /** No active contract of the type, or a pending commission, margin or cost. */
@@ -37,6 +38,7 @@ async function isPendingSetup(db: Db, companyId: CompanyId, coffeeType: string):
 export async function readUserBand(db: Db, companyId: CompanyId, input: z.infer<typeof bandInput>, now: Date): Promise<BandUserOutput> {
   const { publishedFr } = await readSetting(db, companyId, "pricing.band");
   if (!publishedFr.includes(input.fr)) throw new AppError("NOT_FOUND", "Ese factor no está publicado");
+  if (!(await companyTypeCodes(db, companyId)).has(input.coffeeType)) throw new AppError("NOT_FOUND", "La empresa no maneja este tipo de café");
 
   const today = bogotaDateKey(now);
   const none = (status: BandUserOutput["status"], date = today): BandUserOutput => ({ date, status, band: null, light: null });

@@ -29,7 +29,7 @@ export interface NewsKeywordMentionInput {
 /**
  * A headline published in the last 7 days (exactly 7 days ago counts; future dates do not) mentions
  * a term of a news group. Severity is always `info`.
- * One signal per item and group, so the rule text can name the group and the first term matched.
+ * One signal per headline, for the first group that matches: the same title is never listed twice.
  */
 export function detectNewsKeywordMentions({ news, groups, clock }: NewsKeywordMentionInput): Signal[] {
   const now = clock.now().getTime();
@@ -39,7 +39,8 @@ export function detectNewsKeywordMentions({ news, groups, clock }: NewsKeywordMe
     const age = now - Date.parse(item.publishedAt);
     if (!(age >= 0 && age <= NEWS_WINDOW_DAYS * DAY_MS)) return [];
 
-    return signalGroups.flatMap((group): Signal[] => {
+    const group = signalGroups.find((candidate) => matchTermGroups(item.title, [candidate]).length > 0);
+    return (group ? [group] : []).flatMap((group): Signal[] => {
       const [match] = matchTermGroups(item.title, [group]);
       const config = SIGNAL_GROUPS[group.id];
       if (!match || !config) return [];

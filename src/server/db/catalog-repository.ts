@@ -1,11 +1,11 @@
-import { asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type { Catalog } from "@/contracts/catalog";
 import type { CompanyId } from "@/contracts/shared/company";
 import { AppError } from "@/contracts/shared/errors";
 import type { YieldRow } from "@/core/catalog/yield-table";
 import { UNIT_CATALOG_CODE, UNITS } from "@/core/operations/import-row";
 import type { Db } from "./client";
-import { coffeeType, operation, unit, yieldTableRow } from "./schema";
+import { coffeeType, companyCoffeeType, operation, unit, yieldTableRow } from "./schema";
 import { authorFor } from "./settings-repository";
 
 /** Turns the expected Postgres constraint errors into a business error; anything else is rethrown. */
@@ -40,11 +40,34 @@ export async function listCatalog(db: Db) {
   return { coffeeTypes, units, yieldTable };
 }
 
-/** The catalog as one company sees it. */
-export async function getCompanyCatalog(db: Db, companyId: CompanyId) {
+/** Codes of the coffee types the company handles (R-24). */
+export async function companyTypeCodes(db: Db, companyId: CompanyId): Promise<Set<string>> {
+  const rows = await db
+    .select({ code: companyCoffeeType.code })
+    .from(companyCoffeeType)
+    .where(and(eq(companyCoffeeType.companyId, companyId), eq(companyCoffeeType.enabled, true)));
+  return new Set(rows.map((row) => row.code));
+}
+
+/** Replaces the types the company handles. Must run inside a transaction. */
+export async function setCompanyTypes(db: Db, companyId: CompanyId, codes: readonly string[]): Promise<void> {
+  const known = await db.select({ code: coffeeType.code }).from(coffeeType).where(inArray(coffeeType.code, [...codes]));
+  if (known.length !== new Set(codes).size) throw new AppError("NOT_FOUND", "El tipo de café no existe");
+  await db.delete(companyCoffeeType).where(eq(companyCoffeeType.companyId, companyId));
+  await db.insert(companyCoffeeType).values(known.map(({ code }) => ({ companyId, code })));
+}
+
+/** The catalog as one company sees it: a USER gets only its coffee types, an ADMIN all of them, flagged. */
+export async function getCompanyCatalog(db: Db, companyId: CompanyId, role: "ADMIN" | "USER") {
   const catalog = await listCatalog(db);
   const author = await authorFor(db, companyId);
-  return { ...catalog, yieldTable: catalog.yieldTable && { ...catalog.yieldTable, editedBy: author(catalog.yieldTable.editedBy) } };
+  const handled = await companyTypeCodes(db, companyId);
+  const coffeeTypes = catalog.coffeeTypes.map((type) => ({ ...type, enabled: handled.has(type.code) }));
+  return {
+    ...catalog,
+    coffeeTypes: role === "ADMIN" ? coffeeTypes : coffeeTypes.filter((type) => type.enabled),
+    yieldTable: catalog.yieldTable && { ...catalog.yieldTable, editedBy: author(catalog.yieldTable.editedBy) },
+  };
 }
 
 const UNIT_IN_USE = "La unidad está en uso: desactívela en lugar de eliminarla";

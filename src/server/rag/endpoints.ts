@@ -97,7 +97,7 @@ export function uploadRoute(deps?: UploadDeps): (request: Request) => Promise<Re
       if (actor.role !== "ADMIN") return fail(403, "FORBIDDEN", "Sin permiso");
 
       const declared = Number(request.headers.get("content-length") ?? Number.NaN);
-      if (!Number.isInteger(declared) || declared <= 0) return fail(411, "LENGTH_REQUIRED", "Envíe un archivo con su tamaño.");
+      if (!Number.isInteger(declared) || declared < 0) return fail(411, "LENGTH_REQUIRED", "Envíe un archivo con su tamaño.");
       if (declared > MAX_DOCUMENT_BYTES) return tooBig();
 
       const query = uploadQuerySchema.safeParse(Object.fromEntries(new URL(request.url).searchParams));

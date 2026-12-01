@@ -1,4 +1,4 @@
-import { ne } from "drizzle-orm";
+import { eq, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { alertsOutput } from "@/contracts/alerts";
 import { addDaysToKey } from "@/core/time/bogota";
@@ -44,6 +44,18 @@ describe.skipIf(!hasTestDb)("signals (Postgres, fixed clock)", () => {
       });
       // 2026-12-08 is a holiday in the seeded calendar, so the next business day is the 9th.
       expect(rows[0]?.validUntil).toBe("2026-12-09");
+    }));
+
+  it("records what the price did once the horizon of an alert has passed (R-05)", () =>
+    rollback(async ({ db }) => {
+      await setup(db);
+      await db.insert(quote).values(fnc("2026-12-04"));
+      await evaluateSignals(db, monday);
+      // 30 days after the 4th is 2027-01-03 (Sunday): the 4th is the first published day from there.
+      await db.insert(quote).values({ ...fnc("2027-01-04"), value: "2200000" });
+      await evaluateSignals(db, new Date("2027-01-05T22:30:00Z"));
+      const rows = await db.select().from(alert).where(eq(alert.valueDate, "2026-12-07")).orderBy(alert.horizonDays);
+      expect(rows.map((row) => row.observedResult)).toEqual(["SUBIO: 2130000 (2026-12-04) -> 2200000 (2027-01-04)", null]);
     }));
 
   it("writes STALE_DATA when FNC misses the last closed business day, or has no data", () =>

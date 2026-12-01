@@ -4,7 +4,7 @@ import { afterAll } from "vitest";
 import type { CompanyId } from "@/contracts/shared/company";
 import { createDb, inTransaction, type Db, type TxContext } from "./client";
 import { INITIAL_COMPANY_SLUG } from "./company-repository";
-import { appUser, company, companyMember } from "./schema";
+import { appUser, coffeeType, company, companyCoffeeType, companyMember } from "./schema";
 
 /** Real Postgres tests run when DATABASE_URL is set; in CI a missing URL must fail, not skip. */
 export const hasTestDb = Boolean(process.env.DATABASE_URL) || Boolean(process.env.CI);
@@ -27,6 +27,9 @@ export async function initialCompanyId(db: Db): Promise<CompanyId> {
 
 export async function createTestCompany(db: Db): Promise<CompanyId> {
   const [row] = await db.insert(company).values({ slug: `t-${randomUUID()}`, name: "Empresa de prueba", createdBy: "test" }).returning({ id: company.id });
+  // Like a company created in the app without choosing: every type of the catalog.
+  const types = await db.select({ code: coffeeType.code }).from(coffeeType);
+  await db.insert(companyCoffeeType).values(types.map(({ code }) => ({ companyId: row!.id, code })));
   return row!.id;
 }
 

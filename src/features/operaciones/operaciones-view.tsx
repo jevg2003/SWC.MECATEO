@@ -8,10 +8,14 @@ import { Button } from "@/components/ui/button";
 import { voidOperationInput, type Operation } from "@/contracts/operations";
 import { fetchCatalog } from "@/features/configuracion/api";
 import { fetchOperations, voidOperation } from "./api";
+import { ComparisonPanel } from "./comparison-panel";
 import { ImportPanel } from "./import-panel";
 import { OperationForm } from "./operation-form";
 
 const LIST_KEY = "operations.list";
+const COLUMNS = ["#", "Fecha", "Tipo", "Café", "Cantidad", "Kilogramos", "Precio", "Contraparte", "Registró", "Acciones"];
+// A phone shows each operation as a block of "label: value" lines: the ten columns do not fit.
+const CELL = "p-2 max-sm:flex max-sm:justify-between max-sm:gap-3 max-sm:py-0.5 max-sm:text-right max-sm:before:text-muted-foreground max-sm:before:content-[attr(data-label)]";
 
 /** Thousands with points and decimal comma, from the exact decimal text (no float in between). */
 function formatDecimal(value: string): string {
@@ -65,6 +69,7 @@ export function OperacionesView() {
   const [page, setPage] = useState(1);
   const [panel, setPanel] = useState<Panel>({ kind: "none" });
   const [notice, setNotice] = useState<string | null>(null);
+  const [comparing, setComparing] = useState(false);
   const query = useQuery({ queryKey: [LIST_KEY, page], queryFn: () => fetchOperations(page) });
   const catalog = useQuery({ queryKey: ["catalog.list"], queryFn: fetchCatalog });
   const refresh = () => void queryClient.invalidateQueries({ queryKey: [LIST_KEY] });
@@ -90,7 +95,11 @@ export function OperacionesView() {
         <Button type="button" variant="outline" onClick={() => open({ kind: "import" })}>
           Importar
         </Button>
+        <Button type="button" variant="outline" aria-expanded={comparing} onClick={() => setComparing(!comparing)}>
+          Comparar con el mercado
+        </Button>
       </div>
+      {comparing && <ComparisonPanel coffeeTypes={(catalog.data?.coffeeTypes ?? []).filter((t) => t.enabled)} />}
       {notice && (
         <p role="status" className="text-sm">
           {notice}
@@ -127,32 +136,34 @@ export function OperacionesView() {
       {data && data.items.length === 0 && <p className="text-sm text-muted-foreground">Todavía no hay operaciones.</p>}
       {data && data.items.length > 0 && (
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm whitespace-nowrap">
-            <thead>
+          <table className="w-full text-left text-sm max-sm:block sm:whitespace-nowrap">
+            <thead className="max-sm:sr-only">
               <tr>
-                {["#", "Fecha", "Tipo", "Café", "Cantidad", "Kilogramos", "Precio", "Contraparte", "Registró", "Acciones"].map((title) => (
+                {COLUMNS.map((title) => (
                   <th key={title} className="p-2 font-medium">
                     {title}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-sm:block">
               {data.items.map((item) => (
-                <tr key={item.id} className={item.voidedAt ? "border-t text-muted-foreground" : "border-t"}>
-                  <td className="p-2">{item.id}</td>
-                  <td className="p-2">{item.date}</td>
-                  <td className="p-2">{item.saleType ? `${item.operationType} ${item.saleType}` : item.operationType}</td>
-                  <td className="p-2">
-                    {typeName(item.coffeeType)}
-                    {item.cupScore && <span className="block text-xs text-muted-foreground">Taza {item.cupScore.replace(".", ",")}</span>}
+                <tr key={item.id} className={item.voidedAt ? "border-t text-muted-foreground max-sm:block max-sm:py-2" : "border-t max-sm:block max-sm:py-2"}>
+                  <td data-label="#" className={CELL}>{item.id}</td>
+                  <td data-label="Fecha" className={CELL}>{item.date}</td>
+                  <td data-label="Tipo" className={CELL}>{item.saleType ? `${item.operationType} ${item.saleType}` : item.operationType}</td>
+                  <td data-label="Café" className={CELL}>
+                    <span>
+                      {typeName(item.coffeeType)}
+                      {item.cupScore && <span className="block text-xs text-muted-foreground">Taza {item.cupScore.replace(".", ",")}</span>}
+                    </span>
                   </td>
-                  <td className="p-2">{`${formatDecimal(item.quantity)} ${item.unit}`}</td>
-                  <td className="p-2">{`${formatDecimal(item.kg)} kg`}</td>
-                  <td className="p-2">{`${formatDecimal(item.unitPrice)} ${item.currency} / ${item.priceUnit}`}</td>
-                  <td className="p-2">{item.counterparty}</td>
-                  <td className="p-2">{item.createdBy}</td>
-                  <td className="p-2">
+                  <td data-label="Cantidad" className={CELL}>{`${formatDecimal(item.quantity)} ${item.unit}`}</td>
+                  <td data-label="Kilogramos" className={CELL}>{`${formatDecimal(item.kg)} kg`}</td>
+                  <td data-label="Precio" className={CELL}>{`${formatDecimal(item.unitPrice)} ${item.currency} / ${item.priceUnit}`}</td>
+                  <td data-label="Contraparte" className={CELL}>{item.counterparty}</td>
+                  <td data-label="Registró" className={CELL}>{item.createdBy}</td>
+                  <td data-label="Acciones" className={CELL}>
                     {item.voidedAt ? (
                       `Anulada: ${item.voidReason}`
                     ) : item.canEdit ? (

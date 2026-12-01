@@ -6,7 +6,7 @@ import { CoffeeUnitConverter, UnitError } from "@/core/catalog/converter";
 import { unitSchema } from "@/core/catalog/units";
 import { UNIT_CATALOG_CODE, type OperationInput } from "@/core/operations/import-row";
 import { addDaysToKey, bogotaDateKey, bogotaStartOfDay } from "@/core/time/bogota";
-import { listCatalog } from "../db/catalog-repository";
+import { companyTypeCodes, listCatalog } from "../db/catalog-repository";
 import type { Db } from "../db/client";
 import type { NewOperation } from "../db/operations-repository";
 import { settingInForce } from "../db/settings-repository";
@@ -28,6 +28,7 @@ function dedupeKeyOf(input: OperationInput, kg: string): string {
 /** Checks a parsed row against the catalog and fills what DEC-07 takes by default. One instance per request. */
 export async function createResolver(db: Db, companyId: CompanyId, now = new Date()) {
   const catalog = await listCatalog(db);
+  const handled = await companyTypeCodes(db, companyId);
   const converter = new CoffeeUnitConverter(unitSchema.array().parse(catalog.units.filter((u) => u.active)));
   const today = bogotaDateKey(now);
   const baseFrs = new Map<string, string>();
@@ -56,6 +57,7 @@ export async function createResolver(db: Db, companyId: CompanyId, now = new Dat
     const type = catalog.coffeeTypes.find((t) => t.code === input.tipo_cafe);
     if (!type) issues.push({ column: "tipo_cafe", reason: "No existe en el catálogo" });
     else if (!type.active && type.code !== currentType) issues.push({ column: "tipo_cafe", reason: "El tipo de café está inactivo" });
+    else if (!handled.has(type.code) && type.code !== currentType) issues.push({ column: "tipo_cafe", reason: "La empresa no maneja este tipo de café" });
 
     let kg = "";
     try {

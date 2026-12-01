@@ -42,7 +42,12 @@ describe("CatalogoSection", () => {
 
     await user.type(within(form).getByLabelText("Código"), "bulto");
     await user.type(within(form).getByLabelText("Nombre"), "Bulto");
-    await user.type(within(form).getByLabelText("Kilogramos por unidad"), "6e2,5");
+    const factor = within(form).getByLabelText("Kilogramos por unidad");
+    await user.type(factor, "6e2,5");
+    await user.click(within(form).getByRole("button", { name: "Agregar" }));
+    expect(sent).toHaveLength(0);
+    await user.clear(factor);
+    await user.type(factor, "62,5");
     await user.click(within(form).getByRole("button", { name: "Agregar" }));
     await vi.waitFor(() => expect(sent).toEqual([{ url: "/api/catalog/units", body: { code: "bulto", name: "Bulto", kgPerUnit: "62.5", onlyCoffeeType: null } }]));
   });

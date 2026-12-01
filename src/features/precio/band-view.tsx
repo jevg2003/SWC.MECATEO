@@ -104,7 +104,7 @@ export function BandView() {
         <Choice legend="Factor de rendimiento" value={selectedFr ?? ""} onChange={setFr} options={options.data.publishedFr.map((n) => ({ value: String(n), label: `FR ${n}` }))} />
         <form.Field name="price">
           {(field) => (
-            <DecimalField field={field} label="Precio que piensa pagar (opcional)" hint="Pesos por carga de 125 kg" integer required={null} />
+            <DecimalField field={field} label="Precio que piensa pagar (opcional)" hint="Pesos por carga de 125 kg" decimals={2} required={null} />
           )}
         </form.Field>
         <Button type="submit" className="self-start">

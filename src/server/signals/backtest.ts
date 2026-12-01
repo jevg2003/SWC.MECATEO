@@ -37,6 +37,12 @@ export interface Forecast extends Decision {
   gain: number;
 }
 
+/** First of the ascending `days` from `day` on, no further than the tolerance; null when none. */
+export function firstDayFrom(days: readonly string[], day: string): string | null {
+  const found = days.find((candidate) => candidate >= day);
+  return found !== undefined && found <= addDaysToKey(day, TOLERANCE_DAYS) ? found : null;
+}
+
 /** Latest value per day among the rows known at `instant`, days ascending. */
 function knownAt(rows: readonly PriceRow[], instant: Date) {
   const values = new Map<string, PriceRow>();

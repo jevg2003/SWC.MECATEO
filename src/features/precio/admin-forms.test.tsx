@@ -36,7 +36,7 @@ describe("administrator price forms", () => {
     expect(postPreview).not.toHaveBeenCalled();
 
     await user.type(screen.getByLabelText("Nombre"), "Excelso");
-    await user.type(screen.getByLabelText("Diferencial (USc/lb)"), "-12,5e");
+    await user.type(screen.getByLabelText("Diferencial (USc/lb)"), "-12,5");
     await user.click(screen.getByRole("button", { name: "Calcular ejemplo" }));
     await vi.waitFor(() => expect(postPreview).toHaveBeenCalled());
     expect(postPreview.mock.calls[0]![0]).toMatchObject({ name: "Excelso", formula: { differential: "-12.5" }, pasillaOwnPriceCopKg: null });
@@ -76,6 +76,11 @@ describe("administrator price forms", () => {
 
     await user.clear(margin);
     await user.type(margin, "-7,5");
+    await user.click(screen.getByRole("button", { name: "Guardar costos" }));
+    expect(margin).toHaveValue("-7,5");
+    expect(postCosts).not.toHaveBeenCalled();
+    await user.clear(margin);
+    await user.type(margin, "7,5");
     await user.click(screen.getByRole("button", { name: "Guardar costos" }));
     await vi.waitFor(() => expect(postCosts).toHaveBeenCalled());
     expect(postCosts.mock.calls[0]![0]).toMatchObject({ marginPct: "7.5" });

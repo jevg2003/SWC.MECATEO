@@ -159,7 +159,7 @@ describe.skipIf(!hasTestDb)("two companies stay apart (Postgres)", () => {
       await db.insert(quote).values({ indicator: "FNC_FR94", valueDate: DAY, value: "2130000", unit: "COP/carga", source: "manual", enteredBy: "secret-b@x.co" });
       await saveYieldTable(db, [{ fr: 94, kgExcelso: "93.09", kgPasilla: "8.16" }], "secret-b@x.co");
       const views = async (companyId: CompanyId) =>
-        JSON.stringify([await getMarketSnapshot(db, new Date(), testActor("p@x.co", "ADMIN", { companyId })), await getCompanyCatalog(db, companyId)]);
+        JSON.stringify([await getMarketSnapshot(db, new Date(), testActor("p@x.co", "ADMIN", { companyId })), await getCompanyCatalog(db, companyId, "ADMIN")]);
       expect(await views(a)).not.toContain("secret-b@x.co");
       expect(await views(b)).toContain("secret-b@x.co");
     }));

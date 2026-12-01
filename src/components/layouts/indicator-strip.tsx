@@ -33,14 +33,15 @@ function Body({ item }: { item: Indicator }) {
 
 /**
  * Indicators as text with their variation, side by side and separated by thin lines, never in boxes.
- * On a phone the row scrolls horizontally and snaps to each indicator.
+ * On a phone they stack; wider, the row scrolls and snaps to each indicator.
  */
 export function IndicatorStrip({ items, selected, onSelect }: Props) {
+  // A phone stacks them: a sideways row left the FNC price out of sight.
   return (
-    <div className="flex snap-x items-stretch gap-4 overflow-x-auto pb-1 sm:gap-6">
+    <div className="flex flex-col items-start gap-2 pb-1 sm:snap-x sm:flex-row sm:items-stretch sm:gap-6 sm:overflow-x-auto">
       {items.map((item, index) => (
         <Fragment key={item.id}>
-          {index > 0 && <Separator orientation="vertical" />}
+          {index > 0 && <Separator orientation="vertical" className="hidden sm:block" />}
           {onSelect ? (
             <button
               type="button"

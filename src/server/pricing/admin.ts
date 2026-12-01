@@ -7,7 +7,7 @@ import type { CostStructure } from "@/core/pricing/cost-structure";
 import type { MissingInput } from "@/core/pricing/pmp";
 import type { SaleContract } from "@/core/pricing/sale-contract";
 import { bogotaDateKey } from "@/core/time/bogota";
-import { listCatalog } from "../db/catalog-repository";
+import { companyTypeCodes } from "../db/catalog-repository";
 import type { Db } from "../db/client";
 import { auditLog } from "../db/schema";
 import { insertContract, insertCosts, latestContracts, latestCosts, latestQuoteDay } from "./repository";
@@ -50,8 +50,8 @@ async function recompute(db: Db, companyId: CompanyId, now: Date) {
 
 /** Must run inside a transaction. A contract with a missing input is never activated (F4-2). */
 export async function saveContract(db: Db, companyId: CompanyId, input: z.infer<typeof saveContractInput>, actor: string, now: Date) {
-  const { coffeeTypes } = await listCatalog(db);
-  if (!coffeeTypes.some((t) => t.code === input.contract.coffeeType)) throw new AppError("NOT_FOUND", "El tipo de café no existe");
+  const handled = await companyTypeCodes(db, companyId);
+  if (!handled.has(input.contract.coffeeType)) throw new AppError("NOT_FOUND", "La empresa no maneja este tipo de café");
   if (input.contract.active) {
     const { rows } = await previewContract(db, companyId, input.contract, now);
     const missing = [...new Set(rows.flatMap((r) => (r.result.status === "MISSING_INPUT" ? r.result.missing : [])))];

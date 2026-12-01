@@ -113,3 +113,43 @@ node scripts/playground.mjs --reset           # borra y vuelve a sembrar cafe_pl
 - Siembra: empresa `[MUESTRA]`, ADMIN y USER, 8 semanas de FNC/contrato C/pasilla/TRM, costos, un contrato, dos operaciones, un competidor, una noticia, un documento, la evaluación de alertas y una banda del día hábil anterior (insertada directo, porque la publicación real es a las 17:00).
 - El primer documento descarga el modelo de embeddings (~130 MB) si no está en caché.
 - Si la página se recarga sin parar: detener y borrar `.next/dev`.
+
+## Correcciones
+
+Fecha: 2026-12-01, sobre `feat/cafe-mvp` (sin commit). Las secciones anteriores se conservan como foto de la validación. "Observado" es el playground reiniciado (`--reset`) en Edge, como ADMIN y como USER; capturas en `<S>\..\fixshots`.
+
+### Defectos
+
+| ID | Estado | Causa y arreglo | Evidencia observada |
+|----|--------|-----------------|---------------------|
+| D1 | Corregido | `NumericInput` rechazaba la tecla de la coma y los dígitos siguientes se pegaban. Ahora nunca altera el texto; si no es un número válido muestra el motivo y envía un valor que ningún esquema acepta. Precio unitario, costos, contrato, precio diario y banda admiten decimales, como su contrato de datos. | `19200,50` se guardó `19200.50`; costo `45000,5` se guardó `45000.5`; `2.400.000` queda igual en Cantidad. |
+| D2 | Corregido (R-24) | Ver abajo. | |
+| D3 | Corregido (R-13) | Ver abajo. | |
+| D4 | Corregido | Igual que D1. | `1e5`, `1e6`, `abc1e5`: "No es un número válido"; `-5`: "No se admiten números negativos"; el texto queda como se escribió. |
+| D5 | Corregido | `bandInput.price` exige mayor que 0. | `0`: "El precio debe ser mayor que 0", sin petición. |
+| D6 | Corregido para capturas nuevas | "Eje Cafetero" ya no cuenta como el término "cafetero". Los titulares guardados antes conservan su marca `coffee` (no se escribió migración). | Prueba unitaria; los 50 titulares de `/api/history` no traían "Eje Cafetero". |
+| D7 | Corregido | Una señal por titular (el primer grupo que coincide), no una por grupo. | Resumen sin titulares repetidos (116 líneas largas revisadas). |
+| D8 | Corregido | `signals.evaluate` escribe `observed_result` cuando vence el horizonte (`SUBIO`/`NO_SUBIO`, precios y fechas). No se muestra en pantalla. | Prueba con Postgres; en el playground ningún horizonte ha vencido. |
+| D9 | Corregido | La marca de obligatorio ahora respeta patrones (fechas, ids, regex); correo, cantidad y precio unitario declaran longitud mínima. | Sin "(opcional)" en precio diario, invitación, fecha, competidor. |
+| D10 | Corregido | Un solo mensaje por precio diario. | 3 mensajes para 3 campos vacíos. |
+| D11 | No reproducido | No se identificó ni cambió una causa específica; se agregó una prueba. | Envío vacío, inválido y luego válido, y Enter: tras el éxito no aparece "Escriba un correo válido". |
+| D12 | Corregido | Móvil: indicadores apilados, operaciones como bloques "etiqueta: valor", selector de filtro limitado al ancho. | 390x844: precio FNC visible, selector Medio completo, tabla completa, sin desborde. |
+| D13 | Corregido | Textos en español. | Cambio de texto; no se observó en pantalla. |
+| D14 | Corregido | Un archivo de 0 bytes llega a la comprobación de vacío. | 400 "El archivo está vacío." |
+| D15 | No corregido | Solo desarrollo: el mensaje sale del servidor de `next dev` al abortar una petición, no de código de la app. | |
+
+En la consulta de banda, cuando el texto se rechaza, debajo queda visible el resultado de la consulta anterior.
+
+### Requisitos
+
+- **R-24, corregido.** `company_coffee_type` se lee en catálogo (USER recibe solo los suyos), operaciones e importación, competencia, contratos y banda. El ADMIN de la empresa los asigna en Configuración, "Tipos de café de la empresa" (`POST /api/catalog/company-types`, mínimo uno). Un tipo nuevo del catálogo no se asigna solo. Observado: con solo pergamino, el formulario y la banda ofrecen solo pergamino; registrar `excelso` por API da 409; un USER no puede asignar (403).
+- **R-13, corregido (versión simple).** Operaciones, "Comparar con el mercado": promedio propio de compras y ventas (ponderado por kg, COP por carga) frente al promedio FNC (solo pergamino) y de la competencia, por período y tipo. Sin ajuste por factor de rendimiento; las operaciones en USD sin TRM se excluyen y se cuentan. Sin costos ni márgenes: la respuesta de USER solo trae precios.
+
+### Filas PARCIAL
+
+- Resueltas por los defectos: R-05 (D8), R-09 (D6), R-11 y R-18 (D1), R-32 (D12).
+- Siguen igual: R-07 y R-21 (captura automática de FNC, contrato C y competencia: decisión legal del plan); R-08, R-30 y R-31 (falta observar fuente caída y disparo de cron, no hay defecto conocido); R-19 (no se observó "Vender": depende de los datos); R-25 (login por Cloudflare Access, decisión de arquitectura); R-29 (URL por dato en `quote` y `trm_rate` pide migración y cambios en la captura); R-33 (no se probó una marca distinta del nombre).
+
+### Entorno
+
+El bucle de recarga descrito arriba volvió a aparecer en la primera corrida (con `pnpm build` previo); se resolvió borrando `.next/dev`.

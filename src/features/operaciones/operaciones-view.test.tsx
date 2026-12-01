@@ -34,7 +34,7 @@ const operation = {
   canEdit: true,
 };
 
-const catalog = { coffeeTypes: [{ code: "pergamino_seco", name: "Café pergamino seco", active: true }], units: [], yieldTable: null };
+const catalog = { coffeeTypes: [{ code: "pergamino_seco", name: "Café pergamino seco", active: true, enabled: true }], units: [], yieldTable: null };
 
 function mount(routes: Record<string, () => Response>) {
   const calls: { url: string; init?: RequestInit }[] = [];
@@ -117,7 +117,11 @@ describe("Operaciones", () => {
     const quantity = screen.getByLabelText("Cantidad");
     await user.clear(quantity);
     await user.type(quantity, "1e2,5-");
-    expect(quantity).toHaveValue("12,5");
+    expect(quantity).toHaveValue("1e2,5-");
+    await user.click(screen.getByRole("button", { name: "Guardar operación" }));
+    expect(calls.some((c) => c.init?.method && c.init.method !== "GET")).toBe(false);
+    await user.clear(quantity);
+    await user.type(quantity, "12,5");
     await user.click(screen.getByRole("button", { name: "Guardar operación" }));
     await waitFor(() => expect(calls.some((c) => c.init?.method && c.init.method !== "GET")).toBe(true));
     const sent = calls.find((c) => c.init?.method && c.init.method !== "GET");

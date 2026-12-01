@@ -1,5 +1,7 @@
 import type { z } from "zod";
 import {
+  comparisonInput,
+  comparisonOutput,
   importConfirmInput,
   importConfirmOutput,
   importPreviewInput,
@@ -15,6 +17,7 @@ import {
 import type { Actor } from "../context";
 import type { Db } from "../db/client";
 import type { EndpointSpec } from "../http/define-endpoint";
+import { compareWithMarket } from "./comparison";
 import { importConfirm, importPreview } from "./imports";
 import { createOperation, listOperations, updateOperation, voidOperation } from "./operations";
 
@@ -44,6 +47,7 @@ export function operationEndpoints(run: Run = transactional) {
   }
 
   return {
+    comparison: endpoint("operations.comparison", comparisonInput, comparisonOutput, (db, input, actor) => compareWithMarket(db, actor.companyId, input)),
     list: endpoint("operations.list", listOperationsInput, listOperationsOutput, (db, input, actor) => listOperations(db, input.page, actor)),
     create: endpoint("operations.create", operationInputSchema, savedOperationOutput, createOperation),
     update: endpoint("operations.update", updateOperationInput, savedOperationOutput, updateOperation),

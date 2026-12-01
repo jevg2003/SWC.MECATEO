@@ -235,12 +235,12 @@ export function ContractForm({ contracts, companyCosts }: { contracts: Contracts
       {draft.variant === "NAT_FNC_DAY" && (
         <>
           {radio("adjustmentMode", "Ajuste", [["COP_CARGA", "Pesos por carga"], ["PCT", "Porcentaje del precio FNC"]])}
-          {number("adjustmentValue", "Valor del ajuste", draft.adjustmentMode === "PCT" ? { decimals: 4, negative: true } : { integer: true, negative: true })}
+          {number("adjustmentValue", "Valor del ajuste", { decimals: 4, negative: true })}
         </>
       )}
-      {draft.variant === "NAT_FIXED_PRICE" && number("fixedPrice", "Precio pactado (pesos por carga)", { integer: true })}
+      {draft.variant === "NAT_FIXED_PRICE" && number("fixedPrice", "Precio pactado (pesos por carga)", { decimals: 2 })}
       {radio("pasilla", "Pasilla", [["FNC_PRICE", "Precio FNC"], ["OWN_PRICE", "Precio propio"], ["ZERO", "No se valora"]])}
-      {draft.pasilla === "OWN_PRICE" && number("pasillaOwnPriceCopKg", "Precio propio de la pasilla (pesos por kg)", { integer: true })}
+      {draft.pasilla === "OWN_PRICE" && number("pasillaOwnPriceCopKg", "Precio propio de la pasilla (pesos por kg)", { decimals: 2 })}
       <form.Field name="ownCosts" listeners={{ onChange: ({ value }) => startOwnCosts(value) }}>
         {(field) => <CheckboxField field={field} label="Costos y margen propios de este contrato" />}
       </form.Field>

@@ -26,7 +26,7 @@ describe("catalog and settings endpoint guards", () => {
   const writes = [saveSettingEndpoint, ...Object.values(catalog).filter((e) => e !== catalog.catalogEndpoint)];
 
   it("answers 403 to a USER on every write and on reading the settings", async () => {
-    expect(writes).toHaveLength(8);
+    expect(writes).toHaveLength(9);
     for (const spec of writes) {
       // Each spec has its own input type; the guard runs before it matters.
       const handler = defineEndpoint(spec as typeof saveSettingEndpoint, deps);
