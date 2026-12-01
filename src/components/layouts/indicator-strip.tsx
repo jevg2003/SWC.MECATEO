@@ -1,5 +1,4 @@
 import { Fragment, type ReactNode } from "react";
-import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
@@ -38,24 +37,24 @@ function Body({ item }: { item: Indicator }) {
 export function IndicatorStrip({ items, selected, onSelect }: Props) {
   // A phone stacks them: a sideways row left the FNC price out of sight.
   return (
-    <div className="flex flex-col items-start gap-2 pb-1 sm:snap-x sm:flex-row sm:items-stretch sm:gap-6 sm:overflow-x-auto">
+    <div className="flex flex-col overflow-hidden rounded-[10px] border bg-card sm:snap-x sm:flex-row sm:overflow-x-auto">
       {items.map((item, index) => (
         <Fragment key={item.id}>
-          {index > 0 && <Separator orientation="vertical" className="hidden sm:block" />}
           {onSelect ? (
             <button
               type="button"
               aria-pressed={selected === item.id}
               onClick={() => onSelect(item.id)}
               className={cn(
-                "shrink-0 snap-start rounded-md px-2 py-1 outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
-                selected === item.id && "bg-muted",
+                "min-w-0 flex-1 snap-start border-b-[3px] border-b-transparent px-[18px] py-3.5 outline-none transition-colors hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
+                index > 0 && "border-t sm:border-t-0 sm:border-l",
+                selected === item.id && "border-b-primary bg-primary/5",
               )}
             >
               <Body item={item} />
             </button>
           ) : (
-            <div className="shrink-0 snap-start px-2 py-1">
+            <div className={cn("min-w-0 flex-1 snap-start px-[18px] py-3.5", index > 0 && "border-t sm:border-t-0 sm:border-l")}>
               <Body item={item} />
             </div>
           )}

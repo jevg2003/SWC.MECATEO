@@ -52,14 +52,14 @@ export function DailyQuotesForm() {
     <form
       noValidate
       aria-label="Cargar precio diario FNC"
-      className="flex max-w-xl flex-col gap-4"
+      className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();
       }}
     >
       <FieldSet>
-        <FieldLegend>Precio diario FNC</FieldLegend>
+        <FieldLegend className="sr-only">Precio diario FNC</FieldLegend>
         <FieldDescription>
           Copie los datos de la{" "}
           <a href={FNC_PUBLIC_URL} target="_blank" rel="noreferrer" className="underline">
@@ -108,7 +108,7 @@ export function DailyQuotesForm() {
         </p>
       )}
 
-      <Button type="submit" className="self-start" disabled={mutation.isPending}>
+      <Button type="submit" className="w-full" disabled={mutation.isPending}>
         {mutation.isPending ? "Guardando…" : "Guardar"}
       </Button>
     </form>

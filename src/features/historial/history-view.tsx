@@ -81,7 +81,9 @@ function MonthlyTable({ history }: { history: History }) {
   );
 }
 
-function Result({ input, calendar }: { input: HistoryInput; calendar: Calendar }) {
+type Part = "all" | "history" | "seasonality";
+
+function Result({ input, calendar, part }: { input: HistoryInput; calendar: Calendar; part: Part }) {
   const [day, setDay] = useState<string>();
   const query = useQuery({ queryKey: ["history.series", input], queryFn: () => fetchHistory(input) });
   const seasonality = useQuery({ queryKey: ["history.seasonality", input.indicator], queryFn: () => fetchSeasonality(input.indicator) });
@@ -98,6 +100,14 @@ function Result({ input, calendar }: { input: HistoryInput; calendar: Calendar }
   }
   const days = newsByDay(history.news);
   const seasons = seasonality.data?.seasons.filter((row) => row.calendar === calendar) ?? [];
+  if (part === "seasonality") {
+    return (
+      <div className="flex flex-col gap-4">
+        {seasonality.data && <SeasonalityTable data={seasonality.data} />}
+        {seasonality.isError && <ErrorState message="No pudimos traer la estacionalidad." onRetry={() => void seasonality.refetch()} />}
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-4">
       <ChartPanel
@@ -110,14 +120,14 @@ function Result({ input, calendar }: { input: HistoryInput; calendar: Calendar }
       </ChartPanel>
       <NewsByDay days={days} selected={day} onSelect={setDay} />
       <MonthlyTable history={history} />
-      {seasonality.data && <SeasonalityTable data={seasonality.data} />}
-      {seasonality.isError && <ErrorState message="No pudimos traer la estacionalidad." onRetry={() => void seasonality.refetch()} />}
+      {part === "all" && seasonality.data && <SeasonalityTable data={seasonality.data} />}
+      {part === "all" && seasonality.isError && <ErrorState message="No pudimos traer la estacionalidad." onRetry={() => void seasonality.refetch()} />}
     </div>
   );
 }
 
-/** /historial (F5-1a, RF-02): date range, year-over-year overlay and monthly average. */
-export function HistoryView() {
+/** Historial (F5-1a, RF-02), now a tab of Mercado: /historial (F5-1a, RF-02): date range, year-over-year overlay and monthly average. */
+export function HistoryView({ part = "all" }: { part?: Part }) {
   const [today] = useState(() => bogotaDateKey(new Date()));
   const [indicator, setIndicator] = useState<MarketIndicatorId>("FNC_FR94");
   const [view, setView] = useState<HistoryInput["view"]>("range");
@@ -134,7 +144,7 @@ export function HistoryView() {
         <DateRangePicker label="Periodo" value={range} today={today} onChange={(next) => next && setRange(next)} />
       </div>
       {input.success ? (
-        <Result input={input.data} calendar={calendar} />
+        <Result input={input.data} calendar={calendar} part={part} />
       ) : (
         <p role="alert" className="text-sm text-destructive">
           {input.error.issues[0]?.message}

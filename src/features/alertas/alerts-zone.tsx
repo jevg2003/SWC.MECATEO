@@ -2,9 +2,9 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@/components/reui/badge";
+import { SectionHeader } from "@/components/layouts/section-header";
 import { ErrorState } from "@/components/states/error-state";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { AlertView, NoSignalReason } from "@/contracts/alerts";
 import { ApiError } from "@/features/mercado/api";
 import { formatDay } from "@/features/mercado/format";
@@ -30,36 +30,34 @@ const summary = (alert: AlertView) => (alert.noSignalReason ? `Sin señal: ${REA
 
 const QUERY_KEY = ["alerts.list"];
 
-/** Neutral on purpose (DEC-01): "Sin señal" has no arrow and no recommendation colour. */
+/** Neutral on purpose (DEC-01): "Sin señal" has no arrow and no recommendation colour. One row per alert, no card. */
 function AlertCard({ alert, onSeen, saving }: { alert: AlertView; onSeen: () => void; saving: boolean }) {
   return (
-    <Card role="article" aria-label={`Alerta a ${alert.horizonDays} días`}>
-      <CardHeader>
-        <CardDescription className="flex items-center justify-between gap-2">
-          <span>Horizonte de {alert.horizonDays} días</span>
-          {!alert.seen && <Badge variant="outline">Nueva</Badge>}
-        </CardDescription>
-        <CardTitle>{TITLES[alert.outcome]}</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col items-start gap-2">
-        {alert.noSignalReason && <p className="text-sm">{REASONS[alert.noSignalReason]}</p>}
-        {alert.statement && <p className="text-sm">{alert.statement}</p>}
+    <div role="article" aria-label={`Alerta a ${alert.horizonDays} días`} className="grid gap-x-3 gap-y-1 border-t py-3 sm:grid-cols-[150px_minmax(0,1fr)_auto] sm:items-start">
+      <div className="flex flex-wrap items-center gap-2 text-[13.5px]">
+        <span className="font-semibold">Horizonte de {alert.horizonDays} días</span>
+        {!alert.seen && <Badge variant="primary-light">Nueva</Badge>}
+      </div>
+      <div className="flex min-w-0 flex-col gap-1">
+        <p className="text-sm font-medium">{TITLES[alert.outcome]}</p>
+        {alert.noSignalReason && <p className="text-sm text-muted-foreground">{REASONS[alert.noSignalReason]}</p>}
+        {alert.statement && <p className="text-sm text-muted-foreground">{alert.statement}</p>}
         {(alert.backtestText || alert.costNote) && (
-          <details className="text-xs text-muted-foreground">
-            <summary className="cursor-pointer">En qué se basa</summary>
+          <details className="text-[13px] text-muted-foreground">
+            <summary className="cursor-pointer text-primary">En qué se basa</summary>
             <p className="mt-1">Precio interno FNC FR 94. Casos parecidos: el precio venía en la misma dirección en el mismo número de días.</p>
             {alert.backtestText && <p>{alert.backtestText}</p>}
             {alert.costNote && <p>{alert.costNote}</p>}
           </details>
         )}
         <p className="text-xs text-muted-foreground">Evaluada el {formatDay(alert.valueDate)} · estimación, no certeza</p>
-        {!alert.seen && (
-          <Button variant="outline" size="sm" disabled={saving} onClick={onSeen}>
-            Marcar como vista
-          </Button>
-        )}
-      </CardContent>
-    </Card>
+      </div>
+      {!alert.seen && (
+        <Button variant="outline" size="sm" disabled={saving} onClick={onSeen}>
+          Marcar como vista
+        </Button>
+      )}
+    </div>
   );
 }
 
@@ -78,15 +76,16 @@ export function AlertsZone() {
   const { current, history, newCount } = query.data;
 
   return (
-    <section aria-label="Alertas" className="flex flex-col gap-3">
-      <div className="flex items-center gap-2">
-        <h2 className="text-sm font-semibold">Alertas</h2>
-        {newCount > 0 && <Badge variant="info-light">{newCount === 1 ? "1 nueva" : `${newCount} nuevas`}</Badge>}
-      </div>
+    <section aria-label="Alertas" className="flex flex-col">
+      <SectionHeader
+        title="Alertas"
+        description="Qué señalan los datos para los próximos días."
+        actions={newCount > 0 ? <Badge variant="primary-light">{newCount === 1 ? "1 nueva" : `${newCount} nuevas`}</Badge> : undefined}
+      />
       {current.length === 0 ? (
         <p className="text-sm text-muted-foreground">Sin alertas vigentes</p>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="flex flex-col">
           {current.map((alert) => (
             <AlertCard key={alert.id} alert={alert} saving={seen.isPending} onSeen={() => seen.mutate(alert.id)} />
           ))}

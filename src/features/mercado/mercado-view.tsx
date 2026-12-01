@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { AsideLayout, AsidePanel } from "@/components/layouts/aside-layout";
 import { IndicatorStrip, type Indicator } from "@/components/layouts/indicator-strip";
 import { Badge } from "@/components/reui/badge";
 import { ErrorState } from "@/components/states/error-state";
@@ -49,25 +50,32 @@ function MarketPanel({ snapshot }: { snapshot: MarketSnapshot }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <section aria-label="Indicadores" className="overflow-x-auto">
+      <section aria-label="Indicadores">
         <IndicatorStrip items={snapshot.indicators.map(toStripItem)} selected={selected} onSelect={(id) => setSelected(id as MarketIndicatorId)} />
       </section>
-      {indicator && (
-        <section aria-label="Serie">
-          <MarketChart indicator={indicator} points={snapshot.series[indicator.id]} />
-          <p className="mt-2 text-xs text-muted-foreground">
-            Fuente:{" "}
-            <a href={indicator.sourceUrl} target="_blank" rel="noreferrer" className="underline">
-              {indicator.source}
-            </a>
-          </p>
-        </section>
-      )}
-      {snapshot.canLoadDailyPrice && (
-        <section aria-label="Carga del precio diario" className="border-t pt-4">
-          <DailyQuotesForm />
-        </section>
-      )}
+      <AsideLayout
+        asideWidth={340}
+        main={
+          indicator && (
+            <section aria-label="Serie">
+              <MarketChart indicator={indicator} points={snapshot.series[indicator.id]} />
+              <p className="mt-2 text-xs text-muted-foreground">
+                Fuente:{" "}
+                <a href={indicator.sourceUrl} target="_blank" rel="noreferrer" className="text-primary underline">
+                  {indicator.source}
+                </a>
+              </p>
+            </section>
+          )
+        }
+        aside={
+          snapshot.canLoadDailyPrice ? (
+            <AsidePanel title="Precio diario FNC" description="Un solo registro para el día. Revise antes de guardar.">
+              <DailyQuotesForm />
+            </AsidePanel>
+          ) : null
+        }
+      />
     </div>
   );
 }
