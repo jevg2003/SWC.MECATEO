@@ -2,6 +2,7 @@
 
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState } from "react";
 import { DecimalField } from "@/components/reui/form-fields";
 import { Button } from "@/components/ui/button";
@@ -11,10 +12,10 @@ import { fetchBand, fetchBandOptions } from "./api";
 
 const cop = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 0 });
 
-const NO_BAND: Record<Exclude<BandUserOutput["status"], "OK">, string> = {
-  NO_PRICE_TODAY: "Sin precio de referencia hoy",
-  NOT_VIABLE: "No hay precio viable",
-  PENDING_SETUP: "Pendiente de configuración",
+const NO_BAND: Record<Exclude<BandUserOutput["status"], "OK">, { title: string; hint: string }> = {
+  NO_PRICE_TODAY: { title: "Sin precio de referencia hoy", hint: "El precio se publica cada día hábil después de las 5:00 p. m. Si ya pasó esa hora y no aparece, avise al administrador." },
+  NOT_VIABLE: { title: "No hay precio viable", hint: "Con los precios de hoy, comprar este café no es viable." },
+  PENDING_SETUP: { title: "Pendiente de configuración", hint: "" },
 };
 
 const LIGHTS = {
@@ -39,9 +40,42 @@ function Choice({ legend, options, value, onChange }: { legend: string; options:
   );
 }
 
-function Result({ band }: { band: BandUserOutput }) {
+/** What is missing and who fixes it. A User gets no names of costs or contracts: only the Administrator can fix it, with links to do it. */
+function PendingSetup({ isAdmin }: { isAdmin: boolean }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-base font-medium">{NO_BAND.PENDING_SETUP.title}</p>
+      {isAdmin ? (
+        <>
+          <p className="text-sm text-muted-foreground">
+            Todavía no se puede calcular el precio de este café. Falta un contrato de venta activo de este tipo de café, o completar los costos y el margen mínimo.
+          </p>
+          <p className="flex flex-wrap gap-x-4 text-sm">
+            <Link href="/precio?tab=contratos" className="text-primary underline">
+              Ir a Contratos
+            </Link>
+            <Link href="/precio?tab=costos" className="text-primary underline">
+              Ir a Costos
+            </Link>
+          </p>
+        </>
+      ) : (
+        <p className="text-sm text-muted-foreground">Todavía no está lista. El administrador de su empresa debe terminar de configurarla: avísele para que la complete.</p>
+      )}
+    </div>
+  );
+}
+
+function Result({ band, isAdmin }: { band: BandUserOutput; isAdmin: boolean }) {
+  if (band.status === "PENDING_SETUP") return <PendingSetup isAdmin={isAdmin} />;
   if (band.status !== "OK" || !band.band) {
-    return <p className="text-base font-medium">{NO_BAND[band.status === "OK" ? "NO_PRICE_TODAY" : band.status]}</p>;
+    const { title, hint } = NO_BAND[band.status === "OK" ? "NO_PRICE_TODAY" : band.status];
+    return (
+      <div className="flex flex-col gap-1">
+        <p className="text-base font-medium">{title}</p>
+        <p className="text-sm text-muted-foreground">{hint}</p>
+      </div>
+    );
   }
   const { lowCopCarga, highCopCarga, lowCopKg, highCopKg } = band.band;
   return (
@@ -63,7 +97,7 @@ function Result({ band }: { band: BandUserOutput }) {
 }
 
 /** What a USER sees (DEC-05): type, published FR, optional own price. No contract, no date to pick. */
-export function BandView() {
+export function BandView({ isAdmin = false }: { isAdmin?: boolean }) {
   const options = useQuery({ queryKey: ["pricing.options"], queryFn: fetchBandOptions });
   const [coffeeType, setCoffeeType] = useState<string>();
   const [fr, setFr] = useState<string>();
@@ -112,7 +146,7 @@ export function BandView() {
         </Button>
       </form>
       <section aria-label="Precio de referencia" aria-live="polite">
-        {band.error ? <p role="alert">{band.error.message}</p> : band.data && <Result band={band.data} />}
+        {band.error ? <p role="alert">{band.error.message}</p> : band.data && <Result band={band.data} isAdmin={isAdmin} />}
       </section>
     </div>
   );

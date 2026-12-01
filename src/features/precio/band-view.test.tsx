@@ -12,10 +12,10 @@ vi.mock("./api", () => ({
 
 import { BandView } from "./band-view";
 
-const view = () =>
+const view = (isAdmin = false) =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <BandView />
+      <BandView isAdmin={isAdmin} />
     </QueryClientProvider>,
   );
 
@@ -55,10 +55,28 @@ describe("BandView", () => {
     expect(fetchBand).toHaveBeenLastCalledWith({ coffeeType: "pergamino_seco", fr: 94, price: "1880000" });
   });
 
-  it("says 'Pendiente de configuración' with no figure", async () => {
+  it("tells a User who must finish the setup, with no figure and no word about costs or contracts", async () => {
     fetchBand.mockResolvedValue({ date: "2026-11-30", status: "PENDING_SETUP", band: null, light: null });
-    view();
+    const { container } = view();
     expect(await screen.findByText("Pendiente de configuración")).toBeInTheDocument();
+    expect(screen.getByText(/administrador de su empresa debe terminar de configurarla/)).toBeInTheDocument();
     expect(screen.queryByText(/\$/)).not.toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/margen|contrato|costos?/i);
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("tells an Administrator what is missing and links to where it is fixed", async () => {
+    fetchBand.mockResolvedValue({ date: "2026-11-30", status: "PENDING_SETUP", band: null, light: null });
+    view(true);
+    expect(await screen.findByText(/Falta un contrato de venta activo/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ir a Contratos" })).toHaveAttribute("href", "/precio?tab=contratos");
+    expect(screen.getByRole("link", { name: "Ir a Costos" })).toHaveAttribute("href", "/precio?tab=costos");
+  });
+
+  it("explains when the price is published and what a not-viable answer means", async () => {
+    fetchBand.mockResolvedValue({ date: "2026-11-30", status: "NO_PRICE_TODAY", band: null, light: null });
+    view();
+    expect(await screen.findByText("Sin precio de referencia hoy")).toBeInTheDocument();
+    expect(screen.getByText(/después de las 5:00 p\. m\./)).toBeInTheDocument();
   });
 });
