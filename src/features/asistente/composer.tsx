@@ -7,6 +7,7 @@ import { useFieldMeta } from "@/components/reui/form-fields";
 import { Toggle } from "@/components/ui/toggle";
 import { useChatStore } from "@/stores/chat.store";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from "@/components/ui/input-group";
+import { AttachButton, AttachmentChips } from "./attachment-chips";
 import { messageSchema } from "./message-schema";
 
 interface Props {
@@ -77,9 +78,11 @@ export function Composer({ onSubmit, busy = false, onStop, placeholder = "Escrib
         void form.handleSubmit();
       }}
     >
+      <AttachmentChips />
       <InputGroup>
         <form.Field name="message">{(field) => <MessageBox field={field} busy={busy} placeholder={placeholder} />}</form.Field>
         <InputGroupAddon align="block-end">
+          <AttachButton />
           <Toggle
             size="sm"
             aria-label="Buscar en internet"

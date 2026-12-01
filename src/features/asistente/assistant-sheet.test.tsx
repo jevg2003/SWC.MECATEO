@@ -68,7 +68,7 @@ describe("AssistantSheet", () => {
       </PageContextProvider>,
     );
     await user.click(screen.getByRole("button", { name: "Asistente" }));
-    expect(await screen.findByText("No veo datos de esta pantalla.")).toBeInTheDocument();
+    expect(await screen.findByText("No veo datos de esta pantalla")).toBeInTheDocument();
   });
 
   const conv = (id: string, title: string, updatedAt: string) => ({

@@ -46,7 +46,7 @@ describe("attachment extraction", () => {
 
   it("refuses someone who is not registered", async () => {
     const extract = vi.fn();
-    const response = await call({ extract, findUserByEmail: async () => undefined });
+    const response = await call({ extract, findUserByEmail: async () => null });
     expect(response.status).toBeGreaterThanOrEqual(401);
     expect(extract).not.toHaveBeenCalled();
   });

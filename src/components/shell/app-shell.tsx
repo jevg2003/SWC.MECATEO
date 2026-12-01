@@ -179,7 +179,7 @@ export function AppShell({ children, role }: Props) {
               </BreadcrumbList>
             </Breadcrumb>
           </div>
-          {company && <AssistantSheet />}
+          {company && <AssistantSheet isAdmin={role === "ADMIN"} />}
         </header>
 
         <div className={cn("flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto px-4 pt-4 pb-6 md:px-7 md:pt-6 md:pb-10 print:overflow-visible")}>

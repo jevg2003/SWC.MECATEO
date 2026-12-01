@@ -1,6 +1,7 @@
 import type { UIMessage } from "ai";
 import { create } from "zustand";
 import { persist, type StateStorage } from "zustand/middleware";
+import { SCOPE_PAGES, type ScopePage } from "@/contracts/assistant";
 import { browserStorage } from "./browser-storage";
 import { storeKey } from "./store-keys";
 
@@ -35,6 +36,10 @@ export interface ChatState {
   sheetOpen: boolean;
   /** Ask the assistant to search the internet. Off unless the user turns it on: the query leaves to a third party. */
   webSearch: boolean;
+  /** What the assistant may read: company documents and the data of some screens. Everything is on until the person narrows it. */
+  scope: { documents: boolean; pages: ScopePage[] };
+  setDocuments(on: boolean): void;
+  setPages(pages: ScopePage[]): void;
   setSheetOpen(open: boolean): void;
   selectSheetConversation(id: string | null): void;
   setWebSearch(on: boolean): void;
@@ -114,6 +119,9 @@ export function createChatStore({
         sheetActiveId: null,
         sheetOpen: false,
         webSearch: false,
+        scope: { documents: true, pages: [...SCOPE_PAGES] },
+        setDocuments: (on) => set((state) => ({ scope: { ...state.scope, documents: on } })),
+        setPages: (pages) => set((state) => ({ scope: { ...state.scope, pages: SCOPE_PAGES.filter((page) => pages.includes(page)) } })),
         setSheetOpen: (open) => set({ sheetOpen: open }),
         selectSheetConversation: (id) => {
           if (id === null || get().conversations.some((conversation) => conversation.id === id)) set({ sheetActiveId: id });
@@ -173,6 +181,7 @@ export function createChatStore({
           activeId: state.activeId,
           sheetActiveId: state.sheetActiveId,
           webSearch: state.webSearch,
+          scope: state.scope,
         }),
         // Anything that does not look like a conversation is dropped, so corrupt JSON never breaks the app.
         merge: (persisted, current) => {
@@ -190,7 +199,12 @@ export function createChatStore({
               ? saved.sheetActiveId
               : null;
           const webSearch = saved.webSearch === true;
-          return { ...current, conversations: pruneConversations(conversations), activeId, sheetActiveId, webSearch };
+          const savedScope = isRecord(saved.scope) ? saved.scope : {};
+          const scope = {
+            documents: savedScope.documents !== false,
+            pages: Array.isArray(savedScope.pages) ? SCOPE_PAGES.filter((page) => (savedScope.pages as unknown[]).includes(page)) : [...SCOPE_PAGES],
+          };
+          return { ...current, conversations: pruneConversations(conversations), activeId, sheetActiveId, webSearch, scope };
         },
       },
     ),

@@ -106,6 +106,32 @@ describe("chat store", () => {
     expect(fresh.getState().conversations[0].messages).toHaveLength(1);
   });
 
+  it("starts with everything readable, saves what the person narrows and drops unknown screens", async () => {
+    const { store, storage } = makeStore();
+    expect(store.getState().scope).toEqual({ documents: true, pages: ["mercado", "precio", "operaciones", "competencia", "entorno"] });
+    store.getState().setDocuments(false);
+    store.getState().setPages(["precio", "mercado"]);
+    expect(store.getState().scope).toEqual({ documents: false, pages: ["mercado", "precio"] });
+
+    const fresh = createChatStore({ storage });
+    await fresh.persist.rehydrate();
+    expect(fresh.getState().scope).toEqual({ documents: false, pages: ["mercado", "precio"] });
+
+    storage.setItem(CHAT_STORAGE_KEY, JSON.stringify({ state: { scope: { documents: true, pages: ["precio", "inventada"] } }, version: 1 }));
+    const tampered = createChatStore({ storage });
+    await tampered.persist.rehydrate();
+    expect(tampered.getState().scope.pages).toEqual(["precio"]);
+  });
+
+  it("shows conversations saved by the old full page in the panel", async () => {
+    const storage = createMemoryStorage();
+    const old = { id: "p1", title: "Vieja", mode: "page", createdAt: "2026-10-01T00:00:00Z", updatedAt: "2026-10-01T00:00:00Z", messages: [msg("1", "user", "hola")], feedback: {} };
+    storage.setItem(CHAT_STORAGE_KEY, JSON.stringify({ state: { conversations: [old] }, version: 1 }));
+    const store = createChatStore({ storage });
+    await store.persist.rehydrate();
+    expect(selectResumeList(store.getState(), "sheet").map((c) => c.id)).toEqual(["p1"]);
+  });
+
   it("discards corrupt persisted data instead of crashing", async () => {
     const storage = createMemoryStorage();
     storage.setItem(CHAT_STORAGE_KEY, JSON.stringify({ state: { conversations: [{ id: 1, messages: "nope" }, null] }, version: 1 }));

@@ -15,13 +15,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Marker, MarkerContent } from "@/components/ui/marker";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAssistantUi } from "@/stores/assistant-ui.store";
 import { selectResumeList, useChatStore } from "@/stores/chat.store";
 import { useChatRuntime } from "./chat-runtime";
 import { ChatSession } from "./chat-session";
 import { Composer } from "./composer";
+import { ContextPanel } from "./context-panel";
+import { FileView } from "./file-view";
 import { useCurrentPageContext } from "./page-context";
 import { SUGGESTIONS } from "./suggestions";
 import { relativeTime } from "@/lib/relative-time";
@@ -99,9 +101,36 @@ function HistoryMenu({ onRename }: { onRename: () => void }) {
   );
 }
 
-function SheetBody({ renaming, onRenamed }: { renaming: boolean; onRenamed: () => void }) {
-  const hydrated = useChatHydrated();
+function ContextChips() {
   const pageContext = useCurrentPageContext();
+  const scope = useChatStore((state) => state.scope);
+  const webSearch = useChatStore((state) => state.webSearch);
+  const setView = useAssistantUi((state) => state.setView);
+  const extra = scope.pages.length;
+  const chip = "inline-flex h-[30px] items-center rounded-full border px-2.5 text-[13px] whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
+  const on = "border-primary/25 bg-primary/10 font-medium text-primary";
+  const off = "bg-card text-foreground";
+  const open = () => setView({ kind: "context" });
+
+  return (
+    <div role="group" aria-label="Contexto del asistente" className="flex flex-wrap gap-1.5 px-4">
+      <span className={`${chip} ${pageContext ? on : off}`}>{pageContext ? `Viendo: ${pageContext.title}` : "No veo datos de esta pantalla"}</span>
+      <button type="button" className={`${chip} ${extra > 0 ? on : off}`} onClick={open}>
+        {extra > 0 ? `${extra} ${extra === 1 ? "pantalla" : "pantallas"} de datos` : "Sin datos de pantallas"}
+      </button>
+      <button type="button" className={`${chip} ${scope.documents ? on : off}`} aria-pressed={scope.documents} onClick={open}>
+        Documentos
+      </button>
+      <button type="button" className={`${chip} ${webSearch ? on : off}`} aria-pressed={webSearch} onClick={open}>
+        Internet
+      </button>
+    </div>
+  );
+}
+
+function SheetBody({ renaming, onRenamed, isAdmin }: { renaming: boolean; onRenamed: () => void; isAdmin: boolean }) {
+  const view = useAssistantUi((state) => state.view);
+  const hydrated = useChatHydrated();
   const { active } = useSheetConversation();
   const newConversation = useChatStore((state) => state.newConversation);
   const renameConversation = useChatStore((state) => state.renameConversation);
@@ -131,12 +160,10 @@ function SheetBody({ renaming, onRenamed }: { renaming: boolean; onRenamed: () =
           <Input name="title" aria-label="Nuevo nombre" defaultValue={active.title} maxLength={60} autoFocus onKeyDown={(event) => event.key === "Escape" && onRenamed()} />
         </form>
       )}
-      <div className="px-4">
-        <Marker variant="border" className="min-w-0">
-          <MarkerContent className="truncate">{pageContext ? `Viendo: ${pageContext.title}` : "No veo datos de esta pantalla."}</MarkerContent>
-        </Marker>
-      </div>
-      <div className="flex min-h-0 flex-1 flex-col px-4 pb-4">
+      <ContextChips />
+      {view.kind === "context" && <ContextPanel />}
+      {view.kind === "file" && <FileView id={view.id} isAdmin={isAdmin} />}
+      <div className={view.kind === "chat" ? "flex min-h-0 flex-1 flex-col px-4 pb-4" : "hidden"}>
         {showChat ? (
           <ChatSession
             key={active.id}
@@ -176,7 +203,7 @@ function SheetBody({ renaming, onRenamed }: { renaming: boolean; onRenamed: () =
  * Button in the header that opens the assistant on any screen. The assistant sees the current screen.
  * Whether it is open lives in the chat store, so it stays open when the user changes screen.
  */
-export function AssistantSheet() {
+export function AssistantSheet({ isAdmin = false }: { isAdmin?: boolean }) {
   const open = useChatStore((state) => state.sheetOpen);
   const setOpen = useChatStore((state) => state.setSheetOpen);
   const [renaming, setRenaming] = useState(false);
@@ -201,7 +228,7 @@ export function AssistantSheet() {
             </div>
             <SheetDescription>Sabe en qué pantalla está y consulta los datos de la aplicación.</SheetDescription>
           </SheetHeader>
-          {open && <SheetBody renaming={renaming} onRenamed={() => setRenaming(false)} />}
+          {open && <SheetBody renaming={renaming} onRenamed={() => setRenaming(false)} isAdmin={isAdmin} />}
         </SheetContent>
       </Sheet>
     </>

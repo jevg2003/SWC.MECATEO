@@ -4,6 +4,7 @@ import { Chat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import type { PageContext } from "@/infrastructure/ai/page-context";
+import { useAssistantUi } from "@/stores/assistant-ui.store";
 import { useChatStore, type ChatMode } from "@/stores/chat.store";
 import { createChatFetch, historyToSend } from "./chat-fetch";
 
@@ -57,6 +58,10 @@ export function createChatRuntime(): ChatRuntime {
               mode,
               pageContext: mode === "sheet" ? (binding?.getPageContext() ?? undefined) : undefined,
               webSearch: useChatStore.getState().webSearch,
+              scope: useChatStore.getState().scope,
+              attachments: useAssistantUi
+                .getState()
+                .attachments.flatMap((file) => (file.status === "ready" && file.text ? [{ name: file.name, text: file.text }] : [])),
             },
           };
         },
