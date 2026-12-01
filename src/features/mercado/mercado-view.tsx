@@ -8,6 +8,8 @@ import { Badge } from "@/components/reui/badge";
 import { ErrorState } from "@/components/states/error-state";
 import { RegionEmpty } from "@/components/states/region-empty";
 import type { MarketIndicator, MarketIndicatorId, MarketSnapshot } from "@/contracts/shared/market";
+import { Term } from "@/components/states/term";
+import type { GlossaryKey } from "@/lib/glossary";
 import { ApiError, fetchMarket } from "./api";
 import { DailyQuotesForm } from "./daily-quotes-form";
 import { formatDay, formatNumber } from "./format";
@@ -34,10 +36,14 @@ function Note({ indicator }: { indicator: MarketIndicator }) {
   );
 }
 
+const LABEL_TERMS: Partial<Record<MarketIndicatorId, GlossaryKey>> = { TRM: "trm", FNC_FR94: "fnc", KC_CLOSE: "contratoC" };
+
 function toStripItem(indicator: MarketIndicator): Indicator {
+  const term = LABEL_TERMS[indicator.id];
   return {
     id: indicator.id,
     label: indicator.label,
+    help: term ? <Term k={term}>¿qué es?</Term> : undefined,
     // null renders "Sin dato": a missing value is never shown as 0.
     value: indicator.value === null ? null : formatNumber(Number(indicator.value)),
     note: indicator.value === null ? (indicator.stale ? <Badge variant="warning-light">Desactualizado</Badge> : undefined) : <Note indicator={indicator} />,

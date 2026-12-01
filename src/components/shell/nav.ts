@@ -7,8 +7,8 @@ export const APP_NAME = "Smart Work Core";
 /** The public landing page. The app itself lives under the (app) route group. */
 export const HOME_HREF = "/";
 
-/** The first page of the app. */
-export const BRAND_HREF = "/mercado";
+/** The first page of the app: the question of every day is how much to pay today. */
+export const BRAND_HREF = "/precio";
 
 export interface NavItem {
   href: string;
@@ -28,8 +28,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   {
     label: "Decidir",
     items: [
-      { href: BRAND_HREF, label: "Mercado", icon: TrendingUpIcon },
-      { href: "/precio", label: "Precio máximo", icon: CalculatorIcon },
+      { href: BRAND_HREF, label: "Precio máximo", icon: CalculatorIcon },
+      { href: "/mercado", label: "Mercado", icon: TrendingUpIcon },
     ],
   },
   {

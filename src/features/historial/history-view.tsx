@@ -55,7 +55,8 @@ function Gaps({ series }: { series: History["series"] }) {
 }
 
 function MonthlyTable({ history }: { history: History }) {
-  const rows = history.series.flatMap(({ points }) => monthlyAverages(points)).sort((a, b) => a.month.localeCompare(b.month));
+  const rows = history.series.flatMap(({ points }) => monthlyAverages(points)).filter((row) => row.count > 0).sort((a, b) => a.month.localeCompare(b.month));
+  if (rows.length === 0) return null;
   return (
     <div className="overflow-x-auto">
       <table className="w-full max-w-md text-sm">
@@ -139,9 +140,13 @@ export function HistoryView({ part = "all" }: { part?: Part }) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <Choice label="Indicador" options={INDICATORS} value={indicator} onChange={setIndicator} />
-        <Choice label="Vista" options={VIEWS} value={view} onChange={setView} />
-        <Choice label="Calendario de cosecha" options={CALENDAR_OPTIONS} value={calendar} onChange={setCalendar} />
-        <DateRangePicker label="Periodo" value={range} today={today} onChange={(next) => next && setRange(next)} />
+        {part !== "seasonality" && (
+          <>
+            <Choice label="Vista" options={VIEWS} value={view} onChange={setView} />
+            <Choice label="Calendario de cosecha" options={CALENDAR_OPTIONS} value={calendar} onChange={setCalendar} />
+            <DateRangePicker label="Periodo" value={range} today={today} onChange={(next) => next && setRange(next)} />
+          </>
+        )}
       </div>
       {input.success ? (
         <Result input={input.data} calendar={calendar} part={part} />

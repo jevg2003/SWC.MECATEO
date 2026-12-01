@@ -64,3 +64,21 @@ describe("HistoryView", () => {
     await vi.waitFor(() => expect(fetchHistory).toHaveBeenLastCalledWith(expect.objectContaining({ view: "year", indicator: "FNC_FR94" })));
   });
 });
+
+describe("HistoryView in the seasonality tab", () => {
+  afterEach(cleanup);
+
+  it("offers only the indicator: the view, the calendar and the period do not change that table", () => {
+    fetchHistory.mockResolvedValue(history);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <HistoryView part="seasonality" />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole("group", { name: "Indicador" })).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Vista" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Calendario de cosecha" })).toBeNull();
+    expect(screen.queryByText("Periodo")).toBeNull();
+  });
+});

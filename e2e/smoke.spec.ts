@@ -35,7 +35,7 @@ async function mockSources(page: Page) {
 
 // Each page and every tab it offers. /mercado has its own spec (it needs a seeded database).
 const ROUTES = [
-  "/entorno", "/entorno?tab=avisos", "/entorno?tab=noticias", "/entorno?tab=linea-de-tiempo",
+  "/entorno", "/entorno?tab=avisos", "/entorno?tab=noticias",
   "/configuracion", "/configuracion?tab=reglas", "/configuracion?tab=fuentes", "/configuracion?tab=acerca",
 ];
 

@@ -25,7 +25,7 @@ const activate = (companyId: string) => fetchJson("/api/companies/active", (json
 export const useMyCompanies = () => useQuery({ queryKey: ["companies"], queryFn: fetchMyCompanies, retry: false });
 
 /** A full page load: the server role, the persisted stores and every query cache start again for the new company. */
-export const openApp = () => window.location.assign("/mercado");
+export const openApp = () => window.location.assign("/precio");
 
 export async function switchCompany(companyId: string): Promise<void> {
   await activate(companyId);

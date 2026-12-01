@@ -24,6 +24,19 @@ export function HarvestLegend({ seasons }: { seasons: HarvestSeason[] }) {
 
 /** Average and change per calendar month over everything stored, with N in sight (R-10). */
 export function SeasonalityTable({ data }: { data: Seasonality }) {
+  const years = Math.max(0, ...data.months.map((row) => row.years));
+  // Twelve rows of "muestra insuficiente" say nothing: say what is missing and when it will appear.
+  if (data.months.every((row) => row.average === null)) {
+    return (
+      <div className="flex max-w-xl flex-col gap-1 rounded-[10px] border bg-card p-[18px]">
+        <p className="font-semibold">Todavía no hay suficiente historia</p>
+        <p className="text-sm text-muted-foreground">
+          La estacionalidad muestra en qué meses el precio suele subir o bajar. Necesita al menos {data.minYears} años de precios y hoy hay {years === 1 ? "1 año" : `${years} años`}.
+        </p>
+        <p className="text-sm text-muted-foreground">Se completa sola con el tiempo, o de una vez si el administrador carga el historial oficial de la FNC.</p>
+      </div>
+    );
+  }
   return (
     <div className="overflow-x-auto">
       <table className="w-full max-w-xl text-sm">

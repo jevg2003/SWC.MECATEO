@@ -31,10 +31,14 @@ describe("pages with tabs", () => {
   });
   afterEach(cleanup);
 
-  it("Avisos y noticias: Sin revisar, Avisos, Noticias, Línea de tiempo", () => {
+  it("Avisos y noticias: Avisos y Noticias, and an old radar or timeline link opens Avisos", () => {
     render(<EntornoPage />);
-    expect(tabNames()).toEqual(["Sin revisar", "Avisos", "Noticias", "Línea de tiempo"]);
-    expect(screen.getByText("vista radar")).toBeInTheDocument();
+    expect(tabNames()).toEqual(["Avisos", "Noticias"]);
+    expect(screen.getByText("vista avisos")).toBeInTheDocument();
+    cleanup();
+    query = "tab=linea-de-tiempo";
+    render(<EntornoPage />);
+    expect(screen.getByText("vista avisos")).toBeInTheDocument();
   });
 
   it("Configuración: Reglas y preferencias, Usuarios, Documentos, Fuentes, Acerca", () => {

@@ -3,6 +3,6 @@ import { currentRole } from "@/server/current-role";
 import { ConfiguracionTabs } from "./configuracion-tabs";
 
 export default async function ConfiguracionPage() {
-  if ((await currentRole()) !== "ADMIN") redirect("/mercado");
+  if ((await currentRole()) !== "ADMIN") redirect("/precio");
   return <ConfiguracionTabs />;
 }

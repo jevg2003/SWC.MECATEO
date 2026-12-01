@@ -80,6 +80,27 @@ export function CompetitorList({
   onToggle?: (body: { id: string; active: boolean }) => void;
 }) {
   if (data.competitors.length === 0) return <RegionEmpty title="Sin competidores" description="El Administrador agrega los competidores de la empresa." />;
+  if (data.coverage.withData === 0) {
+    return (
+      <section className="flex min-w-0 flex-col gap-3">
+        <div className="flex flex-col gap-1 rounded-[10px] border bg-card p-[18px]">
+          <p className="font-semibold">Todavía no hay precios de competidores</p>
+          <p className="text-sm text-muted-foreground">Ninguna fuente los publica sola: se registran a mano, con la fecha y de dónde salió el dato. Use el formulario de la derecha.</p>
+        </div>
+        <details className="text-sm text-muted-foreground">
+          <summary className="cursor-pointer">{data.competitors.length} competidores registrados</summary>
+          <ul aria-label="Competidores" className="mt-2 flex flex-col gap-1">
+            {data.competitors.map((item: Competitor) => (
+              <li key={item.id}>
+                {item.name}
+                {item.region ? ` · ${item.region}` : ""}
+              </li>
+            ))}
+          </ul>
+        </details>
+      </section>
+    );
+  }
   return (
     <section className="flex min-w-0 flex-col gap-3">
       <p className="text-sm text-muted-foreground">
