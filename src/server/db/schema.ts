@@ -233,6 +233,7 @@ export const operation = pgTable(
 export { company };
 export * from "../signals/schema";
 export * from "../pricing/schema";
+export * from "../history/schema";
 
 // RAG (plan v3 d.4): originals and vectors live in this database. Global coffee knowledge is not indexed yet,
 // so every document belongs to a company.

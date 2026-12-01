@@ -1,9 +1,10 @@
 "use client";
 
-import { CartesianGrid, Line, LineChart, ReferenceLine, XAxis, YAxis } from "recharts";
+import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import type { HistorySeries } from "@/contracts/history";
 import { formatDay, formatNumber } from "@/features/mercado/format";
+import { SEASON_COLORS, type Band } from "./seasonality";
 import { dayOffset } from "./series";
 
 const AXIS = { tickLine: false, axisLine: false } as const;
@@ -27,7 +28,7 @@ function Mark({ x, y, label, onSelect }: { x: number; y: number; label: string; 
 }
 
 /** One line per series. A missing value cuts the line (`connectNulls={false}`): nothing is interpolated. */
-export function HistoryChart({ series, unit, marks, onSelectDay }: { series: HistorySeries[]; unit: string; marks: NewsMark[]; onSelectDay: (date: string) => void }) {
+export function HistoryChart({ series, unit, marks, bands, onSelectDay }: { series: HistorySeries[]; unit: string; marks: NewsMark[]; bands: Band[]; onSelectDay: (date: string) => void }) {
   const lines = series.map(({ year, points }, index) => ({
     key: `y${year}`,
     label: String(year),
@@ -42,6 +43,9 @@ export function HistoryChart({ series, unit, marks, onSelectDay }: { series: His
         <CartesianGrid vertical={false} />
         <XAxis dataKey="x" type="number" domain={["dataMin", "dataMax"]} tickFormatter={offsetLabel} minTickGap={48} {...AXIS} />
         <YAxis domain={["auto", "auto"]} width={64} tickFormatter={(value: number) => formatNumber(value)} {...AXIS} />
+        {bands.map((band) => (
+          <ReferenceArea key={`${band.season}:${band.x1}`} x1={band.x1} x2={band.x2} ifOverflow="hidden" fill={SEASON_COLORS[band.season]} fillOpacity={0.15} />
+        ))}
         <ChartTooltip
           content={
             <ChartTooltipContent

@@ -1,6 +1,7 @@
 import { ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { alertsOutput } from "@/contracts/alerts";
+import { addDaysToKey } from "@/core/time/bogota";
 import { company, quote } from "../db/schema";
 import type { Db } from "../db/client";
 import { hasTestDb, initialCompanyId, useTestDb } from "../db/test-db";
@@ -26,14 +27,20 @@ const fnc = (valueDate: string) => ({ indicator: "FNC_FR94" as const, valueDate,
 describe.skipIf(!hasTestDb)("signals (Postgres, fixed clock)", () => {
   const { rollback } = useTestDb();
 
-  it("writes NO_BACKTEST_APPROVED for 30 and 60 days and does not duplicate on the same day", () =>
+  it("writes INSUFFICIENT_DATA with a short history for 30 and 60 days and does not duplicate on the same day", () =>
     rollback(async ({ db }) => {
       await setup(db);
       await db.insert(quote).values(fnc("2026-12-04"));
       expect(await evaluateSignals(db, monday)).toBe(2);
       expect(await evaluateSignals(db, monday)).toBe(0);
       const rows = await db.select().from(alert).orderBy(alert.horizonDays);
-      expect(rows).toMatchObject([30, 60].map((horizonDays) => ({ horizonDays, valueDate: "2026-12-07", outcome: "NO_SIGNAL", noSignalReason: "NO_BACKTEST_APPROVED", probability: null })));
+      expect(rows).toMatchObject([30, 60].map((horizonDays) => ({ horizonDays, valueDate: "2026-12-07", outcome: "NO_SIGNAL", noSignalReason: "INSUFFICIENT_DATA", probability: null })));
+      const own = await initialCompanyId(db);
+      expect((await listAlerts(db, own, "a@x.co", monday)).current[0]).toMatchObject({
+        statement: null,
+        backtestText: "Backtest: histórico insuficiente: 1 días.",
+        costNote: "Sin costo de guardar configurado.",
+      });
       // 2026-12-08 is a holiday in the seeded calendar, so the next business day is the 9th.
       expect(rows[0]?.validUntil).toBe("2026-12-09");
     }));
@@ -46,6 +53,29 @@ describe.skipIf(!hasTestDb)("signals (Postgres, fixed clock)", () => {
       await evaluateSignals(db, tuesday);
       const rows = await db.select().from(alert);
       expect(rows.map((r) => r.noSignalReason)).toEqual(Array(4).fill("STALE_DATA"));
+    }));
+
+  it("signals KEEP with 'N de cada M' once a long history passes the backtest, and nothing from rows loaded later", () =>
+    rollback(async ({ db }) => {
+      const own = await setup(db);
+      // 300 days up, 300 days down; day 1999 is 200 days into a rise and falls on Friday 2026-12-04.
+      const rows = Array.from({ length: 2000 }, (_, i) => {
+        const day = addDaysToKey("2026-12-04", i - 1999);
+        const phase = i % 600;
+        return { ...fnc(day), value: String(1_000_000 + 1000 * (phase < 300 ? phase : 600 - phase)), fetchedAt: new Date(`${day}T20:00:00Z`) };
+      });
+      await db.insert(quote).values(rows.map((row) => ({ ...row, fetchedAt: new Date("2026-12-07T23:00:00Z") })));
+      await evaluateSignals(db, monday);
+      expect((await db.select().from(alert)).map((row) => row.noSignalReason)).toEqual(["STALE_DATA", "STALE_DATA"]);
+
+      await db.delete(alert);
+      await db.delete(quote);
+      await db.insert(quote).values(rows);
+      await evaluateSignals(db, monday);
+      const [month] = alertsOutput.parse(await listAlerts(db, own, "a@x.co", monday)).current;
+      expect(month).toMatchObject({ horizonDays: 30, outcome: "KEEP", noSignalReason: null });
+      expect(month!.statement).toMatch(/^Históricamente, en \d+ de cada \d+ casos parecidos \(del .+ al .+\) el precio subió a 30 días\.$/);
+      expect(month!.backtestText).toMatch(/^Backtest .+ \(\d+ casos\): siguiendo esta regla habría ganado .+ COP\/carga/);
     }));
 
   it("splits current and expired, and 'seen' lowers the count only for that user", () =>

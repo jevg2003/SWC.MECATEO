@@ -1,4 +1,4 @@
-import { date, integer, numeric, pgTable, primaryKey, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { date, integer, jsonb, numeric, pgTable, primaryKey, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { companyIdColumn } from "../db/company-schema";
 import { ALERT_OUTCOMES, ALERT_USES, NO_SIGNAL_REASONS } from "../../contracts/alerts";
 
@@ -21,6 +21,8 @@ export const alert = pgTable(
     backtestRunId: uuid("backtest_run_id"),
     validUntil: date("valid_until").notNull(),
     observedResult: text("observed_result"),
+    /** What the alert is based on (alertEvidenceSchema); null on rows from before the engine. */
+    evidence: jsonb("evidence"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [unique("alert_company_value_date_horizon_use_key").on(t.companyId, t.valueDate, t.horizonDays, t.use)],

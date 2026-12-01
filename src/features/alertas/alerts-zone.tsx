@@ -18,6 +18,16 @@ const REASONS: Record<NoSignalReason, string> = {
   NEUTRAL_ZONE: "La probabilidad está en la zona neutra (40 % a 60 %).",
 };
 
+const TITLES: Record<AlertView["outcome"], string> = {
+  KEEP: "Guardar el café",
+  SELL: "Vender",
+  DOWNSIDE_RISK: "Riesgo de baja: considerar cubrir",
+  NO_SIGNAL: "Sin señal",
+};
+
+/** The reason there is no signal, or the signal's name. */
+const summary = (alert: AlertView) => (alert.noSignalReason ? `Sin señal: ${REASONS[alert.noSignalReason]}` : TITLES[alert.outcome]);
+
 const QUERY_KEY = ["alerts.list"];
 
 /** Neutral on purpose (DEC-01): "Sin señal" has no arrow and no recommendation colour. */
@@ -29,10 +39,19 @@ function AlertCard({ alert, onSeen, saving }: { alert: AlertView; onSeen: () => 
           <span>Horizonte de {alert.horizonDays} días</span>
           {!alert.seen && <Badge variant="outline">Nueva</Badge>}
         </CardDescription>
-        <CardTitle>Sin señal</CardTitle>
+        <CardTitle>{TITLES[alert.outcome]}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col items-start gap-2">
-        <p className="text-sm">{REASONS[alert.noSignalReason]}</p>
+        {alert.noSignalReason && <p className="text-sm">{REASONS[alert.noSignalReason]}</p>}
+        {alert.statement && <p className="text-sm">{alert.statement}</p>}
+        {(alert.backtestText || alert.costNote) && (
+          <details className="text-xs text-muted-foreground">
+            <summary className="cursor-pointer">En qué se basa</summary>
+            <p className="mt-1">Precio interno FNC FR 94. Casos parecidos: el precio venía en la misma dirección en el mismo número de días.</p>
+            {alert.backtestText && <p>{alert.backtestText}</p>}
+            {alert.costNote && <p>{alert.costNote}</p>}
+          </details>
+        )}
         <p className="text-xs text-muted-foreground">Evaluada el {formatDay(alert.valueDate)} · estimación, no certeza</p>
         {!alert.seen && (
           <Button variant="outline" size="sm" disabled={saving} onClick={onSeen}>
@@ -84,7 +103,7 @@ export function AlertsZone() {
           <ul className="mt-2 flex flex-col gap-1 text-sm">
             {history.map((alert) => (
               <li key={alert.id}>
-                {formatDay(alert.valueDate)} · {alert.horizonDays} días · Sin señal: {REASONS[alert.noSignalReason]}
+                {formatDay(alert.valueDate)} · {alert.horizonDays} días · {summary(alert)}
               </li>
             ))}
           </ul>

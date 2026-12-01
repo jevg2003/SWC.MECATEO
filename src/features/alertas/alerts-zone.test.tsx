@@ -11,7 +11,7 @@ vi.mock("./api", () => ({ fetchAlerts: () => fetchAlerts(), postAlertSeen: (id: 
 
 import { AlertsZone } from "./alerts-zone";
 
-const alert: AlertView = { id: "11111111-1111-4111-8111-111111111111", valueDate: "2026-12-07", horizonDays: 30, use: "STORAGE", outcome: "NO_SIGNAL", noSignalReason: "STALE_DATA", validUntil: "2026-12-09", seen: false };
+const alert: AlertView = { id: "11111111-1111-4111-8111-111111111111", valueDate: "2026-12-07", horizonDays: 30, use: "STORAGE", outcome: "NO_SIGNAL", noSignalReason: "STALE_DATA", statement: null, backtestText: "Backtest: histórico insuficiente: 3 días.", costNote: "Sin costo de guardar configurado.", validUntil: "2026-12-09", seen: false };
 
 const renderZone = () =>
   render(
@@ -38,6 +38,17 @@ describe("AlertsZone", () => {
     await userEvent.setup().click(within(card).getByRole("button", { name: "Marcar como vista" }));
     expect(postAlertSeen).toHaveBeenCalledWith(alert.id);
     await waitFor(() => expect(screen.queryByText("1 nueva")).not.toBeInTheDocument());
+  });
+
+  it("names the signal and shows what it is based on", async () => {
+    const statement = "Históricamente, en 7 de cada 10 casos parecidos el precio no subió a 30 días.";
+    fetchAlerts.mockReset().mockResolvedValue({ current: [{ ...alert, outcome: "SELL", noSignalReason: null, statement }], history: [], newCount: 1 });
+    renderZone();
+    const card = await screen.findByRole("article", { name: "Alerta a 30 días" });
+    expect(card).toHaveTextContent("Vender");
+    expect(card).toHaveTextContent(statement);
+    expect(card).toHaveTextContent("histórico insuficiente: 3 días");
+    expect(card).not.toHaveTextContent("Sin señal");
   });
 
   it("says 'Sin alertas vigentes' and keeps the expired ones in the history", async () => {

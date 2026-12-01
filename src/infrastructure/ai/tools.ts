@@ -7,12 +7,14 @@ import { listOperationsOutput, type Operation } from "@/contracts/operations";
 import { bandInput, bandUserOutput } from "@/contracts/pricing";
 import { contractsOutput, pricingDetailOutput } from "@/contracts/pricing-admin";
 import { AppError } from "@/contracts/shared/errors";
+import { seasonalityOutput } from "@/contracts/seasonality";
 import { marketIndicatorIdSchema, marketSnapshotOutput, type MarketIndicator, type MarketIndicatorId } from "@/contracts/shared/market";
 import { addDaysToKey, bogotaDateKey } from "@/core/time/bogota";
 import type { NewsResponse } from "@/infrastructure/sources/rss/service";
 import type { Actor } from "@/server/context";
 import type { Db } from "@/server/db/client";
 import { getHistory } from "@/server/history/history";
+import { getSeasonality } from "@/server/history/seasonality";
 import { getMarketSnapshot } from "@/server/market/snapshot";
 import { listOperations } from "@/server/operations/operations";
 import { listContracts, pricingDetail } from "@/server/pricing/admin";
@@ -138,7 +140,15 @@ export function createCoffeeTools(actor: Actor, deps: CoffeeToolDeps): ToolSet {
       ({ indicator, days: window }) => history(indicator, window),
     ),
 
-    get_alerts: readTool("get_alerts", "Alerts of the company: current ones and the latest past ones, with the reason when there is no signal.", z.object({}), async () => {
+    get_seasonality: readTool(
+      "get_seasonality",
+      "Seasonality of FNC_FR94, TRM or KC_CLOSE by calendar month (average and change against the previous month, with the number of years), and the coffee harvest calendars of Colombia and Brazil with their source. A null average or change means the sample is too small (muestra insuficiente): never state a trend then. The calendars are not validated yet.",
+      z.object({ indicator: marketIndicatorIdSchema.default("FNC_FR94") }),
+      // The calendars stand on their own, so this is never empty.
+      async ({ indicator }) => ({ status: "ok", data: seasonalityOutput.parse(await getSeasonality(db, indicator, now())) }),
+    ),
+
+    get_alerts: readTool("get_alerts", "Alerts of the company: current ones and the latest past ones, with the reason when there is no signal, the historical frequency (N of M cases, never a certainty) and the backtest.", z.object({}), async () => {
       const alerts = alertsOutput.parse(await listAlerts(db, companyId, actor.email, now()));
       if (alerts.current.length + alerts.history.length === 0) return empty("No hay alertas registradas.");
       return { status: "ok", data: { current: alerts.current, history: alerts.history.slice(0, 20) } };

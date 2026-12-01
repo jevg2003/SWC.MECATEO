@@ -17,7 +17,7 @@ import { testActor } from "@/server/test-users";
 import { createCoffeeTools, type CoffeeToolDeps } from "./tools";
 
 const NOW = at("17:05");
-const USER_TOOLS = ["get_alerts", "get_market_snapshot", "get_news", "get_operations_summary", "get_price_band", "get_price_history", "get_trm", "search_documents"];
+const USER_TOOLS = ["get_alerts", "get_market_snapshot", "get_news", "get_operations_summary", "get_price_band", "get_price_history", "get_seasonality", "get_trm", "search_documents"];
 const ADMIN_ONLY = ["get_costs_and_contracts", "get_pmp_breakdown"];
 
 // Figures of the DEC-02 example (PMP, gross income, D, fixed costs, commission, margin) and names that must not travel.

@@ -21,6 +21,7 @@ const LABELS: Record<string, { running: string; done: string }> = {
   get_market_snapshot: { running: "Consultando los precios del café", done: "Consulté los precios del café" },
   get_trm: { running: "Consultando la TRM", done: "Consulté la TRM" },
   get_price_history: { running: "Consultando el historial", done: "Consulté el historial" },
+  get_seasonality: { running: "Consultando la estacionalidad", done: "Consulté la estacionalidad" },
   get_alerts: { running: "Consultando las alertas", done: "Consulté las alertas" },
   get_operations_summary: { running: "Consultando las operaciones", done: "Consulté las operaciones" },
   get_price_band: { running: "Consultando la banda de precio", done: "Consulté la banda de precio" },

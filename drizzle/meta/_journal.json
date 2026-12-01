@@ -64,6 +64,20 @@
       "when": 1796110179314,
       "tag": "0008_news",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796118883325,
+      "tag": "0009_harvest",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796118940582,
+      "tag": "0010_alert_evidence",
+      "breakpoints": true
     }
   ]
 }

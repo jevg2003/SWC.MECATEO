@@ -1,10 +1,11 @@
 import { and, asc, desc, eq } from "drizzle-orm";
-import type { Alerts, AlertView } from "@/contracts/alerts";
+import { alertEvidenceSchema, type Alerts, type AlertView } from "@/contracts/alerts";
 import type { CompanyId } from "@/contracts/shared/company";
 import { AppError } from "@/contracts/shared/errors";
 import { bogotaDateKey } from "@/core/time/bogota";
 import type { Db } from "../db/client";
 import { alert, alertSeen } from "./schema";
+import { alertTexts } from "./wording";
 
 /** shortcut: only the newest rows are listed (about three months); paginate when someone needs older ones. */
 const LISTED = 120;
@@ -24,7 +25,9 @@ export async function listAlerts(db: Db, companyId: CompanyId, userEmail: string
   const history: AlertView[] = [];
   const newest = new Set<string>();
   for (const { alert: row, seenAt } of rows) {
-    if (row.outcome !== "NO_SIGNAL" || row.noSignalReason === null) continue;
+    const evidence = alertEvidenceSchema.safeParse(row.evidence);
+    // A signal is never shown without its evidence.
+    if (row.outcome === "NO_SIGNAL" ? row.noSignalReason === null : !evidence.success) continue;
     const view: AlertView = {
       id: row.id,
       valueDate: row.valueDate,
@@ -32,6 +35,7 @@ export async function listAlerts(db: Db, companyId: CompanyId, userEmail: string
       use: row.use,
       outcome: row.outcome,
       noSignalReason: row.noSignalReason,
+      ...(evidence.success ? alertTexts(row.outcome, row.horizonDays, evidence.data) : { statement: null, backtestText: null, costNote: null }),
       validUntil: row.validUntil,
       seen: seenAt !== null,
     };
