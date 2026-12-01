@@ -4,13 +4,14 @@ import { AppError } from "@/contracts/shared/errors";
 import { probeSpec } from "@/app/api/_probe/route";
 import { parseEnv } from "../env";
 import type { AppUser } from "../context";
+import { testUser } from "../test-users";
 import { defineEndpoint, type EndpointDeps } from "./define-endpoint";
 
 const ORIGIN = "https://swc.example.co";
 const users: Record<string, AppUser> = {
-  "admin@x.co": { email: "admin@x.co", role: "ADMIN", active: true, loadsDailyPrice: false },
-  "user@x.co": { email: "user@x.co", role: "USER", active: true, loadsDailyPrice: false },
-  "off@x.co": { email: "off@x.co", role: "USER", active: false, loadsDailyPrice: false },
+  "admin@x.co": testUser("admin@x.co", "ADMIN"),
+  "user@x.co": testUser("user@x.co", "USER"),
+  "off@x.co": testUser("off@x.co", "USER", { active: false }),
 };
 
 function deps(env: Record<string, string> = {}): EndpointDeps {

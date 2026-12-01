@@ -41,7 +41,7 @@ function parseRow(source: ImportedRow): { input: OperationInput } | { issues: Ro
 
 export async function importPreview(db: Db, file: File, actor: Actor): Promise<ImportPreview> {
   const sources = await readImportFile(file, IMPORT_LIMITS);
-  const resolve = await createResolver(db);
+  const resolve = await createResolver(db, actor.companyId);
 
   const checked = [];
   for (const source of sources) {
@@ -51,7 +51,7 @@ export async function importPreview(db: Db, file: File, actor: Actor): Promise<I
   }
 
   const keys = checked.flatMap((c) => (c.resolution?.ok ? [c.resolution.row.dedupeKey] : []));
-  const stored = await repo.activeIdsByKey(db, keys);
+  const stored = await repo.activeIdsByKey(db, actor.companyId, keys);
   const seen = new Map<string, number>();
   const valid: OperationInput[] = [];
   const reported: ImportPreview["rows"] = [];
@@ -85,7 +85,7 @@ export async function importPreview(db: Db, file: File, actor: Actor): Promise<I
   }
 
   const expiresAt = new Date(Date.now() + PREVIEW_TTL_MS);
-  const batchId = await repo.insertImportBatch(db, {
+  const batchId = await repo.insertImportBatch(db, actor.companyId, {
     createdBy: actor.email,
     fileSha256: createHash("sha256").update(Buffer.from(await file.arrayBuffer())).digest("hex"),
     rows: valid,
@@ -97,26 +97,27 @@ export async function importPreview(db: Db, file: File, actor: Actor): Promise<I
 
 /** Must run inside a transaction: every row of the batch goes in, or none. Confirming twice creates nothing. */
 export async function importConfirm(db: Db, batchId: string, actor: Actor) {
-  const batch = await repo.lockImportBatch(db, batchId, actor.email);
+  const batch = await repo.lockImportBatch(db, actor.companyId, batchId, actor.email);
   if (!batch) throw new AppError("NOT_FOUND", "La vista previa no existe; suba el archivo de nuevo");
   if (batch.confirmedAt) return { created: 0, skipped: 0 };
   if (batch.expiresAt.getTime() <= Date.now()) throw new AppError("CONFLICT", EXPIRED_PREVIEW);
 
   const inputs = operationInputSchema.array().parse(batch.rows);
-  const resolve = await createResolver(db);
+  const resolve = await createResolver(db, actor.companyId);
   const rows: (ResolvedRow & { createdBy: string })[] = [];
   for (const input of inputs) {
     // Checked again: the catalog may have changed since the preview.
     const resolution = await resolve(input);
     if (resolution.ok) rows.push({ ...resolution.row, createdBy: actor.email, importBatchId: batch.id });
   }
-  const saved = await repo.insertOperations(db, rows);
+  const saved = await repo.insertOperations(db, actor.companyId, rows);
   await repo.insertOperationAudit(
     db,
+    actor.companyId,
     actor.email,
     "operation.import",
     saved.map((after) => ({ id: after.id, after })),
   );
-  await repo.markBatchConfirmed(db, batch.id);
+  await repo.markBatchConfirmed(db, actor.companyId, batch.id);
   return { created: saved.length, skipped: inputs.length - saved.length };
 }

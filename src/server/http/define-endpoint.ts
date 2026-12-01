@@ -51,8 +51,7 @@ export function defineEndpoint<I extends z.ZodType, O extends Partial<Record<Rol
       if (!isAllowedOrigin(request, env.APP_ORIGIN)) return fail(403, "FORBIDDEN", "Origen no permitido");
 
       const who = await resolveActor(request.headers, env, findUserByEmail);
-      if (who.type === "anonymous") return fail(401, "UNAUTHENTICATED", "Sesión requerida");
-      if (who.type === "pending") return fail(403, "PENDING_REGISTRATION", "Pendiente de alta");
+      if (who.type === "denied") return fail(who.denial.status, who.denial.code, who.denial.message);
       role = who.actor.role;
       const outputSchema = spec.output[role];
       if (!spec.roles.includes(who.actor.role) || !outputSchema) return fail(403, "FORBIDDEN", "Sin permiso");

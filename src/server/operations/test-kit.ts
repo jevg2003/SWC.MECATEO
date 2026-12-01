@@ -3,8 +3,10 @@ import { desc, like } from "drizzle-orm";
 import { COLUMNS, type Column } from "@/core/operations/import-row";
 import type { TxContext } from "../db/client";
 import { auditLog } from "../db/schema";
-import type { AppUser } from "../context";
+import type { Role } from "../context";
+import { initialCompanyId } from "../db/test-db";
 import { parseEnv } from "../env";
+import { testUser } from "../test-users";
 import { defineEndpoint, type EndpointDeps } from "../http/define-endpoint";
 import { operationEndpoints } from "./endpoints";
 
@@ -13,17 +15,19 @@ export const ADMIN = "admin@ops.co";
 export const USER = "user@ops.co";
 export const OTHER = "other@ops.co";
 
-const users: Record<string, AppUser> = Object.fromEntries(
-  [ADMIN, USER, OTHER].map((email) => [email, { email, role: email === ADMIN ? "ADMIN" : "USER", active: true, loadsDailyPrice: false }]),
-);
-const deps: EndpointDeps = {
-  env: parseEnv({ NODE_ENV: "test", DATABASE_URL: "postgres://localhost/x", APP_ORIGIN: ORIGIN }),
-  findUserByEmail: async (email) => users[email] ?? null,
-};
+const roles: Record<string, Role> = { [ADMIN]: "ADMIN", [USER]: "USER", [OTHER]: "USER" };
+const env = parseEnv({ NODE_ENV: "test", DATABASE_URL: "postgres://localhost/x", APP_ORIGIN: ORIGIN });
+
+/** The three people, all members of the initial company. */
+const depsFor = (tx: TxContext): EndpointDeps => ({
+  env,
+  findUserByEmail: async (email) => (roles[email] ? testUser(email, roles[email], { companyId: await initialCompanyId(tx.db) }) : null),
+});
 
 /** Every endpoint of the feature, running inside the transaction of one test. */
 export function api(tx: TxContext) {
   const endpoints = operationEndpoints((work) => work(tx.db));
+  const deps = depsFor(tx);
   const call = async (spec: unknown, email: string, init: { method?: string; body?: BodyInit; headers?: Record<string, string> } = {}) => {
     const headers: Record<string, string> = { "x-access-email": email, ...(init.headers ?? { "sec-fetch-site": "same-origin" }) };
     if (typeof init.body === "string") headers["content-type"] = "application/json";

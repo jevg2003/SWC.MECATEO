@@ -25,13 +25,13 @@ export function assertCanLoadDailyPrice(actor: Actor): void {
   if (actor.role !== "ADMIN" && !actor.loadsDailyPrice) throw new AppError("FORBIDDEN", "Sin permiso para cargar el precio diario");
 }
 
-async function warningsFor(db: Db, input: DailyQuotesInput): Promise<QuoteWarning[]> {
+async function warningsFor(db: Db, input: DailyQuotesInput, actor: Actor): Promise<QuoteWarning[]> {
   const warnings: QuoteWarning[] = [];
   const holidays = await db.select({ date: holiday.date }).from(holiday).where(eq(holiday.date, input.valueDate));
   if (!isBusinessDay(input.valueDate, new Set(holidays.map((h) => h.date)))) {
     warnings.push({ kind: "NON_BUSINESS_DAY", message: `${input.valueDate} es fin de semana o festivo: el contrato C no cierra ese día` });
   }
-  const { variationWarningPct } = await readSetting(db, "market.sources");
+  const { variationWarningPct } = await readSetting(db, actor.companyId, "market.sources");
   for (const line of LINES) {
     const previous = await previousQuote(db, line.indicator, input.valueDate);
     if (!previous) continue;
@@ -54,7 +54,7 @@ async function warningsFor(db: Db, input: DailyQuotesInput): Promise<QuoteWarnin
 export async function saveDailyQuotes(tx: TxContext, boss: Pick<PgBoss, "send">, input: DailyQuotesInput, actor: Actor): Promise<DailyQuotesResult> {
   assertCanLoadDailyPrice(actor);
   if (!input.confirm) {
-    const warnings = await warningsFor(tx.db, input);
+    const warnings = await warningsFor(tx.db, input, actor);
     const [first, ...rest] = warnings;
     if (first) return { status: "NEEDS_CONFIRMATION", warnings: [first, ...rest] };
   }

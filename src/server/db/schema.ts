@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { bigserial, boolean, check, customType, date, index, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, serial, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { company, companyIdColumn } from "./company-schema";
 
 // Plan §3.3. F0 shipped app_user/quote/trm_rate; F1-3 adds raw_capture, holiday, setting and audit_log.
 
@@ -12,12 +13,30 @@ export const appUser = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     email: text("email").notNull(),
-    role: roleEnum("role").notNull(),
+    /** Unused since multi-company: the role lives in company_member. Dropped by a later migration. */
+    role: roleEnum("role").notNull().default("USER"),
     active: boolean("active").notNull().default(true),
     loadsDailyPrice: boolean("loads_daily_price").notNull().default(false),
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
   },
-  (t) => [uniqueIndex("app_user_email_lower_key").on(sql`lower(${t.email})`)],
+  (t) => [uniqueIndex("app_user_email_lower_key").on(sql`lower(${t.email})`), unique("app_user_email_key").on(t.email)],
+);
+
+/** The role is per company: the same person can be ADMIN in one and USER in another. */
+export const companyMember = pgTable(
+  "company_member",
+  {
+    companyId: companyIdColumn().notNull(),
+    email: text("email")
+      .notNull()
+      .references(() => appUser.email, { onDelete: "cascade", onUpdate: "cascade" }),
+    role: roleEnum("role").notNull(),
+    loadsDailyPrice: boolean("loads_daily_price").notNull().default(false),
+    active: boolean("active").notNull().default(true),
+    invitedBy: text("invited_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.companyId, t.email] })],
 );
 
 export const quote = pgTable(
@@ -67,7 +86,7 @@ export const holiday = pgTable("holiday", {
   calendarVersion: text("calendar_version").notNull(),
 });
 
-/** Versioned settings: a change inserts a row with a new valid_from, never overwrites (plan §3.3). */
+/** Versioned settings: a change inserts a row with a new valid_from, never overwrites (plan §3.3). Only the global keys. */
 export const setting = pgTable(
   "setting",
   {
@@ -81,9 +100,26 @@ export const setting = pgTable(
   (t) => [unique("setting_key_valid_from_key").on(t.key, t.validFrom)],
 );
 
+/** The same, for the keys each company owns. */
+export const companySetting = pgTable(
+  "company_setting",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: companyIdColumn().notNull(),
+    key: text("key").notNull(),
+    value: jsonb("value").notNull(),
+    validFrom: timestamp("valid_from", { withTimezone: true }).notNull().defaultNow(),
+    provenance: jsonb("provenance"),
+    editedBy: text("edited_by"),
+  },
+  (t) => [unique("company_setting_company_key_valid_from_key").on(t.companyId, t.key, t.validFrom)],
+);
+
 /** Insert-only (plan §11). */
 export const auditLog = pgTable("audit_log", {
   id: bigserial("id", { mode: "number" }).primaryKey(),
+  /** Null for platform events: market data and the global catalog. */
+  companyId: companyIdColumn(),
   actor: text("actor").notNull(),
   action: text("action").notNull(),
   entity: text("entity").notNull(),
@@ -112,6 +148,18 @@ export const unit = pgTable(
   (t) => [check("unit_kg_per_unit_positive", sql`${t.kgPerUnit} > 0`)],
 );
 
+export const companyCoffeeType = pgTable(
+  "company_coffee_type",
+  {
+    companyId: companyIdColumn().notNull(),
+    code: text("code")
+      .notNull()
+      .references(() => coffeeType.code, { onDelete: "cascade" }),
+    enabled: boolean("enabled").notNull().default(true),
+  },
+  (t) => [primaryKey({ columns: [t.companyId, t.code] })],
+);
+
 /** One row per FR and version. A change inserts a whole new version; older rows are never touched. */
 export const yieldTableRow = pgTable(
   "yield_table_row",
@@ -129,6 +177,7 @@ export const yieldTableRow = pgTable(
 // F3 operations (DEC-07). `coffee_type` has no cascade: a type in use can only be deactivated.
 export const importBatch = pgTable("import_batch", {
   id: uuid("id").primaryKey().defaultRandom(),
+  companyId: companyIdColumn().notNull(),
   createdBy: text("created_by").notNull(),
   fileSha256: text("file_sha256").notNull(),
   /** The valid rows, normalised; validated again on read. */
@@ -143,6 +192,7 @@ export const operation = pgTable(
   "operation",
   {
     id: serial("id").primaryKey(),
+    companyId: companyIdColumn().notNull(),
     date: date("date").notNull(),
     operationType: text("operation_type", { enum: ["COMPRA", "VENTA"] }).notNull(),
     coffeeType: text("coffee_type").notNull().references(() => coffeeType.code),
@@ -175,10 +225,11 @@ export const operation = pgTable(
     voidReason: text("void_reason"),
   },
   (t) => [
-    uniqueIndex("operation_dedupe_key_active_key").on(t.dedupeKey).where(sql`${t.voidedAt} is null`),
-    index("operation_date_idx").on(t.date, t.id),
+    uniqueIndex("operation_dedupe_key_active_key").on(t.companyId, t.dedupeKey).where(sql`${t.voidedAt} is null`),
+    index("operation_date_idx").on(t.companyId, t.date, t.id),
   ],
 );
 
+export { company };
 export * from "../signals/schema";
 export * from "../pricing/schema";

@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { marketSnapshotOutput } from "@/contracts/shared/market";
 import { quote, trmRate } from "../db/schema";
 import { hasTestDb, useTestDb } from "../db/test-db";
+import { testActor } from "../test-users";
 import { getMarketSnapshot } from "./snapshot";
 
-const admin = { email: "admin@x.co", role: "ADMIN", loadsDailyPrice: false } as const;
+const admin = testActor("admin@x.co", "ADMIN");
 // Monday 2026-12-07 at 19:00 Bogota: the last closed business day is that Monday.
 const now = new Date("2026-12-08T00:00:00Z");
 

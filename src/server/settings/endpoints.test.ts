@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
 import * as catalog from "../catalog/endpoints";
 import type { AppUser } from "../context";
+import { testUser } from "../test-users";
 import { parseEnv } from "../env";
 import { defineEndpoint, type EndpointDeps } from "../http/define-endpoint";
 import { saveSettingEndpoint, settingsEndpoint } from "./endpoints";
 
 const ORIGIN = "https://swc.example.co";
 const users: Record<string, AppUser> = {
-  "admin@x.co": { email: "admin@x.co", role: "ADMIN", active: true, loadsDailyPrice: false },
-  "user@x.co": { email: "user@x.co", role: "USER", active: true, loadsDailyPrice: true },
+  "admin@x.co": testUser("admin@x.co", "ADMIN"),
+  "user@x.co": testUser("user@x.co", "USER", { loadsDailyPrice: true }),
 };
 const deps: EndpointDeps = {
   env: parseEnv({ NODE_ENV: "test", DATABASE_URL: "postgres://localhost/x", APP_ORIGIN: ORIGIN }),

@@ -15,7 +15,7 @@ const takeTurn = (tx: TxContext) => tx.executeSql("select pg_advisory_xact_lock(
 export async function emptyPricing(tx: TxContext): Promise<void> {
   await takeTurn(tx);
   for (const table of ["user_band", "pmp_result", "sale_contract", "cost_structure", "quote", "trm_rate"]) await tx.executeSql(`delete from ${table}`);
-  await tx.executeSql("delete from setting where key = 'pricing.band'");
+  await tx.executeSql("delete from company_setting where key = 'pricing.band'");
 }
 
 export async function seedMarket(tx: TxContext, values: { fnc?: string; kc?: string; trm?: string | null } = {}): Promise<void> {

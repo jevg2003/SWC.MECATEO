@@ -47,8 +47,9 @@ export async function registerJobs(boss: PgBoss): Promise<void> {
     console.log(`[signals.evaluate] wrote ${written} alerts`);
   });
   await boss.work(PRICING_SNAPSHOT_QUEUE, async ([job]) => {
-    const { valueDate, publish } = await runSnapshotJob(getDb(), job?.data, new Date());
+    const { valueDate, publish, failure } = await runSnapshotJob(getDb(), job?.data, new Date());
     if (publish) await boss.send(BAND_PUBLISH_QUEUE, { valueDate }, { singletonKey: `band:${valueDate}` });
+    if (failure) throw failure;
   });
   await boss.schedule(BAND_PUBLISH_QUEUE, "0 17 * * 1-5", null, { tz: JOBS_TZ, singletonKey: BAND_PUBLISH_QUEUE });
   await boss.work(BAND_PUBLISH_QUEUE, async ([job]) => {

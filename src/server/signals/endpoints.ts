@@ -9,7 +9,7 @@ export const listAlertsEndpoint = {
   output: { ADMIN: alertsOutput, USER: alertsOutput },
   async handler({ actor }) {
     const { getDb } = await import("../db/client");
-    return listAlerts(getDb(), actor.email, new Date());
+    return listAlerts(getDb(), actor.companyId, actor.email, new Date());
   },
 } satisfies EndpointSpec<typeof alertsInput, { ADMIN: typeof alertsOutput; USER: typeof alertsOutput }>;
 
@@ -21,6 +21,6 @@ export const markAlertSeenEndpoint = {
   async handler({ input, actor }) {
     const { getDb } = await import("../db/client");
     // The email comes from the verified identity, never from the request body.
-    return markSeen(getDb(), actor.email, input.alertId);
+    return markSeen(getDb(), actor.companyId, actor.email, input.alertId);
   },
 } satisfies EndpointSpec<typeof markSeenInput, { ADMIN: typeof markSeenOutput; USER: typeof markSeenOutput }>;

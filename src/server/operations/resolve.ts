@@ -1,4 +1,5 @@
 import { Decimal } from "decimal.js";
+import type { CompanyId } from "@/contracts/shared/company";
 import type { RowNote } from "@/contracts/operations";
 import { SETTING_SCHEMAS } from "@/contracts/settings";
 import { CoffeeUnitConverter, UnitError } from "@/core/catalog/converter";
@@ -7,10 +8,11 @@ import { UNIT_CATALOG_CODE, type OperationInput } from "@/core/operations/import
 import { addDaysToKey, bogotaDateKey, bogotaStartOfDay } from "@/core/time/bogota";
 import { listCatalog } from "../db/catalog-repository";
 import type { Db } from "../db/client";
-import { settingInForce, type NewOperation } from "../db/operations-repository";
+import type { NewOperation } from "../db/operations-repository";
+import { settingInForce } from "../db/settings-repository";
 import { trmForDate } from "../db/trm-repository";
 
-export type ResolvedRow = Omit<NewOperation, "createdBy">;
+export type ResolvedRow = Omit<NewOperation, "createdBy" | "companyId">;
 export type Resolution = { ok: true; row: ResolvedRow; warnings: RowNote[] } | { ok: false; issues: RowNote[] };
 
 const canonical = (value: string) => new Decimal(value).toFixed();
@@ -24,7 +26,7 @@ function dedupeKeyOf(input: OperationInput, kg: string): string {
 }
 
 /** Checks a parsed row against the catalog and fills what DEC-07 takes by default. One instance per request. */
-export async function createResolver(db: Db, now = new Date()) {
+export async function createResolver(db: Db, companyId: CompanyId, now = new Date()) {
   const catalog = await listCatalog(db);
   const converter = new CoffeeUnitConverter(unitSchema.array().parse(catalog.units.filter((u) => u.active)));
   const today = bogotaDateKey(now);
@@ -34,7 +36,7 @@ export async function createResolver(db: Db, now = new Date()) {
   async function baseFr(date: string) {
     let fr = baseFrs.get(date);
     if (!fr) {
-      const stored = await settingInForce(db, "yield.base", bogotaStartOfDay(addDaysToKey(date, 1)));
+      const stored = await settingInForce(db, companyId, "yield.base", bogotaStartOfDay(addDaysToKey(date, 1)));
       fr = SETTING_SCHEMAS["yield.base"].parse(stored ?? {}).baseFr;
       baseFrs.set(date, fr);
     }

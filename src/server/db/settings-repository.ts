@@ -1,17 +1,53 @@
-import { desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, lte, sql } from "drizzle-orm";
+import type { CompanyId } from "@/contracts/shared/company";
 import type { Db } from "./client";
-import { setting } from "./schema";
+import { companyMember, companySetting, setting } from "./schema";
 
-export async function latestSetting(db: Db, key: string) {
-  const [row] = await db.select().from(setting).where(eq(setting.key, key)).orderBy(desc(setting.validFrom)).limit(1);
+/** Market data sources are one for everybody; every other key belongs to a company. */
+const GLOBAL_KEYS: readonly string[] = ["market.sources"];
+
+async function newestSetting(db: Db, companyId: CompanyId, key: string, until?: Date) {
+  const global = GLOBAL_KEYS.includes(key);
+  const table = global ? setting : companySetting;
+  const [row] = await db
+    .select({ value: table.value })
+    .from(table)
+    .where(and(eq(table.key, key), global ? undefined : eq(companySetting.companyId, companyId), until && lte(table.validFrom, until)))
+    .orderBy(desc(table.validFrom))
+    .limit(1);
   return row ?? null;
 }
 
+export const latestSetting = (db: Db, companyId: CompanyId, key: string) => newestSetting(db, companyId, key);
+
+/** The newest stored value of a setting that was already in force before `instant`. */
+export const settingInForce = async (db: Db, companyId: CompanyId, key: string, instant: Date): Promise<unknown> =>
+  (await newestSetting(db, companyId, key, instant))?.value;
+
 /** Append-only. clock_timestamp(), not now(): two saves in one transaction must not collide. */
-export async function insertSetting(db: Db, key: string, value: unknown, editedBy: string): Promise<void> {
-  await db.insert(setting).values({ key, value, editedBy, validFrom: sql`clock_timestamp()` });
+export async function insertSetting(db: Db, companyId: CompanyId, key: string, value: unknown, editedBy: string): Promise<void> {
+  const row = { key, value, editedBy, validFrom: sql`clock_timestamp()` };
+  if (GLOBAL_KEYS.includes(key)) await db.insert(setting).values(row);
+  else await db.insert(companySetting).values({ ...row, companyId });
 }
 
-export async function settingHistory(db: Db, limit: number) {
-  return db.select().from(setting).orderBy(desc(setting.validFrom)).limit(limit);
+/** Newest first: the company's own changes plus the global ones. */
+export async function settingHistory(db: Db, companyId: CompanyId, limit: number) {
+  const own = await db
+    .select({ key: companySetting.key, value: companySetting.value, editedBy: companySetting.editedBy, validFrom: companySetting.validFrom })
+    .from(companySetting)
+    .where(eq(companySetting.companyId, companyId))
+    .orderBy(desc(companySetting.validFrom))
+    .limit(limit);
+  const global = await db.select().from(setting).orderBy(desc(setting.validFrom)).limit(limit);
+  const members = await db.select({ email: companyMember.email }).from(companyMember).where(eq(companyMember.companyId, companyId));
+  const emails = new Set(members.map((m) => m.email.toLowerCase()));
+  // Who of another company changed a global setting is not this company's business.
+  const shared = global.map(({ key, value, editedBy, validFrom }) => ({
+    key,
+    value,
+    editedBy: editedBy && emails.has(editedBy.toLowerCase()) ? editedBy : null,
+    validFrom,
+  }));
+  return [...own, ...shared].sort((a, b) => b.validFrom.getTime() - a.validFrom.getTime()).slice(0, limit);
 }

@@ -1,62 +1,77 @@
-# Usuarios y roles
+# Usuarios, empresas y roles
 
-La identidad la da Cloudflare Access (código de un solo uso por correo). La autorización la da la tabla `app_user` de la aplicación (DEC-11, DEC-29). Quien pasa Access pero no está en la tabla, o está inactivo, recibe 403 «Pendiente de alta» y ningún dato.
+La identidad la da Cloudflare Access (código de un solo uso por correo). La autorización la da la aplicación (DEC-11, DEC-29): `app_user` dice quién es la persona y `company_member` a qué empresas pertenece y con qué rol. Quien pasa Access pero no está en `app_user`, está inactivo o no tiene ninguna membresía activa recibe 403 «Pendiente de alta» y ningún dato.
+
+El rol es **por empresa**: una persona puede ser `ADMIN` en una y `USER` en otra.
 
 | Rol | Puede |
 |---|---|
-| `ADMIN` | Todo, incluido cargar el precio diario FNC. |
-| `USER` | Ver el tablero. Con `loads_daily_price = true` también carga el precio diario FNC (formulario de `/mercado`). |
+| `ADMIN` | Todo dentro de su empresa, incluido cargar el precio diario FNC. |
+| `USER` | Ver el tablero de su empresa. Con `loads_daily_price = true` también carga el precio diario FNC (formulario de `/mercado`). |
 
-Regla: siempre debe quedar al menos un `ADMIN` activo. Se recomiendan dos.
+La empresa activa es la de la cookie `swc-company`. Una cookie de una empresa ajena responde 403. Sin cookie se usa la única membresía; con varias, responde 403 «Elija una empresa» (el selector todavía no existe).
+
+Operaciones, importaciones, costos, contratos, cálculos, bandas, alertas y los ajustes `pricing.band`, `yield.base` y `alerts.thresholds` son de cada empresa. Son comunes a todas: precios de mercado, TRM, festivos, catálogo, tabla de rendimiento y el ajuste `market.sources`.
+
+Regla: cada empresa conserva al menos un `ADMIN` activo. Se recomiendan dos.
 
 ## Primer arranque
 
-Ponga uno o dos correos en `BOOTSTRAP_ADMIN_EMAILS` (separados por coma). En la primera petición, la aplicación los crea como `ADMIN` **solo si la tabla no tiene ningún `ADMIN`**, activo o inactivo. Si ya existe uno, la variable no hace nada y se puede quitar.
+La migración crea la empresa inicial (`slug` `cafe-cali`) y le pasa los usuarios y datos que ya existían. Ponga uno o dos correos en `BOOTSTRAP_ADMIN_EMAILS` (separados por coma). En la primera petición, la aplicación los hace `ADMIN` de esa empresa **solo si no tiene ningún `ADMIN`**, activo o inactivo. Si ya existe uno, la variable no hace nada y se puede quitar.
 
 ## Dar de alta un usuario
 
 Son dos pasos y los dos hacen falta:
 
 1. Agregar el correo a la política de la aplicación en Cloudflare Access (Zero Trust > Access > Applications > la app > Policies).
-2. Crear el usuario en la base de datos (conexión a Postgres de Dokploy o local, `psql "$DATABASE_URL"`):
+2. Crear la persona y su membresía en la base de datos (conexión a Postgres de Dokploy o local, `psql "$DATABASE_URL"`):
 
 ```sql
--- Usuario que solo consulta
-INSERT INTO app_user (email, role) VALUES ('persona@empresa.co', 'USER');
+INSERT INTO app_user (email) VALUES ('persona@empresa.co') ON CONFLICT DO NOTHING;
 
--- Usuario que además carga el precio diario FNC
-INSERT INTO app_user (email, role, loads_daily_price) VALUES ('carga@empresa.co', 'USER', true);
-
--- Administrador
-INSERT INTO app_user (email, role) VALUES ('admin@empresa.co', 'ADMIN');
+-- role: 'ADMIN' o 'USER'. loads_daily_price = true para quien además carga el precio diario FNC.
+INSERT INTO company_member (company_id, email, role, loads_daily_price)
+SELECT c.id, u.email, 'USER', false
+FROM company c, app_user u
+WHERE c.slug = 'cafe-cali' AND lower(u.email) = lower('persona@empresa.co');
 ```
 
-El correo no distingue mayúsculas (índice único sobre `lower(email)`): un segundo `INSERT` del mismo correo falla.
+El correo no distingue mayúsculas (índice único sobre `lower(email)`). `INSERT 0 0` en la segunda sentencia significa que no se encontró la empresa o el correo.
+
+Las columnas `app_user.role` y `app_user.loads_daily_price` ya no se leen; una migración posterior las borra.
 
 ## Cambiar la marca de carga del precio diario
 
 ```sql
-UPDATE app_user SET loads_daily_price = true WHERE lower(email) = lower('persona@empresa.co');
+UPDATE company_member SET loads_daily_price = true
+WHERE lower(email) = lower('persona@empresa.co')
+  AND company_id = (SELECT id FROM company WHERE slug = 'cafe-cali');
 ```
 
 ## Desactivar un usuario
 
-No borre filas: desactívelas. Esta sentencia no desactiva al último `ADMIN` activo (la misma regla que aplica la función `setAppUserActive`, que responde `LAST_ADMIN`):
+No borre filas: desactívelas. Para quitarlo de una empresa (esta sentencia no desactiva al último `ADMIN` activo, la misma regla que `setMemberActive`, que responde `LAST_ADMIN`):
 
 ```sql
-UPDATE app_user u SET active = false
-WHERE lower(u.email) = lower('persona@empresa.co')
-  AND (u.role <> 'ADMIN' OR EXISTS (
-    SELECT 1 FROM app_user o
-    WHERE o.role = 'ADMIN' AND o.active AND lower(o.email) <> lower(u.email)
+UPDATE company_member m SET active = false
+WHERE lower(m.email) = lower('persona@empresa.co')
+  AND m.company_id = (SELECT id FROM company WHERE slug = 'cafe-cali')
+  AND (m.role <> 'ADMIN' OR EXISTS (
+    SELECT 1 FROM company_member o JOIN app_user u ON u.email = o.email
+    WHERE o.company_id = m.company_id AND o.role = 'ADMIN' AND o.active AND u.active
+      AND lower(o.email) <> lower(m.email)
   ));
 -- "UPDATE 0" con un ADMIN significa que era el último activo: primero active o cree otro ADMIN.
 ```
 
-Quite también el correo de la política de Access.
+Para bloquearlo en todas las empresas: `UPDATE app_user SET active = false WHERE lower(email) = lower('persona@empresa.co');` (revise antes que no sea el único `ADMIN` de alguna). Quite también el correo de la política de Access.
 
 ## Consultar quién está registrado
 
 ```sql
-SELECT email, role, active, loads_daily_price, last_seen_at FROM app_user ORDER BY role, email;
+SELECT c.slug, u.email, m.role, m.loads_daily_price, m.active AS membresia_activa, u.active AS usuario_activo
+FROM app_user u
+LEFT JOIN company_member m ON m.email = u.email
+LEFT JOIN company c ON c.id = m.company_id
+ORDER BY c.slug, m.role, u.email;
 ```

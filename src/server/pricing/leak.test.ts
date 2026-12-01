@@ -1,8 +1,15 @@
 import { readdirSync, existsSync, readFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { operationInputSchema } from "@/contracts/operations";
+import type { CompanyId } from "@/contracts/shared/company";
 import type { TxContext } from "../db/client";
-import { hasTestDb, useTestDb } from "../db/test-db";
+import { createTestCompany, hasTestDb, initialCompanyId, useTestDb } from "../db/test-db";
+import { operationEndpoints } from "../operations/endpoints";
+import { createOperation } from "../operations/operations";
+import { purchase } from "../operations/test-kit";
+import { evaluateSignals } from "../signals/evaluate";
+import { TEST_COMPANY, testActor, testUser } from "../test-users";
 import { parseEnv } from "../env";
 import { defineEndpoint, type EndpointSpec } from "../http/define-endpoint";
 import { pricingDetail, saveContract, saveCosts } from "./admin";
@@ -11,7 +18,8 @@ import { at, DAY, emptyPricing, exampleCosts, intlContract, nationalContract, se
 
 /** F4-5: nothing a USER can reach carries the contract, costs, margin or the exact price. */
 
-const state = vi.hoisted(() => ({ tx: undefined as TxContext | undefined, pool: { leakTest: true } }));
+// `company` is the one the caller of the next request belongs to.
+const state = vi.hoisted(() => ({ tx: undefined as TxContext | undefined, company: undefined as CompanyId | undefined, pool: { leakTest: true } }));
 // Handlers run on the test transaction, so the seeded canaries are visible and rolled back afterwards.
 vi.mock("../db/client", async (original) => {
   const real = await original<typeof import("../db/client")>();
@@ -63,7 +71,7 @@ const env = parseEnv({ NODE_ENV: "test", DATABASE_URL: "postgres://localhost/x",
 const as = (role: "ADMIN" | "USER") => ({
   env,
   // loads_daily_price on: the widest USER there is.
-  findUserByEmail: async () => ({ email: "u@x.co", role, active: true, loadsDailyPrice: true }),
+  findUserByEmail: async () => testUser("u@x.co", role, { loadsDailyPrice: true, companyId: state.company ?? TEST_COMPANY }),
 });
 
 async function call(spec: Spec, input: unknown, role: "ADMIN" | "USER" = "USER") {
@@ -140,6 +148,7 @@ describe.skipIf(!hasTestDb)("F4-5 leak contract (Postgres)", () => {
     try {
       await rollback(async (tx) => {
         state.tx = tx;
+        state.company = await initialCompanyId(tx.db);
         await seed(tx);
         await check();
       });
@@ -157,19 +166,24 @@ describe.skipIf(!hasTestDb)("F4-5 leak contract (Postgres)", () => {
     return bands;
   }
 
+  async function price(tx: TxContext, company: CompanyId, marginPct: string, contracts = [intlContract, nationalContract]) {
+    await saveCosts(tx.db, company, exampleCosts(marginPct), "a@x.co", at("08:00"));
+    for (const contract of contracts) await saveContract(tx.db, company, { contract }, "a@x.co", at("08:00"));
+  }
+
+  /** The caller's company, plus a second one with figures of its own. */
   const seeded = async (tx: TxContext) => {
     await emptyPricing(tx);
     await seedMarket(tx);
-    await saveCosts(tx.db, exampleCosts(), "a@x.co", at("08:00"));
-    await saveContract(tx.db, { contract: intlContract }, "a@x.co", at("08:00"));
-    await saveContract(tx.db, { contract: nationalContract }, "a@x.co", at("08:00"));
+    await price(tx, state.company!, "5");
+    await price(tx, await createTestCompany(tx.db), "20", [{ ...intlContract, name: "CANARY-OTHER-COMPANY" }]);
     await runBandJob(tx.db, null, at("17:00"));
   };
 
   it("successful and invalid requests of a USER", () =>
     run(seeded, async () => {
       // The canaries really are in the database: the Administrator sees them.
-      expect(JSON.stringify(await pricingDetail(state.tx!.db))).toContain("1920819");
+      expect(JSON.stringify(await pricingDetail(state.tx!.db, state.company!))).toContain("1920819");
 
       const specs = await allSpecs();
       const band = specs.find((s) => s.name === "pricing.band")!;
@@ -194,11 +208,41 @@ describe.skipIf(!hasTestDb)("F4-5 leak contract (Postgres)", () => {
     run(emptyPricing, async () => {
       await userSweep((name) => VALID[name] ?? [{}]);
       await state.tx!.executeSql("delete from quote");
-      await saveCosts(state.tx!.db, exampleCosts(null), "a@x.co", at("08:00"));
+      await saveCosts(state.tx!.db, state.company!, exampleCosts(null), "a@x.co", at("08:00"));
       await seedMarket(state.tx!, { trm: null });
-      await saveContract(state.tx!.db, { contract: { ...intlContract, active: false } }, "a@x.co", at("08:00"));
+      await saveContract(state.tx!.db, state.company!, { contract: { ...intlContract, active: false } }, "a@x.co", at("08:00"));
       await userSweep((name) => VALID[name] ?? [{}]);
     }));
+
+  it("nothing of one company reaches the Administrator or the User of another", () =>
+    run(
+      async (tx) => {
+        await emptyPricing(tx);
+        await seedMarket(tx);
+        const owner = state.company!;
+        await price(tx, owner, "5");
+        await runBandJob(tx.db, null, at("17:00"));
+        await createOperation(tx.db, operationInputSchema.parse({ ...purchase, contraparte: "CANARY-FARMER" }), testActor("a@x.co", "ADMIN", { companyId: owner }));
+        await evaluateSignals(tx.db, at("17:30"));
+      },
+      async () => {
+        const owner = state.company!;
+        const ids = (await state.tx!.executeSql("select id::text from alert where company_id = $1 union select contract_id::text from sale_contract where company_id = $1", [owner])).rows.map((row) => (row as { id: string }).id);
+        expect(ids.length).toBeGreaterThanOrEqual(4);
+        state.company = await createTestCompany(state.tx!.db);
+        const specs = [...(await allSpecs()), ...(Object.values(operationEndpoints()) as unknown as Spec[])];
+        for (const role of ["ADMIN", "USER"] as const) {
+          for (const spec of specs.filter((s) => s.roles.includes(role))) {
+            for (const input of VALID[spec.name] ?? [{}]) {
+              const { status, text } = await call(spec, input, role);
+              const body = withoutInstants(text);
+              expect([spec.name, status < 500]).toEqual([spec.name, true]);
+              expect([...CANARIES, ...ids].filter((canary) => body.includes(canary)), `${spec.name} as ${role}: ${body}`).toEqual([]);
+            }
+          }
+        }
+      },
+    ));
 
   it("an internal failure stays opaque for a USER", () =>
     run(seeded, async () => {

@@ -2,17 +2,25 @@ import { describe, expect, it } from "vitest";
 import { dailyQuotesInput } from "@/contracts/shared/market";
 import type { AppUser } from "../context";
 import type { Env } from "../env";
+import { testUser } from "../test-users";
 import { requireRegistered } from "./require-user";
 
 const env = {} as Env;
 const request = new Request("http://localhost/api/news", { headers: { "x-access-email": "a@example.com" } });
-const user: AppUser = { email: "a@example.com", role: "USER", active: true, loadsDailyPrice: false };
+const user: AppUser = testUser("a@example.com", "USER");
 
 describe("requireRegistered", () => {
-  it.each([null, { ...user, active: false }])("answers 403 PENDING_REGISTRATION for %o", async (found) => {
+  it.each([null, { ...user, active: false }, { ...user, memberships: [] }])("answers 403 PENDING_REGISTRATION for %o", async (found) => {
     const denied = await requireRegistered(request, { env, findUserByEmail: async () => found });
     expect(denied?.status).toBe(403);
     expect(await denied?.json()).toEqual({ code: "PENDING_REGISTRATION", message: "Pendiente de alta" });
+  });
+
+  it("answers 403 to the cookie of a company the person does not belong to", async () => {
+    const foreign = new Request(request.url, { headers: { "x-access-email": "a@example.com", cookie: "swc-company=00000000-0000-4000-8000-000000000000" } });
+    const denied = await requireRegistered(foreign, { env, findUserByEmail: async () => user });
+    expect(denied?.status).toBe(403);
+    expect(await denied?.json()).toMatchObject({ code: "FORBIDDEN" });
   });
 
   it("lets a registered user through", async () => {

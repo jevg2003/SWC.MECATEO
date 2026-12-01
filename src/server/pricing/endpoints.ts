@@ -26,8 +26,8 @@ export const bandEndpoint = {
   input: bandInput,
   // Same whitelist for both roles: the Administrator reads figures through pricing.detail.
   output: { ADMIN: bandUserOutput, USER: bandUserOutput },
-  async handler({ input }) {
-    return readUserBand(await db(), input, new Date());
+  async handler({ input, actor }) {
+    return readUserBand(await db(), actor.companyId, input, new Date());
   },
 } satisfies EndpointSpec<typeof bandInput, { ADMIN: typeof bandUserOutput; USER: typeof bandUserOutput }>;
 
@@ -36,8 +36,8 @@ export const bandOptionsEndpoint = {
   roles: ["ADMIN", "USER"],
   input: bandOptionsInput,
   output: { ADMIN: bandOptionsOutput, USER: bandOptionsOutput },
-  async handler() {
-    return bandOptions(await db());
+  async handler({ actor }) {
+    return bandOptions(await db(), actor.companyId);
   },
 } satisfies EndpointSpec<typeof bandOptionsInput, { ADMIN: typeof bandOptionsOutput; USER: typeof bandOptionsOutput }>;
 
@@ -46,8 +46,8 @@ export const pricingDetailEndpoint = {
   roles: ["ADMIN"],
   input: adminEmptyInput,
   output: { ADMIN: pricingDetailOutput },
-  async handler() {
-    return pricingDetail(await db());
+  async handler({ actor }) {
+    return pricingDetail(await db(), actor.companyId);
   },
 } satisfies EndpointSpec<typeof adminEmptyInput, { ADMIN: typeof pricingDetailOutput }>;
 
@@ -56,8 +56,8 @@ export const contractsEndpoint = {
   roles: ["ADMIN"],
   input: adminEmptyInput,
   output: { ADMIN: contractsOutput },
-  async handler() {
-    return listContracts(await db());
+  async handler({ actor }) {
+    return listContracts(await db(), actor.companyId);
   },
 } satisfies EndpointSpec<typeof adminEmptyInput, { ADMIN: typeof contractsOutput }>;
 
@@ -68,7 +68,7 @@ export const saveContractEndpoint = {
   output: { ADMIN: saveContractOutput },
   async handler({ input, actor }) {
     const run = await transaction();
-    return run((tx) => saveContract(tx.db, input, actor.email, new Date()));
+    return run((tx) => saveContract(tx.db, actor.companyId, input, actor.email, new Date()));
   },
 } satisfies EndpointSpec<typeof saveContractInput, { ADMIN: typeof saveContractOutput }>;
 
@@ -77,8 +77,8 @@ export const previewContractEndpoint = {
   roles: ["ADMIN"],
   input: previewContractInput,
   output: { ADMIN: previewContractOutput },
-  async handler({ input }) {
-    return previewContract(await db(), input.contract, new Date());
+  async handler({ input, actor }) {
+    return previewContract(await db(), actor.companyId, input.contract, new Date());
   },
 } satisfies EndpointSpec<typeof previewContractInput, { ADMIN: typeof previewContractOutput }>;
 
@@ -89,6 +89,6 @@ export const saveCostsEndpoint = {
   output: { ADMIN: saveCostsOutput },
   async handler({ input, actor }) {
     const run = await transaction();
-    return run((tx) => saveCosts(tx.db, input.costs, actor.email, new Date()));
+    return run((tx) => saveCosts(tx.db, actor.companyId, input.costs, actor.email, new Date()));
   },
 } satisfies EndpointSpec<typeof saveCostsInput, { ADMIN: typeof saveCostsOutput }>;

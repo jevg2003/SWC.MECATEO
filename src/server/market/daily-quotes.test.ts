@@ -5,12 +5,13 @@ import { dailyQuotesInput } from "@/contracts/shared/market";
 import type { Actor } from "../context";
 import type { TxContext } from "../db/client";
 import { auditLog, quote } from "../db/schema";
-import { hasTestDb, useTestDb } from "../db/test-db";
+import { hasTestDb, initialCompanyId, useTestDb } from "../db/test-db";
+import { testActor } from "../test-users";
 import { createQueues, PRICING_SNAPSHOT_QUEUE } from "../jobs/queues";
 import { saveSetting } from "../settings/settings";
 import { saveDailyQuotes } from "./daily-quotes";
 
-const admin: Actor = { email: "admin@x.co", role: "ADMIN", loadsDailyPrice: false };
+const admin: Actor = testActor("admin@x.co", "ADMIN");
 // 2001-03-02 is a Friday, 2001-03-03 a Saturday, 2001-03-05 a Monday: far from real data.
 const form = (valueDate: string, fncFr94: string, confirm = false) =>
   dailyQuotesInput.parse({ valueDate, fncFr94, kcClose: "380.50", pasilla: "9000", confirm });
@@ -44,7 +45,7 @@ describe.skipIf(!hasTestDb)("saveDailyQuotes (Postgres + pg-boss)", () => {
 
   it("uses the variation threshold of the market.sources setting", () =>
     rollback(async (tx) => {
-      await saveSetting(tx.db, { key: "market.sources", value: { mode: "manual", writtenAuthorization: null, variationWarningPct: 10 } }, admin.email);
+      await saveSetting(tx.db, await initialCompanyId(tx.db), { key: "market.sources", value: { mode: "manual", writtenAuthorization: null, variationWarningPct: 10 } }, admin.email);
       await saveDailyQuotes(tx, boss, form("2001-03-02", "2000000"), admin);
       expect((await saveDailyQuotes(tx, boss, form("2001-03-05", "2130000"), admin)).status).toBe("SAVED");
     }));

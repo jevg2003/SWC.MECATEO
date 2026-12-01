@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
+import type { CompanyId } from "@/contracts/shared/company";
 import { bogotaDateKey, bogotaStartOfDay } from "@/core/time/bogota";
 import { isBusinessDay } from "@/core/time/business-calendar";
 import { bandLow } from "@/core/pricing/band";
@@ -19,13 +20,13 @@ export const PUBLISH_HOUR = 17;
 export const isAfterPublishTime = (now: Date) => now.getTime() >= bogotaStartOfDay(bogotaDateKey(now)).getTime() + PUBLISH_HOUR * 3_600_000;
 
 /** Everything a calculation reads from the database for one value date. */
-export async function loadPricingData(db: Db, valueDate: string) {
+export async function loadPricingData(db: Db, companyId: CompanyId, valueDate: string) {
   const quotes = await quotesOfDay(db, valueDate);
   const of = (indicator: string) => quotes.find((q) => q.indicator === indicator)?.value;
   const trm = await trmForDate(db, valueDate);
   const market: MarketInputs = { fncFr94: of("FNC_FR94"), kc: of("KC_CLOSE"), pasillaPrice: of("FNC_PASILLA"), trm: trm?.value };
   const { yieldTable } = await listCatalog(db);
-  const { publishedFr, stepCopCarga } = await readSetting(db, "pricing.band");
+  const { publishedFr, stepCopCarga } = await readSetting(db, companyId, "pricing.band");
   return {
     market,
     quoteVersions: Object.fromEntries(quotes.map((q) => [q.indicator, q.version])),
@@ -33,7 +34,7 @@ export async function loadPricingData(db: Db, valueDate: string) {
     yieldRows: yieldTable?.rows ?? [],
     publishedFr,
     step: stepCopCarga,
-    costs: await latestCosts(db),
+    costs: await latestCosts(db, companyId),
   };
 }
 
@@ -43,9 +44,9 @@ export const computeFor = (data: PricingData, contract: SaleContract, fr: number
   computeMaxPayablePrice({ contract, costs: data.costs.value, fr, market: data.market, yieldRows: data.yieldRows });
 
 /** Computes and stores one pmp_result per active contract and published FR. Same inputs, no new row. */
-export async function computeSnapshot(db: Db, valueDate: string) {
-  const data = await loadPricingData(db, valueDate);
-  const contracts = (await latestContracts(db)).filter((c) => c.value.active);
+export async function computeSnapshot(db: Db, companyId: CompanyId, valueDate: string) {
+  const data = await loadPricingData(db, companyId, valueDate);
+  const contracts = (await latestContracts(db, companyId)).filter((c) => c.value.active);
   const rows = contracts.flatMap((contract) => data.publishedFr.map((fr) => ({ contract, fr, result: computeFor(data, contract.value, fr) })));
   for (const { contract, fr, result } of rows) {
     const inputs = { fr, market: data.market, quoteVersions: data.quoteVersions, yieldVersion: data.yieldVersion };
@@ -53,6 +54,7 @@ export async function computeSnapshot(db: Db, valueDate: string) {
     await db
       .insert(pmpResult)
       .values({
+        companyId,
         valueDate,
         contractId: contract.contractId,
         ...versions,
@@ -94,9 +96,9 @@ export async function canPublish(db: Db, valueDate: string, now: Date): Promise<
  * counts the bands still waiting for market data. No row for an incomplete structure or an FR
  * without a yield table row.
  */
-export async function publishBands(db: Db, valueDate: string, now: Date): Promise<{ published: number; pending: number }> {
+export async function publishBands(db: Db, companyId: CompanyId, valueDate: string, now: Date): Promise<{ published: number; pending: number }> {
   if (!(await canPublish(db, valueDate, now))) return { published: 0, pending: 0 };
-  const { data, rows } = await computeSnapshot(db, valueDate);
+  const { data, rows } = await computeSnapshot(db, companyId, valueDate);
   const groups = Map.groupBy(rows, (r) => `${r.contract.value.coffeeType}|${r.fr}`);
   let published = 0;
   let pending = 0;
@@ -116,6 +118,7 @@ export async function publishBands(db: Db, valueDate: string, now: Date): Promis
     const inserted = await db
       .insert(userBand)
       .values({
+        companyId,
         valueDate,
         coffeeType: chosen.contract.value.coffeeType,
         fr: chosen.fr,

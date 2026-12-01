@@ -1,5 +1,6 @@
-import { desc, eq, max } from "drizzle-orm";
+import { and, desc, eq, max } from "drizzle-orm";
 import type { z } from "zod";
+import type { CompanyId } from "@/contracts/shared/company";
 import { priceResultSchema, type ContractPreview, type Contracts, type PricingDetail, type saveContractInput } from "@/contracts/pricing-admin";
 import { AppError } from "@/contracts/shared/errors";
 import type { CostStructure } from "@/core/pricing/cost-structure";
@@ -21,67 +22,67 @@ const LABELS: Record<MissingInput, string> = {
   yieldRow: "fila de la tabla de rendimiento",
 };
 
-export async function listContracts(db: Db): Promise<Contracts> {
-  const contracts = await latestContracts(db);
+export async function listContracts(db: Db, companyId: CompanyId): Promise<Contracts> {
+  const contracts = await latestContracts(db, companyId);
   return {
     contracts: contracts
       .map((c) => ({ contractId: c.contractId, version: c.version, validFrom: c.validFrom.toISOString(), editedBy: c.editedBy, value: c.value }))
       .sort((a, b) => a.value.name.localeCompare(b.value.name, "es")),
-    costs: await latestCosts(db),
+    costs: await latestCosts(db, companyId),
   };
 }
 
 /** Example calculation with the data of the latest loaded day (DEC-02). */
-export async function previewContract(db: Db, contract: SaleContract, now: Date): Promise<ContractPreview> {
+export async function previewContract(db: Db, companyId: CompanyId, contract: SaleContract, now: Date): Promise<ContractPreview> {
   const today = bogotaDateKey(now);
   const valueDate = (await latestQuoteDay(db, today)) ?? today;
-  const data = await loadPricingData(db, valueDate);
+  const data = await loadPricingData(db, companyId, valueDate);
   return { valueDate, rows: data.publishedFr.map((fr) => ({ fr, result: computeFor(data, contract, fr) })) };
 }
 
-async function recompute(db: Db, now: Date) {
+async function recompute(db: Db, companyId: CompanyId, now: Date) {
   const day = await latestQuoteDay(db, bogotaDateKey(now));
-  if (day) await computeSnapshot(db, day);
+  if (day) await computeSnapshot(db, companyId, day);
 }
 
 /** Must run inside a transaction. A contract with a missing input is never activated (F4-2). */
-export async function saveContract(db: Db, input: z.infer<typeof saveContractInput>, actor: string, now: Date) {
+export async function saveContract(db: Db, companyId: CompanyId, input: z.infer<typeof saveContractInput>, actor: string, now: Date) {
   const { coffeeTypes } = await listCatalog(db);
   if (!coffeeTypes.some((t) => t.code === input.contract.coffeeType)) throw new AppError("NOT_FOUND", "El tipo de café no existe");
   if (input.contract.active) {
-    const { rows } = await previewContract(db, input.contract, now);
+    const { rows } = await previewContract(db, companyId, input.contract, now);
     const missing = [...new Set(rows.flatMap((r) => (r.result.status === "MISSING_INPUT" ? r.result.missing : [])))];
     // A published FR without a table row only blocks when no FR at all can be computed.
     if (missing.some((m) => m !== "yieldRow") || rows.every((r) => r.result.status === "MISSING_INPUT")) {
       throw new AppError("CONFLICT", `No se puede activar, falta: ${missing.map((m) => LABELS[m]).join(", ")}`, { missing });
     }
   }
-  const { before, ...saved } = await insertContract(db, input.contractId, input.contract, actor);
-  await db.insert(auditLog).values({ actor, action: "contract.save", entity: `contract:${saved.contractId}`, before, after: input.contract });
-  await recompute(db, now);
+  const { before, ...saved } = await insertContract(db, companyId, input.contractId, input.contract, actor);
+  await db.insert(auditLog).values({ companyId, actor, action: "contract.save", entity: `contract:${saved.contractId}`, before, after: input.contract });
+  await recompute(db, companyId, now);
   return saved;
 }
 
 /** Must run inside a transaction. */
-export async function saveCosts(db: Db, costs: CostStructure, actor: string, now: Date) {
-  const before = await latestCosts(db);
-  const version = await insertCosts(db, costs, actor);
-  await db.insert(auditLog).values({ actor, action: "costs.save", entity: "cost_structure", before: before.value, after: costs });
-  await recompute(db, now);
+export async function saveCosts(db: Db, companyId: CompanyId, costs: CostStructure, actor: string, now: Date) {
+  const before = await latestCosts(db, companyId);
+  const version = await insertCosts(db, companyId, costs, actor);
+  await db.insert(auditLog).values({ companyId, actor, action: "costs.save", entity: "cost_structure", before: before.value, after: costs });
+  await recompute(db, companyId, now);
   return { version };
 }
 
 /** Latest calculation of every active contract and FR, on the latest calculated day. */
-export async function pricingDetail(db: Db): Promise<PricingDetail> {
-  const [last] = await db.select({ day: max(pmpResult.valueDate) }).from(pmpResult);
+export async function pricingDetail(db: Db, companyId: CompanyId): Promise<PricingDetail> {
+  const [last] = await db.select({ day: max(pmpResult.valueDate) }).from(pmpResult).where(eq(pmpResult.companyId, companyId));
   const valueDate = last?.day ?? null;
   if (!valueDate) return { valueDate: null, formulaValidated: false, rows: [] };
 
-  const contracts = new Map((await latestContracts(db)).filter((c) => c.value.active).map((c) => [c.contractId, c]));
+  const contracts = new Map((await latestContracts(db, companyId)).filter((c) => c.value.active).map((c) => [c.contractId, c]));
   const stored = await db
     .selectDistinctOn([pmpResult.contractId, pmpResult.fr])
     .from(pmpResult)
-    .where(eq(pmpResult.valueDate, valueDate))
+    .where(and(eq(pmpResult.companyId, companyId), eq(pmpResult.valueDate, valueDate)))
     .orderBy(pmpResult.contractId, pmpResult.fr, desc(pmpResult.computedAt));
   const rows = stored.flatMap((row) => {
     const contract = contracts.get(row.contractId);

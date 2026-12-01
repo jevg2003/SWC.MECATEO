@@ -8,9 +8,9 @@ export const settingsEndpoint = {
   roles: ["ADMIN"],
   input: settingsInput,
   output: { ADMIN: settingsOutput },
-  async handler() {
+  async handler({ actor }) {
     const { getDb } = await import("../db/client");
-    return getSettingsSnapshot(getDb());
+    return getSettingsSnapshot(getDb(), actor.companyId);
   },
 } satisfies EndpointSpec<typeof settingsInput, { ADMIN: typeof settingsOutput }>;
 
@@ -21,6 +21,6 @@ export const saveSettingEndpoint = {
   output: { ADMIN: saveSettingOutput },
   async handler({ input, actor }) {
     const { getPool, inTransaction } = await import("../db/client");
-    return inTransaction(getPool(), (tx) => saveSetting(tx.db, input, actor.email));
+    return inTransaction(getPool(), (tx) => saveSetting(tx.db, actor.companyId, input, actor.email));
   },
 } satisfies EndpointSpec<typeof saveSettingInput, { ADMIN: typeof saveSettingOutput }>;

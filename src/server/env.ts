@@ -7,7 +7,7 @@ const envSchema = z
     // Expected Origin for writes when the browser does not send Sec-Fetch-Site.
     APP_ORIGIN: z.url(),
     DEV_ACCESS_EMAIL: z.email().optional(),
-    // Comma-separated; read only while app_user has no ADMIN (DEC-11).
+    // Comma-separated; read only while the initial company has no ADMIN (DEC-11).
     BOOTSTRAP_ADMIN_EMAILS: z
       .string()
       .default("")
