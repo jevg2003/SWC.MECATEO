@@ -1,6 +1,7 @@
 import type { PgBoss, Queue } from "pg-boss";
 import { bogotaDateKey } from "@/core/time/bogota";
 import { getDb } from "../db/client";
+import { runBandJob, runSnapshotJob } from "../pricing/jobs";
 import { evaluateSignals } from "../signals/evaluate";
 import { captureTrm } from "../sources/trm/capture-trm";
 
@@ -9,6 +10,7 @@ export const JOBS_TZ = "America/Bogota";
 
 export const CAPTURE_TRM_QUEUE = "capture.trm";
 export const PRICING_SNAPSHOT_QUEUE = "pricing.snapshot";
+export const BAND_PUBLISH_QUEUE = "band.publish";
 export const SIGNALS_EVALUATE_QUEUE = "signals.evaluate";
 
 /** Plan §9. retryDelay is in seconds; every queue has its `<queue>.dead`. */
@@ -16,6 +18,8 @@ const QUEUES: Record<string, Omit<Queue, "name">> = {
   // `exclusive`: one queued-or-active job per singletonKey, so a repeated send is a no-op.
   [CAPTURE_TRM_QUEUE]: { policy: "exclusive", retryLimit: 6, retryDelay: 1800, retryBackoff: true },
   [PRICING_SNAPSHOT_QUEUE]: { policy: "exclusive", retryLimit: 3, retryDelay: 60, retryBackoff: true },
+  // No backoff: every 30 minutes while the day has no market data.
+  [BAND_PUBLISH_QUEUE]: { policy: "exclusive", retryLimit: 6, retryDelay: 1800 },
   [SIGNALS_EVALUATE_QUEUE]: { policy: "exclusive", retryLimit: 3, retryDelay: 60, retryBackoff: true },
 };
 
@@ -42,5 +46,13 @@ export async function registerJobs(boss: PgBoss): Promise<void> {
     const written = await evaluateSignals(getDb(), new Date());
     console.log(`[signals.evaluate] wrote ${written} alerts`);
   });
-  // shortcut: pricing.snapshot only queues jobs until F4 adds its worker (pmp_result does not exist yet).
+  await boss.work(PRICING_SNAPSHOT_QUEUE, async ([job]) => {
+    const { valueDate, publish } = await runSnapshotJob(getDb(), job?.data, new Date());
+    if (publish) await boss.send(BAND_PUBLISH_QUEUE, { valueDate }, { singletonKey: `band:${valueDate}` });
+  });
+  await boss.schedule(BAND_PUBLISH_QUEUE, "0 17 * * 1-5", null, { tz: JOBS_TZ, singletonKey: BAND_PUBLISH_QUEUE });
+  await boss.work(BAND_PUBLISH_QUEUE, async ([job]) => {
+    const { published } = await runBandJob(getDb(), job?.data, new Date());
+    console.log(`[band.publish] published ${published} bands`);
+  });
 }

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigserial, boolean, check, customType, date, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { bigserial, boolean, check, customType, date, index, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, serial, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 // Plan §3.3. F0 shipped app_user/quote/trm_rate; F1-3 adds raw_capture, holiday, setting and audit_log.
 
@@ -126,4 +126,59 @@ export const yieldTableRow = pgTable(
   (t) => [primaryKey({ columns: [t.version, t.fr] })],
 );
 
+// F3 operations (DEC-07). `coffee_type` has no cascade: a type in use can only be deactivated.
+export const importBatch = pgTable("import_batch", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  createdBy: text("created_by").notNull(),
+  fileSha256: text("file_sha256").notNull(),
+  /** The valid rows, normalised; validated again on read. */
+  rows: jsonb("rows").notNull(),
+  summary: jsonb("summary").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+});
+
+export const operation = pgTable(
+  "operation",
+  {
+    id: serial("id").primaryKey(),
+    date: date("date").notNull(),
+    operationType: text("operation_type", { enum: ["COMPRA", "VENTA"] }).notNull(),
+    coffeeType: text("coffee_type").notNull().references(() => coffeeType.code),
+    // As entered (original unit) and normalised to kg.
+    quantity: numeric("quantity").notNull(),
+    unit: text("unit", { enum: ["KG", "CARGA", "ARROBA", "SACO_70", "LB"] }).notNull(),
+    kg: numeric("kg").notNull(),
+    fr: numeric("fr").notNull(),
+    frSource: text("fr_source", { enum: ["row", "base"] }).notNull(),
+    /** yield_table_row.version in force when the operation was registered. */
+    yieldVersion: integer("yield_version"),
+    unitPrice: numeric("unit_price").notNull(),
+    currency: text("currency", { enum: ["COP", "USD"] }).notNull(),
+    priceUnit: text("price_unit", { enum: ["CARGA", "KG", "ARROBA", "LB", "USC_LB"] }).notNull(),
+    counterparty: text("counterparty").notNull(),
+    saleType: text("sale_type", { enum: ["INTERNACIONAL", "NACIONAL"] }),
+    kcUscLb: numeric("kc_usc_lb"),
+    differentialUscLb: numeric("differential_usc_lb"),
+    trm: numeric("trm"),
+    externalId: text("external_id"),
+    supportDocument: text("support_document"),
+    notes: text("notes"),
+    dedupeKey: text("dedupe_key").notNull(),
+    importBatchId: uuid("import_batch_id").references(() => importBatch.id),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    voidedAt: timestamp("voided_at", { withTimezone: true }),
+    voidedBy: text("voided_by"),
+    voidReason: text("void_reason"),
+  },
+  (t) => [
+    uniqueIndex("operation_dedupe_key_active_key").on(t.dedupeKey).where(sql`${t.voidedAt} is null`),
+    index("operation_date_idx").on(t.date, t.id),
+  ],
+);
+
 export * from "../signals/schema";
+export * from "../pricing/schema";
