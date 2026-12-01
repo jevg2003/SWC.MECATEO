@@ -10,6 +10,7 @@ import { ingestDocument } from "../rag/documents";
 import { embed } from "../rag/embed";
 import { evaluateSignals } from "../signals/evaluate";
 import { captureFnc } from "../sources/fnc/capture-fnc";
+import { captureHistory } from "../sources/fnc/history";
 import { captureTrm } from "../sources/trm/capture-trm";
 
 /** Cron jobs run in Bogotá time (plan §9). */
@@ -22,6 +23,7 @@ export const SIGNALS_EVALUATE_QUEUE = "signals.evaluate";
 export const RAG_INGEST_QUEUE = "rag.ingest";
 export const NEWS_CAPTURE_QUEUE = "news.capture";
 export const CAPTURE_FNC_QUEUE = "capture.fnc";
+export const CAPTURE_FNC_HISTORY_QUEUE = "capture.fnc.history";
 
 /** Plan §9. retryDelay is in seconds; every queue has its `<queue>.dead`. */
 const QUEUES: Record<string, Omit<Queue, "name">> = {
@@ -33,8 +35,9 @@ const QUEUES: Record<string, Omit<Queue, "name">> = {
   [SIGNALS_EVALUATE_QUEUE]: { policy: "exclusive", retryLimit: 3, retryDelay: 60, retryBackoff: true },
   [RAG_INGEST_QUEUE]: { policy: "exclusive", retryLimit: 3, retryDelay: 60, retryBackoff: true },
   [NEWS_CAPTURE_QUEUE]: { policy: "exclusive", retryLimit: 3, retryDelay: 600, retryBackoff: true },
-  // Few retries: the authorization asked for is one request a day (DEC-06).
-  [CAPTURE_FNC_QUEUE]: { policy: "exclusive", retryLimit: 2, retryDelay: 3600 },
+  // Three scheduled runs a day: the sheet is published at a time the FNC does not state, and a repeat adds nothing.
+  [CAPTURE_FNC_QUEUE]: { policy: "exclusive", retryLimit: 2, retryDelay: 1800 },
+  [CAPTURE_FNC_HISTORY_QUEUE]: { policy: "exclusive", retryLimit: 3, retryDelay: 1800, retryBackoff: true },
 };
 
 export async function createQueues(boss: PgBoss): Promise<void> {
@@ -54,16 +57,28 @@ export async function registerJobs(boss: PgBoss): Promise<void> {
   });
   // Catch up on start so a fresh deploy does not wait for 07:00; the key keeps it once per day.
   await boss.send(CAPTURE_TRM_QUEUE, null, { singletonKey: `trm:${bogotaDateKey(new Date())}` });
-  // Does nothing, not even a request, while market.sources is "manual" (the default).
-  await boss.schedule(CAPTURE_FNC_QUEUE, "0 16 * * 1-5", null, { tz: JOBS_TZ, singletonKey: CAPTURE_FNC_QUEUE });
+  // The FNC capture is decided by the server environment alone: FEATURE_FNC_PDF. Off, nothing runs and no request leaves.
+  await boss.schedule(CAPTURE_FNC_QUEUE, "0 9,12,16 * * 1-5", null, { tz: JOBS_TZ, singletonKey: CAPTURE_FNC_QUEUE });
   await boss.work(CAPTURE_FNC_QUEUE, async () => {
-    // Two switches, both off by default: the environment flag and the authorized setting.
     if (!readFlags().fncPdf) return;
     const [companyId] = await activeCompanyIds(getDb());
     if (!companyId) return;
     const result = await inTransaction(getPool(), (tx) => captureFnc(tx, boss, companyId));
     console.log(`[capture.fnc] ${result.status}${result.status === "saved" ? ` ${result.valueDate}, ${result.created} new` : ""}`);
   });
+  // The daily history since 2003 comes in the FNC workbook; a month apart is enough and a repeat adds nothing.
+  await boss.schedule(CAPTURE_FNC_HISTORY_QUEUE, "0 6 2 * *", null, { tz: JOBS_TZ, singletonKey: CAPTURE_FNC_HISTORY_QUEUE });
+  await boss.work(CAPTURE_FNC_HISTORY_QUEUE, async () => {
+    if (!readFlags().fncPdf) return;
+    const result = await captureHistory(getDb());
+    console.log(`[capture.fnc.history] read ${result.read}, inserted ${result.inserted}`);
+  });
+  // Catch up on start so a fresh deploy has data now and not at the next run; the key keeps it once per day and per month.
+  if (readFlags().fncPdf) {
+    const today = bogotaDateKey(new Date());
+    await boss.send(CAPTURE_FNC_QUEUE, null, { singletonKey: `fnc:${today}` });
+    await boss.send(CAPTURE_FNC_HISTORY_QUEUE, null, { singletonKey: `fnc-history:${today.slice(0, 7)}` });
+  }
   // Twice a day: the feeds list only their latest headlines.
   await boss.schedule(NEWS_CAPTURE_QUEUE, "0 6,15 * * *", null, { tz: JOBS_TZ, singletonKey: NEWS_CAPTURE_QUEUE });
   await boss.work(NEWS_CAPTURE_QUEUE, async () => {

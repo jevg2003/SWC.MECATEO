@@ -537,3 +537,14 @@ Conteo: **18 decisiones resueltas por defecto**. Ninguna bloquea el desarrollo. 
 5. **Calendarios de cosecha de una nota de prensa de 2021** (DEC-10), con meses inferidos de semestres. Afectan el sombreado y, si se usan como variable, las señales.
 6. **FR base 94** (DEC-03). Hay fuentes contradictorias sobre su historia (88, 92,8, 94). Un error en la vigencia altera la reconstrucción histórica del PMP y de las conversiones.
 7. **Ingreso manual diario** (DEC-06). Depende de una persona: los días faltantes o los errores de digitación degradan el histórico. Mitigación: aviso por variación mayor a 5 %, marca de desactualizado y auditoría.
+
+---
+
+## Actualización 2026-12-01 (sincronizada con `inteligencia_mercado_cafe.html`)
+
+- **DEC-06 (captura de la FNC).** El cliente tiene la autorización de la FNC. La captura ya no depende del ajuste `market.sources` ni de una autorización escrita registrada en la aplicación: la decide únicamente la variable de entorno del servidor `FEATURE_FNC_PDF`. Apagada, no sale ninguna petición.
+- **Qué se captura.** El PDF diario `precio_cafe.pdf` (enlace leído de la página de estadísticas, porque su carpeta es el mes de subida): precio interno FR 94, cierre del contrato C y pasilla. El lector se verificó contra la hoja real del 2026-12-01.
+- **Historial.** El libro `Precios-area-y-produccion-de-cafe-*.xlsx` de la misma página trae la hoja «1. Precio Interno Diario» con 8.731 días desde 2003-01-02. Se carga una vez al mes con `source = fnc_history`; un día que ya tiene valor no se toca.
+- **Sigue manual.** El formulario diario (corrección), el histórico diario del contrato C (no hay fuente) y los precios de competidores.
+- **Usuario principal.** Quien compra y vende café (comercializador); primera pantalla: «¿cuánto le pago hoy?».
+- **Producto.** La aplicación es multiempresa y trae un asistente en un panel lateral (esto reemplaza lo dicho en 12 sobre una sola empresa y sin asistente).

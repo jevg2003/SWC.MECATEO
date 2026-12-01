@@ -54,33 +54,11 @@ export function SettingsForms({ snapshot, persist }: { snapshot: SettingsSnapsho
       <SettingForm
         settingKey="market.sources"
         title={TITLES["market.sources"]!}
-        description="La captura automática del PDF de la FNC exige su autorización escrita."
+        description="El precio de la FNC y el cierre de Nueva York se capturan solos cada día hábil cuando el servidor tiene activa la variable FEATURE_FNC_PDF. Aquí solo se elige cuánto puede variar un precio antes de pedir revisión manual."
         persist={persist}
-        saved={{
-          mode: sources.mode,
-          date: sources.writtenAuthorization?.date ?? "",
-          reference: sources.writtenAuthorization?.reference ?? "",
-          variationWarningPct: String(sources.variationWarningPct),
-        }}
-        fields={[
-          {
-            name: "mode",
-            path: "mode",
-            label: "Captura del precio FNC",
-            options: [
-              { value: "manual", label: "Manual" },
-              { value: "pdf_auto", label: "Automática desde el PDF" },
-            ],
-          },
-          { name: "date", path: "writtenAuthorization.date", label: "Fecha de la autorización escrita", type: "date", optional: true },
-          { name: "reference", path: "writtenAuthorization.reference", label: "Referencia de la autorización", optional: true },
-          { name: "variationWarningPct", path: "variationWarningPct", label: "Aviso de variación diaria (%)", numeric: { decimals: 2 } },
-        ]}
-        toValue={(v) => ({
-          mode: v.mode,
-          writtenAuthorization: v.date || v.reference ? { date: v.date, reference: v.reference } : null,
-          variationWarningPct: number(v.variationWarningPct!),
-        })}
+        saved={{ variationWarningPct: String(sources.variationWarningPct) }}
+        fields={[{ name: "variationWarningPct", path: "variationWarningPct", label: "Aviso de variación diaria (%)", numeric: { decimals: 2 } }]}
+        toValue={(v) => ({ mode: sources.mode, writtenAuthorization: sources.writtenAuthorization, variationWarningPct: number(v.variationWarningPct!) })}
       />
       <SettingForm
         settingKey="pricing.band"

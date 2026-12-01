@@ -21,8 +21,7 @@ function figure(text: string, pattern: RegExp, what: string, min: number, max: n
 
 /**
  * Reads the daily "precio_cafe" sheet. All four data or nothing: a partial or implausible read is never stored.
- * shortcut: written against the wording in docs/requerimientos-cafe/07 a.1 and a synthetic file; check it against a
- * real sheet before turning the capture on.
+ * Checked against the real sheet of 2026-12-01 ("Precio total por carga de 125 Kg de pergamino seco FR 94 2,070,000 COP").
  */
 export function parseFncSheet(raw: string): FncSheet {
   const text = raw.replace(/\s+/g, " ");
@@ -33,7 +32,7 @@ export function parseFncSheet(raw: string): FncSheet {
   if (new Date(`${valueDate}T00:00:00Z`).toISOString().slice(0, 10) !== valueDate) throw refuse("fecha");
   return {
     valueDate,
-    fncFr94: figure(text, /precio interno de referencia\D{0,20}?(\d[\d.,]*) ?COP/i, "precio interno", 300_000, 20_000_000),
+    fncFr94: figure(text, /precio total por carga de 125 ?kg de pergamino seco(?: FR ?\d+)?\D{0,10}?(\d[\d.,]*) ?COP/i, "precio interno", 300_000, 20_000_000),
     kcClose: figure(text, /cierre contrato C\D{0,30}?(\d[\d.,]*) ?USCent/i, "cierre del contrato C", 30, 2000),
     pasilla: figure(text, /pasilla\D{0,40}?(\d[\d.,]*) ?COP ?\/ ?kg/i, "pasilla", 500, 200_000),
   };

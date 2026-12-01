@@ -8,11 +8,11 @@ import { saveSetting } from "../../settings/settings";
 import { captureFnc } from "./capture-fnc";
 import { parseFncSheet } from "./parse-fnc";
 
-/** Synthetic sheet with the wording recorded in docs/requerimientos-cafe/07 a.1. Not the real FNC file. */
+/** Synthetic sheet with the wording of the real FNC sheet (see REAL_SHEET below for the real text). */
 const SHEET = [
   "Noviembre 30 / 2099",
   "Cierre contrato C Nueva York 268.20 USCent/Lb",
-  "PRECIO INTERNO DE REFERENCIA 2,130,000 COP",
+  "Precio total por carga de 125 Kg de pergamino seco FR 94   2,130,000   COP",
   "Nota: pasilla de 6.14Kg y merma del 19.00%",
   "Precio de la pasilla 12,000 COP/kg",
 ];
@@ -49,6 +49,29 @@ describe("FNC sheet parser", () => {
 
   it("refuses an implausible figure", () => {
     expect(() => parseFncSheet(SHEET.join("\n").replace("2,130,000", "2,130"))).toThrow("PDF de la FNC");
+  });
+});
+
+/** The text of the real sheet of 2026-12-01, as the reader returns it (only the lines the parser needs, in their order). */
+const REAL_SHEET = `Diciembre 01 / 2026
+La Federación Nacional de Cafeteros de Colombia ofrece a todos los cafeteros la   garantía de compra , mediante la
+publicación de un precio base de mercado que se calcula de acuerdo con la cotización de cierre en la Bolsa de Nueva York
+PRECIO EXTERNO
+Cierre contrato C Nueva York 263.45 USCent/Lb
+PRECIO INTERNO DE REFERENCIA
+Precio total por carga de 125 Kg de pergamino seco FR 94   2,070,000   COP
+Precio total de pasilla contenida en el pergamino   12,000 COP/Kg
+Para café pergamino con factor de rendimiento 94 - pasilla de 6.14Kg y merma del 19.00%
+94   93.09   8.16   1,972,080   97,920   2,070,000`;
+
+describe("FNC sheet parser: the real wording", () => {
+  it("reads the sheet the FNC publishes today", () => {
+    expect(parseFncSheet(REAL_SHEET)).toEqual({ valueDate: "2026-12-01", fncFr94: "2070000", kcClose: "263.45", pasilla: "12000" });
+  });
+
+  it("does not take the factor of the line (94) or the 125 kg for the price", () => {
+    expect(parseFncSheet(REAL_SHEET).fncFr94).not.toBe("94");
+    expect(parseFncSheet(REAL_SHEET.replace("FR 94   2,070,000", "FR 92   2,092,375")).fncFr94).toBe("2092375");
   });
 });
 

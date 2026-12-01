@@ -16,7 +16,7 @@ Todas se leen solo en el servidor. Ninguna lleva el prefijo `NEXT_PUBLIC_`. Se c
 | `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD` | Validación del JWT de Cloudflare Access (ver `docs/cloudflare-access.md`) | En producción | — |
 | `FEATURE_NEWS_RSS` | Titulares de medios | No | activa |
 | `FEATURE_GOOGLE_NEWS` | Búsqueda de Google News (términos de uso personal; DEC-09) | No | inactiva |
-| `FEATURE_FNC_PDF` | Captura automática del PDF de la FNC (solo con autorización escrita; DEC-06) | No | inactiva |
+| `FEATURE_FNC_PDF` | Captura automática de la FNC: precio interno, cierre del contrato C y pasilla (3 veces por día hábil) y su historial desde 2003 (una vez al mes). Es el único interruptor; enciéndalo con la autorización de la FNC a mano | No | inactiva |
 
 `FEATURE_NEWS_RSS` está activa salvo que valga `false`, `0`, `off` o `no`. `FEATURE_GOOGLE_NEWS` y `FEATURE_FNC_PDF` están inactivas salvo que valgan `true`, `1`, `on` o `yes`.
 
@@ -86,4 +86,4 @@ Rollback: after migration 0007 the database needs the `vector` library, so going
 
 - 0011 adds an optional `cup_score` to coffee types and operations. 0012 creates the competitor tables and loads the DEC-08 starting list into the companies that exist at that moment.
 - Add `/competencia*` to the Cloudflare Access destinations.
-- The `capture.fnc` queue is scheduled on weekdays at 16:00 (Bogota) and does nothing unless `FEATURE_FNC_PDF` is on **and** the `market.sources` setting is `pdf_auto`, which needs the FNC written authorization (DEC-06). Before turning it on, check the parser (`src/server/sources/fnc/parse-fnc.ts`) against a real sheet: it was written from the description in the research notes and tested with a synthetic file, and the sheet URL may have moved.
+- The `capture.fnc` queue runs on weekdays at 09:00, 12:00 and 16:00 (Bogota) and `capture.fnc.history` on the 2nd of each month at 06:00; both do nothing, and send no request, unless `FEATURE_FNC_PDF` is on. When it is on they also run once at start, so a new deploy has data right away. The links of the daily sheet and of the history workbook are read from the FNC statistics page (the folder changes every month), with the last known address as a fallback. A price that moves more than the warning threshold (Configuración, default 5 %) is not stored: a person loads it.

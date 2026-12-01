@@ -14,6 +14,13 @@ const FNC_URL = "https://federaciondecafeteros.org/wp/estadisticas-cafeteras/";
 
 const oldestFirst = (points: SeriesPoint[]) => points.reverse();
 
+/** Where a stored value came from, in words: a person typed it, or the daily capture read it from the FNC sheet. */
+const SOURCE_LABELS: Record<Quote["source"], string> = {
+  manual: "FNC (ingreso manual)",
+  pdf_auto: "FNC (captura automática del PDF diario)",
+  fnc_history: "FNC (historial oficial)",
+};
+
 function quoteIndicator(
   id: "FNC_FR94" | "KC_CLOSE",
   label: string,
@@ -30,7 +37,7 @@ function quoteIndicator(
     value: latest?.value ?? null,
     valueDate: latest?.valueDate ?? null,
     validTo: null,
-    source,
+    source: latest ? SOURCE_LABELS[latest.source] : source,
     sourceUrl: FNC_URL,
     enteredBy: author(latest?.enteredBy ?? null),
     stale,

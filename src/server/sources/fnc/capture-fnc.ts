@@ -8,21 +8,15 @@ import { auditLog, quote, rawCapture } from "../../db/schema";
 import { enqueueSnapshot } from "../../market/enqueue-snapshot";
 import { extractText } from "../../rag/extract";
 import { readSetting } from "../../settings/settings";
+import { currentLink, fetchFncBytes } from "./links";
 import { parseFncSheet, type FncSheet } from "./parse-fnc";
 
-/** The path carries the upload month and may move (07 a.1): a 404 fails the job and the manual form stays. */
-const SHEET_URL = "https://federaciondecafeteros.org/wp-content/uploads/2026/03/precio_cafe.pdf";
-const MAX_BYTES = 5 * 1024 * 1024;
+/** The sheet's address when the statistics page cannot be read. Normally it is read from that page, since the folder is a month. */
+const LAST_KNOWN_SHEET_URL = "https://federaciondecafeteros.org/wp-content/uploads/2026/03/precio_cafe.pdf";
 
-/** One request, identified, to the FNC host only. */
+/** The daily sheet: its link is read from the FNC page, then one identified request goes to the FNC host only. */
 export async function downloadSheet(): Promise<Buffer> {
-  const response = await fetch(SHEET_URL, { signal: AbortSignal.timeout(20_000), headers: { "user-agent": "SmartWorkCore/1.0" } });
-  if (!response.ok) throw new Error(`FNC answered ${response.status}`);
-  if (new URL(response.url).hostname !== "federaciondecafeteros.org") throw new Error("FNC redirected to another host");
-  if (Number(response.headers.get("content-length")) > MAX_BYTES) throw new Error("FNC sheet too large");
-  const bytes = Buffer.from(await response.arrayBuffer());
-  if (bytes.length > MAX_BYTES) throw new Error("FNC sheet too large");
-  return bytes;
+  return fetchFncBytes(await currentLink(/precio_cafe[^"']*\.pdf$/i, LAST_KNOWN_SHEET_URL));
 }
 
 const LINES: { indicator: Indicator; field: Exclude<keyof FncSheet, "valueDate">; unit: string }[] = [
@@ -34,14 +28,13 @@ const LINES: { indicator: Indicator; field: Exclude<keyof FncSheet, "valueDate">
 export type FncCapture = { status: "off" } | { status: "saved"; valueDate: string; created: number };
 
 /**
- * Off unless `market.sources` says pdf_auto, which its schema only accepts with the written authorization (DEC-06).
+ * Whether it runs is decided by the server environment (`FEATURE_FNC_PDF`, checked by the job), not by a setting.
  * A failure writes nothing, so the last valid quote stays and ages into "desactualizado".
  * shortcut: downloads inside the transaction; one run a day.
  */
 export async function captureFnc(tx: TxContext, boss: Pick<PgBoss, "send">, companyId: CompanyId, download = downloadSheet): Promise<FncCapture> {
-  // A global setting: any company reads the same value.
+  // A global setting: any company reads the same value. Only the warning threshold is read from it.
   const settings = await readSetting(tx.db, companyId, "market.sources");
-  if (settings.mode !== "pdf_auto") return { status: "off" };
 
   const bytes = await download();
   const sheet = parseFncSheet(await extractText("application/pdf", bytes));

@@ -705,3 +705,13 @@ Mientras no lleguen: la banda del Usuario se muestra como «Pendiente de configu
 - La tolerancia de 100 COP de `FNC(FR)` frente a la tabla FNC completa.
 - Las estimaciones en puntos y semanas (juicio).
 - No se ejecutaron `pnpm test`, `lint`, `typecheck`, `build` ni la imagen Docker.
+
+---
+
+## Actualización 2026-12-01
+
+Este plan es anterior a varias decisiones; ante conflicto manda el código y `odd/tasks/rediseno-ux-cafe.md`.
+
+- La aplicación es multiempresa (no «una sola empresa») y tiene un asistente en un panel lateral (DEC-28 ya no aplica).
+- Navegación: Precio máximo (entrada), Mercado (con Histórico y Estacionalidad), Operaciones, Competencia, Avisos y noticias y Configuración. `/historial`, `/resumen`, `/noticias` y `/asistente` redirigen.
+- La captura de la FNC se enciende con `FEATURE_FNC_PDF` y trae también el historial desde 2003 (ver 11, actualización del 2026-12-01).

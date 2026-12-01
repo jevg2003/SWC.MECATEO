@@ -18,13 +18,22 @@ const snapshot: SettingsSnapshot = {
 describe("SettingsForms", () => {
   afterEach(cleanup);
 
-  it("blocks pdf_auto without authorization with the schema message", async () => {
+  it("offers no switch for the FNC capture: the server environment decides it", () => {
+    render(<SettingsForms snapshot={snapshot} persist={vi.fn(async () => {})} />);
+    expect(screen.queryByRole("radio", { name: "Automática desde el PDF" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Fecha de la autorización escrita")).not.toBeInTheDocument();
+    expect(screen.getByText(/FEATURE_FNC_PDF/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Aviso de variación diaria (%)")).toBeInTheDocument();
+  });
+
+  it("saves the variation threshold keeping what the setting already had", async () => {
     const persist = vi.fn(async () => {});
     render(<SettingsForms snapshot={snapshot} persist={persist} />);
-    await userEvent.click(screen.getByRole("radio", { name: "Automática desde el PDF" }));
+    const input = screen.getByLabelText("Aviso de variación diaria (%)");
+    await userEvent.clear(input);
+    await userEvent.type(input, "8");
     await userEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
-    expect(screen.getByText("La captura automática exige la autorización escrita de la FNC")).toBeInTheDocument();
-    expect(persist).not.toHaveBeenCalled();
+    expect(persist).toHaveBeenCalledExactlyOnceWith({ key: "market.sources", value: { mode: "manual", writtenAuthorization: null, variationWarningPct: 8 } });
   });
 
   it("saves only the changed form and clears the bar once the server answers", async () => {
