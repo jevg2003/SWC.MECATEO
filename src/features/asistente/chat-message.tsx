@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Message, MessageContent, MessageFooter } from "@/components/ui/message";
 import type { Feedback } from "@/stores/chat.store";
 import { AnswerText } from "./answer-text";
+import { checkGrounding } from "./grounding";
 import { isToolPart, ToolTrace, type ToolPart } from "./tool-trace";
 
 /** Set by `/api/chat` on each answer: which provider wrote it, and whether it was the backup one. */
@@ -26,6 +27,8 @@ interface Props {
   /** True while this answer is still arriving. */
   streaming: boolean;
   feedback?: Feedback;
+  /** What the person wrote or attached in this conversation: figures taken from it are not invented. */
+  evidence?: readonly string[];
   onFeedback(value: Feedback | null): void;
   onRegenerate(): void;
 }
@@ -50,6 +53,10 @@ function ThinkingBlock({ tools, reasoning }: { tools: ToolPart[]; reasoning: str
     </details>
   );
 }
+
+/** What each lookup of this answer returned, as text. */
+const toolOutputs = (message: UIMessage) =>
+  message.parts.flatMap((part) => (isToolPart(part) && part.state === "output-available" ? [JSON.stringify(part.output)] : []));
 
 function AssistantParts({ message }: { message: UIMessage }) {
   const tools = message.parts.filter(isToolPart);
@@ -77,7 +84,7 @@ function AssistantParts({ message }: { message: UIMessage }) {
   return <>{blocks}</>;
 }
 
-export function ChatMessage({ message, canRegenerate, streaming, feedback, onFeedback, onRegenerate }: Props) {
+export function ChatMessage({ message, canRegenerate, streaming, feedback, evidence = [], onFeedback, onRegenerate }: Props) {
   const [copied, setCopied] = useState(false);
   const text = messageText(message);
 
@@ -99,10 +106,20 @@ export function ChatMessage({ message, canRegenerate, streaming, feedback, onFee
     );
   }
 
+  const check = text && !streaming ? checkGrounding(text, [...toolOutputs(message), ...evidence]) : null;
+
   return (
     <Message>
       <MessageContent>
         <AssistantParts message={message} />
+        {check && check.ungrounded.length > 0 && (
+          <p role="note" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-[13px] text-warning-foreground">
+            <strong className="font-semibold">Verifique estas cifras:</strong> {check.ungrounded.join(", ")}. No salen de ninguna consulta de esta respuesta; pueden ser cálculos del asistente.
+          </p>
+        )}
+        {check && check.checked > 0 && check.ungrounded.length === 0 && (
+          <p className="text-xs text-muted-foreground">Cifras verificadas con las consultas de esta respuesta.</p>
+        )}
         {text && !streaming && usedBackupProvider(message) && (
           <p className="text-xs text-muted-foreground">Respondió con OpenRouter (respaldo): sin búsqueda en internet.</p>
         )}

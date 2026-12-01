@@ -25,6 +25,7 @@ const LABELS: Record<string, { running: string; done: string }> = {
   get_alerts: { running: "Consultando las alertas", done: "Consulté las alertas" },
   get_operations_summary: { running: "Consultando las operaciones", done: "Consulté las operaciones" },
   get_price_band: { running: "Consultando la banda de precio", done: "Consulté la banda de precio" },
+  get_competition: { running: "Consultando la competencia", done: "Consulté la competencia" },
   get_news: { running: "Consultando las noticias", done: "Consulté las noticias" },
   search_documents: { running: "Buscando en los documentos", done: "Consulté los documentos" },
   get_pmp_breakdown: { running: "Consultando el precio máximo", done: "Consulté el precio máximo" },

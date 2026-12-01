@@ -6,7 +6,7 @@ export const TOOLS_BY_PAGE: Record<ScopePage, readonly string[]> = {
   mercado: ["get_market_snapshot", "get_trm", "get_price_history", "get_seasonality", "get_alerts"],
   precio: ["get_price_band", "get_pmp_breakdown", "get_costs_and_contracts"],
   operaciones: ["get_operations_summary"],
-  competencia: [],
+  competencia: ["get_competition"],
   entorno: ["get_news"],
 };
 

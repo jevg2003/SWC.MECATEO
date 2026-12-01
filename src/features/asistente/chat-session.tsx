@@ -12,6 +12,7 @@ import { SESSION_EXPIRED_ACTION, reenterSession } from "@/components/states/sess
 import { describeChatFailure } from "./chat-errors";
 import { ChatMessage } from "./chat-message";
 import { useChatRuntime } from "./chat-runtime";
+import { useAssistantUi } from "@/stores/assistant-ui.store";
 import { Composer } from "./composer";
 import { usePageContextGetter } from "./page-context";
 
@@ -67,6 +68,11 @@ export function ChatSession({ conversationId, mode, initialPrompt, onInitialProm
 
   const busy = status === "submitted" || status === "streaming";
   const failure = error ? describeChatFailure(error) : null;
+  const attached = useAssistantUi((state) => state.attachments);
+  const evidence = [
+    ...messages.flatMap((message) => (message.role === "user" ? message.parts.flatMap((part) => (part.type === "text" ? [part.text] : [])) : [])),
+    ...attached.flatMap((file) => (file.text ? [file.text] : [])),
+  ];
   const lastAssistantId = [...messages].reverse().find((message) => message.role === "assistant")?.id;
 
   return (
@@ -85,6 +91,7 @@ export function ChatSession({ conversationId, mode, initialPrompt, onInitialProm
               streaming={status === "streaming" && index === messages.length - 1}
               canRegenerate={message.id === lastAssistantId && !busy}
               feedback={conversation?.feedback[message.id]}
+              evidence={evidence}
               onFeedback={(value) => setFeedback(conversationId, message.id, value)}
               onRegenerate={() => void regenerate()}
             />

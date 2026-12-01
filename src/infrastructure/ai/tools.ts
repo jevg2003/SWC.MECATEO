@@ -2,6 +2,7 @@ import { tool, type ToolSet } from "ai";
 import Decimal from "decimal.js";
 import { z } from "zod";
 import { alertsOutput } from "@/contracts/alerts";
+import { competitionOutput } from "@/contracts/competition";
 import { historyOutput } from "@/contracts/history";
 import { listOperationsOutput, type Operation } from "@/contracts/operations";
 import { bandInput, bandUserOutput } from "@/contracts/pricing";
@@ -13,6 +14,7 @@ import { addDaysToKey, bogotaDateKey } from "@/core/time/bogota";
 import type { NewsResponse } from "@/infrastructure/sources/rss/service";
 import type { Actor } from "@/server/context";
 import type { Db } from "@/server/db/client";
+import { getCompetition } from "@/server/competition/competition";
 import { getHistory } from "@/server/history/history";
 import { getSeasonality } from "@/server/history/seasonality";
 import { getMarketSnapshot } from "@/server/market/snapshot";
@@ -200,6 +202,29 @@ export function createCoffeeTools(actor: Actor, deps: CoffeeToolDeps): ToolSet {
         const found = await searchDocuments(db, actor, query, k, deps.embed);
         if (found.length === 0) return empty("No hay documentos disponibles para consultar.");
         return { status: "ok", data: { passages: found.map(({ title, uploadedAt, text }) => ({ title, uploadedOn: bogotaDateKey(uploadedAt), text })) } };
+      },
+    ),
+
+    get_competition: readTool(
+      "get_competition",
+      "Prices that other buyers pay (competitors of the company): last price per coffee type and point with its date, origin, confidence and whether it is stale, and how many competitors have current data.",
+      z.object({}),
+      async () => {
+        const { competitors, coverage } = competitionOutput.parse(await getCompetition(db, actor, now()));
+        if (competitors.length === 0) return empty("La empresa todavía no tiene competidores registrados.");
+        return {
+          status: "ok",
+          data: {
+            coverage,
+            competitors: competitors.map(({ prices, ...competitor }) => ({
+              ...competitor,
+              prices: prices.map(({ enteredBy: _enteredBy, ...price }) => price),
+            })),
+          },
+          provenance: competitors.flatMap((competitor) =>
+            competitor.prices.flatMap((price) => (price.sourceUrl ? [{ sourceId: "competition", attribution: competitor.name, url: price.sourceUrl, fetchedAt: now().toISOString() }] : [])),
+          ),
+        };
       },
     ),
 
