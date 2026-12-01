@@ -1,4 +1,6 @@
-import { deflateSync } from "node:zlib";
+import { Readable } from "node:stream";
+import { buffer } from "node:stream/consumers";
+import { createDeflate } from "node:zlib";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Audience } from "@/contracts/documents";
@@ -8,7 +10,7 @@ import { createTestCompany, hasTestDb, initialCompanyId, useTestDb } from "../db
 import { testActor } from "../test-users";
 import { deleteDocument, ingestDocument, listDocuments, saveDocument, searchDocuments, setAudience, type Run } from "./documents";
 import type { Embed } from "./embed";
-import { assertSafePdf, chunkText, extractText } from "./extract";
+import { chunkText, DocumentError, extractText } from "./extract";
 
 /** Every text lands on the same point: ranking never hides a row the filter should have removed. */
 const embed: Embed = async (texts) => texts.map(() => [1, ...Array<number>(383).fill(0)]);
@@ -20,29 +22,61 @@ describe("extraction", () => {
     expect(chunks.every((chunk) => chunk.length <= 900)).toBe(true);
   });
 
-  const pdf = (dictionary: string, stream: Buffer) =>
-    Buffer.concat([Buffer.from(`%PDF-1.7\n1 0 obj << ${dictionary} >> stream\n`), stream, Buffer.from("\nendstream endobj\n%%EOF")]);
+  /** A one page PDF whose page content is the given stream, so the library really decodes it. */
+  const pdf = (dictionary: string, stream: Buffer | string, keyword = "stream\n") => {
+    const objects = [
+      ["<< /Type /Catalog /Pages 2 0 R >>"],
+      ["<< /Type /Pages /Kids [3 0 R] /Count 1 >>"],
+      ["<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>"],
+      [`<< /Length ${stream.length} ${dictionary} >> ${keyword}`, stream, "\nendstream"],
+      ["<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"],
+    ];
+    const parts = objects.flatMap((object, i) => [`${i + 1} 0 obj\n`, ...object, "\nendobj\n"]);
+    return Buffer.concat(["%PDF-1.7\n", ...parts, "trailer\n<< /Root 1 0 R >>\n%%EOF"].map((part) => Buffer.from(part)));
+  };
 
-  it("refuses decompression bombs, hidden filters and encryption before parsing", () => {
-    const bomb = deflateSync(Buffer.alloc(60 * 1024 * 1024));
-    expect(() => assertSafePdf(pdf("/Filter /FlateDecode", bomb))).toThrow(/descomprimirlo/);
-    expect(() => assertSafePdf(pdf("/Filter /FlateDecode", bomb.subarray(0, bomb.length - 20)))).toThrow(/descomprimirlo/);
-    expect(() => assertSafePdf(pdf("/Filter [/FlateDecode /Fl#61teDecode]", deflateSync(bomb)))).toThrow(/no se admite/);
-    expect(() => assertSafePdf(pdf("/Filter 9 0 R", bomb))).toThrow(/no se admite/);
-    expect(() => assertSafePdf(pdf("/Encrypt 2 0 R", Buffer.from("x")))).toThrow(/no se admite/);
-    expect(() => assertSafePdf(pdf("/Filter /FlateDecode", deflateSync("BT ET")))).not.toThrow();
-  });
+  /** 900 MB of zeros, compressed without ever holding them. */
+  const bomb = () => {
+    const zeros = Buffer.alloc(1024 * 1024);
+    return buffer(Readable.from(Array<Buffer>(900).fill(zeros)).pipe(createDeflate()));
+  };
+
+  const REFUSED = /demasiada memoria o tiempo/;
+
+  it.each([
+    ["a hex filter list with a comment", async () => pdf("/Filter [/ASCIIHexDecode % ]\n /FlateDecode]", (await bomb()).toString("hex") + ">")],
+    ["junk after the stream keyword", async () => pdf("/Filter /FlateDecode", await bomb(), "stream x\n")],
+    ["a 0x88 zlib header", async () => pdf("/Filter /FlateDecode", Buffer.concat([Buffer.from([0x88, 0x1c]), (await bomb()).subarray(2)]))],
+  ])(
+    "refuses a decompression bomb hidden by %s",
+    async (_, file) => {
+      await expect(extractText("application/pdf", await file())).rejects.toThrow(REFUSED);
+    },
+    60_000,
+  );
+
+  it("gives up on 5 MB of stream keywords within 10 s without blocking the event loop", async () => {
+    const file = Buffer.from("%PDF-1.7\n" + "stream\n".repeat(750_000));
+    let last = performance.now();
+    let longestPause = 0;
+    const beat = setInterval(() => {
+      longestPause = Math.max(longestPause, performance.now() - last);
+      last = performance.now();
+    }, 20);
+    const started = performance.now();
+    try {
+      await expect(extractText("application/pdf", file)).rejects.toThrow(DocumentError);
+      longestPause = Math.max(longestPause, performance.now() - last);
+    } finally {
+      clearInterval(beat);
+    }
+    expect(performance.now() - started).toBeLessThan(10_000);
+    expect(longestPause).toBeLessThan(500);
+  }, 60_000);
 
   it("reads the text of a PDF and refuses non UTF-8 text files", async () => {
-    const objects = [
-      "<< /Type /Catalog /Pages 2 0 R >>",
-      "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-      "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
-      "<< /Length 44 >>\nstream\nBT /F1 12 Tf 10 100 Td (Contrato de cafe) Tj ET\nendstream",
-      "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-    ];
-    const body = `%PDF-1.4\n${objects.map((object, i) => `${i + 1} 0 obj\n${object}\nendobj\n`).join("")}trailer\n<< /Root 1 0 R >>\n%%EOF`;
-    expect(await extractText("application/pdf", Buffer.from(body))).toContain("Contrato de cafe");
+    const body = pdf("", "BT /F1 12 Tf 10 100 Td (Contrato de cafe) Tj ET");
+    expect(await extractText("application/pdf", body)).toContain("Contrato de cafe");
     await expect(extractText("text/plain", Buffer.from([0xff, 0xfe, 0x41]))).rejects.toThrow(/UTF-8/);
   });
 });

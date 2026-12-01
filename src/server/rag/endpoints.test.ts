@@ -42,6 +42,9 @@ describe("document upload", () => {
     ["ADMIN", String(MAX_DOCUMENT_BYTES + 1), "a.txt", 413],
     ["ADMIN", null, "a.txt", 411],
     ["ADMIN", "1", "a.exe", 415],
+    ["ADMIN", "1", "x.__proto__", 415],
+    ["ADMIN", "1", "x.constructor", 415],
+    ["ADMIN", "1", "txt", 415],
   ] as const)("refuses (%s, length %s, %s) with %i before reading the body", async (role, length, name, status) => {
     const { deps, run } = setup(role);
     const { request, read } = upload(length, name);

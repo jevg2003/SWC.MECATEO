@@ -20,6 +20,7 @@ RUN T=$(echo node_modules/.pnpm/@huggingface+transformers@*/node_modules) \
   && mkdir -p /app/native/@huggingface \
   && cp -rL $T/@huggingface/jinja $T/@huggingface/tokenizers /app/native/@huggingface/ \
   && cp -rL $O/onnxruntime-node $O/onnxruntime-common /app/native/ \
+  && cp -rL node_modules/unpdf /app/native/ \
   && rm -rf /app/native/onnxruntime-node/bin/napi-v6/darwin /app/native/onnxruntime-node/bin/napi-v6/win32
 
 FROM base AS builder
@@ -45,6 +46,8 @@ COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 COPY --from=deps --chown=node:node /app/native ./node_modules
 # Migrations run before the server on every start (F0-2 option A: drizzle/ and drizzle-orm come with the standalone trace).
 COPY --from=builder --chown=node:node /app/scripts/migrate.mjs ./scripts/migrate.mjs
+# PDFs are read in a child process the standalone trace knows nothing about (its package, unpdf, is copied above).
+COPY --from=builder --chown=node:node /app/scripts/pdf-extract.mjs ./scripts/pdf-extract.mjs
 
 # Non-root user. Secrets (DATABASE_URL, CF_ACCESS_*, ...) are passed at runtime, never baked into the image.
 USER node

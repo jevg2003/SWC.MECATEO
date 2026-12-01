@@ -103,7 +103,9 @@ export function uploadRoute(deps?: UploadDeps): (request: Request) => Promise<Re
       const query = uploadQuerySchema.safeParse(Object.fromEntries(new URL(request.url).searchParams));
       if (!query.success) return fail(400, "INVALID_INPUT", "Datos no válidos");
       const { name, audience } = query.data;
-      const mime = DOCUMENT_TYPES[name.split(".").pop()!.toLowerCase()];
+      const extension = name.includes(".") ? name.split(".").pop()!.toLowerCase() : "";
+      // hasOwn: `x.constructor` must not find what every object inherits.
+      const mime = Object.hasOwn(DOCUMENT_TYPES, extension) ? DOCUMENT_TYPES[extension] : undefined;
       if (!mime) return fail(415, "UNSUPPORTED_TYPE", "Solo se admiten archivos PDF, TXT y Markdown.");
 
       const bytes = await readCapped(request);

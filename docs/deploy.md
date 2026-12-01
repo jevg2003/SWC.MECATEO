@@ -59,6 +59,7 @@ Para pasar a una CSP que bloquea, cambia el nombre de la cabecera a `Content-Sec
 - Documents (PDF, TXT, Markdown, up to 5 MB), their chunks and vectors live in the same Postgres (pgvector). No object storage.
 - Embeddings are local (`Xenova/multilingual-e5-small`, int8). The image uses Debian (`node:24-slim`; Alpine cannot load `onnxruntime-node`) and carries the model in `/app/models` (`RAG_MODEL_CACHE`). The build needs internet access to Hugging Face.
 - RAM: the app process grows by roughly 500 MB the first time it embeds. Leave at least 1.5 GB for the container on the shared VPS.
+- PDFs are read one at a time in a child process (`scripts/pdf-extract.mjs`), killed after 8 s or above 512 MB of resident memory; that document is marked failed and not retried.
 - Ingestion is the `rag.ingest` pg-boss queue (one at a time; failures after the retries go to `rag.ingest.dead`).
 
 ### Dokploy: change the Postgres image (needed before deploying migration 0007)
@@ -67,10 +68,12 @@ Needs explicit authorization. Not done yet; the VPS has not been inspected.
 
 1. Confirm the Postgres service belongs only to this app.
 2. In the current container check `cat /etc/os-release` and `SHOW server_version;`. The commands below assume Debian trixie and a 17.x version not newer than the one in `pgvector/pgvector:0.8.7-pg17-trixie` (17.12). If it is bookworm, use the `-bookworm` tag instead.
-3. Back up with `pg_dump -Fc` and restore it into a throwaway container of the new image.
+3. Stop the app, so nothing writes during the swap. Then back up with `pg_dump -Fc` and restore it into a throwaway container of the new image. Keep that dump for the rollback.
 4. In Dokploy, database > Advanced > Custom Docker Image: `pgvector/pgvector:0.8.7-pg17-trixie`. Same volume. Redeploy (short outage).
 5. Deploy the app. Migration 0007 runs `CREATE EXTENSION IF NOT EXISTS vector`: the role in `DATABASE_URL` must be allowed to create it (a superuser, as the Dokploy default; otherwise create the extension once as superuser first).
 6. If the logs show a collation version mismatch: `REINDEX DATABASE <db>;` then `ALTER DATABASE <db> REFRESH COLLATION VERSION;`.
+
+Rollback: after migration 0007 the database needs the `vector` library, so going back to plain `postgres:17` on the same volume breaks. Stop the app, set the previous image on an empty database (new volume; keep the old one until verified), restore the dump of step 3 with `pg_restore`, and deploy the previous app version. Writes made after the dump are lost.
 
 ## News (migration 0008)
 
