@@ -2,6 +2,7 @@
 // Usage: node scripts/playground.mjs [--reset] [--role ADMIN|USER]      (Postgres: docker compose up -d)
 // Ctrl+C stops the server; the database stays. --reset drops and recreates it.
 import assert from "node:assert/strict";
+import { rmSync } from "node:fs";
 import { spawn, spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -73,6 +74,8 @@ function stopServer() {
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => (stopServer(), process.exit(0)));
 
 async function startServer(email) {
+  // A stale Turbopack cache makes the page reload endlessly ("HMR hash mismatch"); it is regenerable, so start clean.
+  rmSync(path.join(ROOT, ".next", "dev"), { recursive: true, force: true });
   const next = path.join(ROOT, "node_modules", "next", "dist", "bin", "next");
   server = spawn(process.execPath, [next, "dev", "-p", String(PORT)], { cwd: ROOT, env: appEnv(email), stdio: "inherit", detached: process.platform !== "win32" });
   for (const deadline = Date.now() + 180_000; Date.now() < deadline; ) {
