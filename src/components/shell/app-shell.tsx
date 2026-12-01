@@ -1,6 +1,6 @@
 "use client";
 
-import { HomeIcon, PanelLeftIcon } from "lucide-react";
+import { HomeIcon, MenuIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { CSSProperties, ReactNode } from "react";
@@ -14,6 +14,7 @@ import { ThemeTogglerButton } from "@/components/animate-ui/components/buttons/t
 import { AssistantSheet } from "@/features/asistente/assistant-sheet";
 import { PageContextProvider, useRegisterPageContext } from "@/features/asistente/page-context";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -39,11 +40,21 @@ import {
 
 function Logo() {
   return (
-    <Link href={BRAND_HREF} aria-label={`${APP_NAME}, mercado`} className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-      <SwcSymbol className="size-7 text-foreground" />
+    <Link
+      href={BRAND_HREF}
+      aria-label={`${APP_NAME}, mercado`}
+      className="flex items-center gap-2.5 rounded-md px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    >
+      <SwcSymbol className="size-7 shrink-0 text-foreground" />
+      <span className="text-sm font-semibold group-data-[collapsible=icon]:sr-only">{APP_NAME}</span>
     </Link>
   );
 }
+
+const ROLE_LABEL: Record<Role, string> = { ADMIN: "Administrador", USER: "Usuario" };
+
+/** Menu rows of the design: 40 px tall, 8 px radius, active row tinted and semibold. */
+const NAV_ITEM = "h-10 gap-2.5 px-2.5 data-active:font-semibold [&_svg]:size-[18px]";
 
 /** Tells the side panel which screen it was opened from. */
 function ScreenContext({ route, title }: { route: string; title: string }) {
@@ -55,8 +66,8 @@ function MobileTrigger() {
   const { toggleSidebar } = useSidebar();
 
   return (
-    <Button variant="ghost" size="icon" className="md:hidden" onClick={toggleSidebar}>
-      <PanelLeftIcon aria-hidden="true" />
+    <Button variant="ghost" size="icon" className="size-11 md:hidden" onClick={toggleSidebar}>
+      <MenuIcon aria-hidden="true" />
       <span className="sr-only">Abrir navegación</span>
     </Button>
   );
@@ -78,13 +89,14 @@ export function AppShell({ children, role }: Props) {
     <PageContextProvider>
     <ScreenContext route={pathname} title={title} />
     <SidebarProvider
-      defaultOpen={false}
-      className="h-dvh [--header-height:50px]"
+      defaultOpen
+      className="h-dvh [--header-height:52px]"
       style={{ "--sidebar-width-icon": "3rem" } as CSSProperties}
     >
-      <Sidebar variant="inset" collapsible="icon" className="print:hidden">
-        <SidebarHeader className="items-center justify-center py-3 in-data-[mobile=true]:items-start in-data-[mobile=true]:px-4">
+      <Sidebar variant="sidebar" collapsible="icon" className="print:hidden">
+        <SidebarHeader className="gap-3 px-3 pt-3.5 pb-2">
           <Logo />
+          <CompanySwitcher />
         </SidebarHeader>
 
         <SidebarContent>
@@ -93,7 +105,7 @@ export function AppShell({ children, role }: Props) {
               <SidebarMenu>
                 {menu.main.map(({ href, label, icon: Icon }) => (
                   <SidebarMenuItem key={href}>
-                    <SidebarMenuButton isActive={isNavActive(pathname, href)} tooltip={label} aria-label={label} render={<Link href={href} />}>
+                    <SidebarMenuButton isActive={isNavActive(pathname, href)} tooltip={label} aria-label={label} className={NAV_ITEM} render={<Link href={href} />}>
                       <Icon aria-hidden="true" />
                       <span className="group-data-[collapsible=icon]:sr-only">{label}</span>
                     </SidebarMenuButton>
@@ -104,34 +116,36 @@ export function AppShell({ children, role }: Props) {
           </SidebarGroup>
         </SidebarContent>
 
-        <SidebarFooter className="items-center justify-center py-3 in-data-[mobile=true]:items-start in-data-[mobile=true]:px-4">
-          <CompanySwitcher />
+        <SidebarFooter className="gap-1 border-t border-sidebar-border px-3 py-2.5">
           <SidebarMenu>
             {menu.footer.map(({ href, label, icon: Icon }) => (
               <SidebarMenuItem key={href}>
-                <SidebarMenuButton isActive={isNavActive(pathname, href)} tooltip={label} aria-label={label} render={<Link href={href} />}>
+                <SidebarMenuButton isActive={isNavActive(pathname, href)} tooltip={label} aria-label={label} className={NAV_ITEM} render={<Link href={href} />}>
                   <Icon aria-hidden="true" />
                   <span className="group-data-[collapsible=icon]:sr-only">{label}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             ))}
             <SidebarMenuItem>
-              <SidebarMenuButton tooltip="Inicio" aria-label="Inicio" render={<Link href={HOME_HREF} />}>
+              <SidebarMenuButton tooltip="Inicio" aria-label="Inicio" className={NAV_ITEM} render={<Link href={HOME_HREF} />}>
                 <HomeIcon aria-hidden="true" />
                 <span className="group-data-[collapsible=icon]:sr-only">Inicio</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
-          <ThemeTogglerButton variant="ghost" size="icon-sm" direction="ltr" modes={["light", "dark"]} aria-label="Cambiar tema" />
+          <div className="flex items-center justify-between gap-2 px-2.5 pt-1 text-xs text-muted-foreground group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+            <span className="group-data-[collapsible=icon]:sr-only">{ROLE_LABEL[role]}</span>
+            <ThemeTogglerButton variant="outline" size="icon-sm" direction="ltr" modes={["light", "dark"]} aria-label="Cambiar tema" />
+          </div>
         </SidebarFooter>
       </Sidebar>
 
-      <SidebarInset className="overflow-hidden border border-border shadow-none md:peer-data-[variant=inset]:shadow-none">
-        <header className="print:hidden sticky top-0 z-10 flex h-(--header-height) w-full shrink-0 items-center gap-2 border-b border-border bg-background ps-3 pe-2">
+      <SidebarInset className="overflow-hidden">
+        <header className="print:hidden sticky top-0 z-10 flex h-(--header-height) w-full shrink-0 items-center gap-2 border-b border-border bg-card ps-2 pe-3 md:px-7">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <MobileTrigger />
             <Breadcrumb className="min-w-0">
-              <BreadcrumbList className="flex-nowrap">
+              <BreadcrumbList className="flex-nowrap text-[13px]">
                 <BreadcrumbItem className="hidden sm:inline-flex">
                   <BreadcrumbLink render={<Link href={BRAND_HREF} />}>{APP_NAME}</BreadcrumbLink>
                 </BreadcrumbItem>
@@ -155,9 +169,11 @@ export function AppShell({ children, role }: Props) {
           {pathname !== "/asistente" && company && <AssistantSheet />}
         </header>
 
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto px-4 pt-4 pb-3 md:px-6 lg:overflow-y-hidden print:overflow-visible">
+        <div className={cn("flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto px-4 pt-4 pb-6 md:px-7 md:pt-6 md:pb-10 print:overflow-visible",
+            pathname === "/asistente" && "lg:overflow-y-hidden",
+          )}>
           {/* Below lg the wrapper grows with the page, or the footer lies on top of it; the chat keeps its own scroll. */}
-          <div className={`flex flex-1 flex-col ${pathname === "/asistente" ? "min-h-0" : "lg:min-h-0"}`}>{children}</div>
+          <div className={cn("flex flex-1 flex-col", pathname === "/asistente" && "min-h-0")}>{children}</div>
           <footer className="shrink-0 text-xs text-muted-foreground print:hidden">
             <p>
               {APP_NAME}: herramienta independiente, sin aval de las entidades que publican los datos.{" "}
