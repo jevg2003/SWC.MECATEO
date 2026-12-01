@@ -11,9 +11,7 @@ vi.mock("next/navigation", () => ({
 
 // Each view is replaced by a marker: these tests are about which tabs a page offers, not the views.
 const { stub } = vi.hoisted(() => ({ stub: (name: string) => () => <p>vista {name}</p> }));
-vi.mock("@/features/radar/radar-view", () => ({ RadarView: stub("radar") }));
 vi.mock("@/features/avisos/avisos-view", () => ({ AvisosView: stub("avisos") }));
-vi.mock("@/features/timeline/timeline-view", () => ({ TimelineView: stub("linea") }));
 vi.mock("@/features/noticias/noticias-view", () => ({ NoticiasView: stub("noticias") }));
 vi.mock("@/features/configuracion/reglas-tab", () => ({ ReglasTab: stub("reglas") }));
 vi.mock("@/features/fuentes/fuentes-view", () => ({ FuentesView: stub("fuentes") }));

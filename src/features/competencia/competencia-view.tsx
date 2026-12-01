@@ -85,7 +85,7 @@ export function CompetitorList({
       <section className="flex min-w-0 flex-col gap-3">
         <div className="flex flex-col gap-1 rounded-[10px] border bg-card p-[18px]">
           <p className="font-semibold">Todavía no hay precios de competidores</p>
-          <p className="text-sm text-muted-foreground">Ninguna fuente los publica sola: se registran a mano, con la fecha y de dónde salió el dato. Use el formulario de la derecha.</p>
+          <p className="text-sm text-muted-foreground">Aún no se capturan solos. Registre uno en el formulario de la derecha: el competidor, el precio por carga, la fecha y de dónde sacó el dato (por ejemplo, la pizarra de precios que publica esa compradora).</p>
         </div>
         <details className="text-sm text-muted-foreground">
           <summary className="cursor-pointer">{data.competitors.length} competidores registrados</summary>

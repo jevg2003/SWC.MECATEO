@@ -24,3 +24,13 @@ Objetivo: enfocar la app, no agregar ni quitar funciones; quitar ruido de lo que
 - Alertas "Sin señal": se dejan; compactarlas rompía el contrato de pruebas y requiere decidir qué mostrar.
 - Inventario, "¿vendo hoy o espero?" y decisión de siembra: están en `inteligencia_mercado_cafe.html` pero no en el MVP; son módulos nuevos, no simplificación.
 - Precio real de la bolsa de Nueva York: hoy es ingreso manual o del PDF de la FNC; un proveedor con cierre diario (Barchart, Commodities-API, Databento) requiere elegir y revisar licencia.
+
+## Captura automática de la FNC (lista, apagada)
+El cliente tiene la autorización; se enciende cuando la entregue en la presentación del MVP, sin cambiar código. Dos interruptores, ambos apagados por defecto:
+1. Variable de entorno del servidor `FEATURE_FNC_PDF=true`.
+2. Ajuste `market.sources` (global) fuera de "manual", desde Configuración.
+Con eso el trabajo de las 16:00 (lunes a viernes) lee el PDF diario de la FNC y guarda precio interno, cierre del contrato C y pasilla con su fuente y fecha (`src/server/jobs/queues.ts`, `src/server/sources/fnc/capture-fnc.ts`). El historial oficial (Excel) y los precios de competidores no están automatizados: el primero necesita la misma autorización y un cargador; los segundos no tienen fuente estructurada.
+
+## Cierre de lo que ya hay
+- Se borraron las vistas Radar y Línea de tiempo (ya sin ruta) y sus pruebas.
+- Pendiente de ejecutar: pruebas e2e (necesitan base de datos de prueba y servidor) y la comparación visual con los artboards (`odd/design/swc-canvas`).
