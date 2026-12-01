@@ -17,6 +17,8 @@ import { getMarketSnapshot } from "@/server/market/snapshot";
 import { listOperations } from "@/server/operations/operations";
 import { listContracts, pricingDetail } from "@/server/pricing/admin";
 import { bandOptions, readUserBand } from "@/server/pricing/user-band";
+import { searchDocuments } from "@/server/rag/documents";
+import type { Embed } from "@/server/rag/embed";
 import { listAlerts } from "@/server/signals/alerts";
 import { wrapUntrusted } from "./untrusted";
 
@@ -25,6 +27,7 @@ export interface CoffeeToolDeps {
   db: Db;
   now(): Date;
   news(limit: number): Promise<NewsResponse>;
+  embed: Embed;
 }
 
 export type ToolOutput =
@@ -176,6 +179,17 @@ export function createCoffeeTools(actor: Actor, deps: CoffeeToolDeps): ToolSet {
         const query = bandInput.safeParse(input);
         if (!query.success) return { status: "error", message: "Datos de consulta no válidos." };
         return { status: "ok", data: bandUserOutput.parse(await readUserBand(db, companyId, query.data, now())) };
+      },
+    ),
+
+    search_documents: readTool(
+      "search_documents",
+      "Passages of the documents the company uploaded (contracts, policies, minutes, manuals) closest to the question. Text only: prices and figures come from the other tools. Cite the title and upload date of every passage you use.",
+      z.object({ query: z.string().trim().min(2).max(500), k: z.number().int().min(1).max(6).default(4) }),
+      async ({ query, k }) => {
+        const found = await searchDocuments(db, actor, query, k, deps.embed);
+        if (found.length === 0) return empty("No hay documentos disponibles para consultar.");
+        return { status: "ok", data: { passages: found.map(({ title, uploadedAt, text }) => ({ title, uploadedOn: bogotaDateKey(uploadedAt), text })) } };
       },
     ),
 

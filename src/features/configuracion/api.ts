@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import { catalogOutput, codeOutput, yieldVersionOutput, type Catalog } from "@/contracts/catalog";
+import { documentIdOutput, listDocumentsOutput, type Audience } from "@/contracts/documents";
 import { saveSettingOutput, settingsOutput, type SaveSettingInput, type SettingsSnapshot } from "@/contracts/settings";
 import { errorBodySchema } from "@/contracts/shared/errors";
 import { ApiError } from "@/features/mercado/api";
@@ -7,7 +8,10 @@ import { companyHeaders } from "@/lib/company-header";
 
 // shortcut: same shape as the private fetchJson of features/mercado/api.ts; move both to src/lib when a third caller appears.
 async function fetchJson<S extends z.ZodType>(url: string, schema: S, method = "GET", body?: unknown): Promise<z.infer<S>> {
-  const response = await fetch(url, { method, headers: { "content-type": "application/json", ...companyHeaders() }, body: body === undefined ? undefined : JSON.stringify(body) });
+  // A file travels as the raw body; everything else as JSON.
+  const file = body instanceof Blob;
+  const headers = { "content-type": file ? "application/octet-stream" : "application/json", ...companyHeaders() };
+  const response = await fetch(url, { method, headers, body: file ? body : body === undefined ? undefined : JSON.stringify(body) });
   const json: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const error = errorBodySchema.safeParse(json);
@@ -28,3 +32,9 @@ export const fetchCatalog = (): Promise<Catalog> => fetchJson("/api/catalog", ca
 export const writeCatalog = (path: "types" | "units", method: "POST" | "PATCH" | "DELETE", body: unknown) =>
   fetchJson(`/api/catalog/${path}`, codeOutput, method, body);
 export const postYieldTable = (rows: unknown) => fetchJson("/api/catalog/yield-table", yieldVersionOutput, "POST", { rows });
+
+export const fetchDocuments = () => fetchJson("/api/documents", listDocumentsOutput);
+export const uploadDocument = (file: File, audience: Audience) =>
+  fetchJson(`/api/documents?${new URLSearchParams({ name: file.name, audience })}`, documentIdOutput, "POST", file);
+export const setDocumentAudience = (id: string, audience: Audience) => fetchJson("/api/documents", documentIdOutput, "PATCH", { id, audience });
+export const removeDocument = (id: string) => fetchJson("/api/documents", documentIdOutput, "DELETE", { id });

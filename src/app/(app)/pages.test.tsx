@@ -42,9 +42,9 @@ describe("pages with tabs", () => {
     expect(tabNames()).toEqual(["Noticias"]);
   });
 
-  it("Configuración: Reglas y preferencias, Fuentes, Acerca", () => {
+  it("Configuración: Reglas y preferencias, Documentos, Fuentes, Acerca", () => {
     render(<ConfiguracionPage />);
-    expect(tabNames()).toEqual(["Reglas y preferencias", "Fuentes", "Acerca de"]);
+    expect(tabNames()).toEqual(["Reglas y preferencias", "Documentos", "Fuentes", "Acerca de"]);
   });
 
   it("opens the tab the URL asks for and falls back to the first one for a removed tab", () => {

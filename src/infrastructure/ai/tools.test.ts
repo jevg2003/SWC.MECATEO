@@ -10,22 +10,27 @@ import { purchase } from "@/server/operations/test-kit";
 import { saveContract, saveCosts } from "@/server/pricing/admin";
 import { runBandJob } from "@/server/pricing/jobs";
 import { at, emptyPricing, exampleCosts, intlContract, nationalContract, seedMarket } from "@/server/pricing/test-fixtures";
+import { ingestDocument, saveDocument } from "@/server/rag/documents";
+import type { Embed } from "@/server/rag/embed";
 import { evaluateSignals } from "@/server/signals/evaluate";
 import { testActor } from "@/server/test-users";
 import { createCoffeeTools, type CoffeeToolDeps } from "./tools";
 
 const NOW = at("17:05");
-const USER_TOOLS = ["get_alerts", "get_market_snapshot", "get_news", "get_operations_summary", "get_price_band", "get_price_history", "get_trm"];
+const USER_TOOLS = ["get_alerts", "get_market_snapshot", "get_news", "get_operations_summary", "get_price_band", "get_price_history", "get_trm", "search_documents"];
 const ADMIN_ONLY = ["get_costs_and_contracts", "get_pmp_breakdown"];
 
 // Figures of the DEC-02 example (PMP, gross income, D, fixed costs, commission, margin) and names that must not travel.
 const CANARIES = ["1920819", "2211384", "26.3", "157882", "22114", "110569", "CANARY"];
 const SENSITIVE_KEYS = ["pmp", "pmpexact", "pmpcopkg", "grossincome", "saleprice", "fixedcosts", "pctcosts", "margin", "marginpct", "commission", "differential", "formula", "breakdown", "contract", "contracts", "contractid", "contractname", "cost", "costs", "costversion", "concepts", "isbandreference", "enteredby", "editedby", "createdby", "counterparty"];
 
+const embed: Embed = async (texts) => texts.map(() => [1, ...Array<number>(383).fill(0)]);
+
 const deps = (db: Db, news: CoffeeToolDeps["news"] = async () => ({ items: [], feeds: [], fetchedAt: NOW.toISOString() })): CoffeeToolDeps => ({
   db,
   now: () => NOW,
   news,
+  embed,
 });
 
 async function run(tools: ToolSet, name: string, input: unknown = {}): Promise<string> {
@@ -37,6 +42,7 @@ async function run(tools: ToolSet, name: string, input: unknown = {}): Promise<s
 const INPUTS: Record<string, unknown[]> = {
   get_price_band: [{}, { coffeeType: "pergamino_seco", fr: 94 }, { coffeeType: "pergamino_seco", fr: 94, price: "1880000" }, { coffeeType: "pergamino_seco", fr: 120 }, { coffeeType: "no_existe", fr: 94 }],
   get_price_history: [{ indicator: "FNC_FR94" }, { indicator: "TRM", days: 30 }],
+  search_documents: [{ query: "¿cuál es el margen?" }],
 };
 
 const keysOf = (value: unknown, keys: string[] = []): string[] => {
@@ -86,8 +92,16 @@ describe.skipIf(!hasTestDb)("assistant tools (Postgres, two companies)", () => {
       await runBandJob(tx.db, null, at("17:00"));
       await createOperation(tx.db, operationInputSchema.parse({ ...purchase, contraparte: "CANARY-FARMER" }), testActor("a@x.co", "ADMIN", { companyId: own }));
       await evaluateSignals(tx.db, at("17:30"));
+      await addDocument(tx, own, "CANARY-ADMIN-DOC margen 26.3", "ADMIN");
+      await addDocument(tx, own, "Manual de acopio", "ALL");
       await check(tx, own, other);
     });
+
+  async function addDocument(tx: TxContext, company: CompanyId, text: string, audience: "ADMIN" | "ALL") {
+    const file = { title: `${text.slice(0, 20)}.txt`, mime: "text/plain", bytes: Buffer.from(text), audience };
+    const { id } = await saveDocument(tx.db, testActor("a@x.co", "ADMIN", { companyId: company }), file);
+    await ingestDocument((work) => work(tx.db), id, embed);
+  }
 
   const ids = async (tx: TxContext, company: CompanyId) =>
     (await tx.executeSql("select id::text from alert where company_id = $1 union select contract_id::text from sale_contract where company_id = $1", [company])).rows.map((row) => (row as { id: string }).id);
@@ -98,6 +112,8 @@ describe.skipIf(!hasTestDb)("assistant tools (Postgres, two companies)", () => {
       // The canaries really are reachable by the Administrator.
       expect(await run(admin, "get_pmp_breakdown")).toContain("1920819");
       expect(await run(admin, "get_costs_and_contracts")).toContain("CANARY-OWN-CONTRACT");
+      const found = JSON.parse(await run(admin, "search_documents", { query: "margen" }));
+      expect(found.data.passages).toContainEqual({ title: "CANARY-ADMIN-DOC mar.txt", uploadedOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), text: "CANARY-ADMIN-DOC margen 26.3" });
 
       const user = createCoffeeTools(testActor("u@x.co", "USER", { companyId: own, loadsDailyPrice: true }), deps(tx.db));
       const outputs = await everyOutput(user);
@@ -107,6 +123,7 @@ describe.skipIf(!hasTestDb)("assistant tools (Postgres, two companies)", () => {
       }
       expect(outputs.find(([name, text]) => name === "get_price_band" && text.includes('"lowCopCarga":1900000'))).toBeDefined();
       expect(JSON.parse(await run(user, "get_operations_summary")).data.totals).toHaveLength(1);
+      expect(await run(user, "search_documents", { query: "margen" })).toContain("Manual de acopio");
     }));
 
   it("no tool of one company returns anything of another, for either role", () =>
@@ -116,7 +133,7 @@ describe.skipIf(!hasTestDb)("assistant tools (Postgres, two companies)", () => {
       for (const role of ["ADMIN", "USER"] as const) {
         const tools = createCoffeeTools(testActor("b@x.co", role, { companyId: other }), deps(tx.db));
         for (const [name, text] of await everyOutput(tools)) {
-          const leaked = [...foreign, "CANARY-OWN-CONTRACT", "CANARY-FARMER", "1920819"].filter((canary) => withoutInstants(text).includes(canary));
+          const leaked = [...foreign, "CANARY-OWN-CONTRACT", "CANARY-FARMER", "CANARY-ADMIN-DOC", "Manual de acopio", "1920819"].filter((canary) => withoutInstants(text).includes(canary));
           expect([name, role, leaked]).toEqual([name, role, []]);
         }
         expect(JSON.parse(await run(tools, "get_operations_summary")).status).toBe("empty");

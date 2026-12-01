@@ -3,7 +3,8 @@
 # Start: docker compose up -d   then   node scripts/migrate.mjs
 services:
   db:
-    image: postgres:17
+    # Same Debian (trixie) as postgres:17, so the existing volume keeps its collations.
+    image: pgvector/pgvector:0.8.7-pg17-trixie
     environment:
       POSTGRES_USER: cafe
       POSTGRES_PASSWORD: cafe

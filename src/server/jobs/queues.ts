@@ -1,7 +1,10 @@
 import type { PgBoss, Queue } from "pg-boss";
+import { z } from "zod";
 import { bogotaDateKey } from "@/core/time/bogota";
-import { getDb } from "../db/client";
+import { getDb, getPool, inTransaction } from "../db/client";
 import { runBandJob, runSnapshotJob } from "../pricing/jobs";
+import { ingestDocument } from "../rag/documents";
+import { embed } from "../rag/embed";
 import { evaluateSignals } from "../signals/evaluate";
 import { captureTrm } from "../sources/trm/capture-trm";
 
@@ -12,6 +15,7 @@ export const CAPTURE_TRM_QUEUE = "capture.trm";
 export const PRICING_SNAPSHOT_QUEUE = "pricing.snapshot";
 export const BAND_PUBLISH_QUEUE = "band.publish";
 export const SIGNALS_EVALUATE_QUEUE = "signals.evaluate";
+export const RAG_INGEST_QUEUE = "rag.ingest";
 
 /** Plan §9. retryDelay is in seconds; every queue has its `<queue>.dead`. */
 const QUEUES: Record<string, Omit<Queue, "name">> = {
@@ -21,6 +25,7 @@ const QUEUES: Record<string, Omit<Queue, "name">> = {
   // No backoff: every 30 minutes while the day has no market data.
   [BAND_PUBLISH_QUEUE]: { policy: "exclusive", retryLimit: 6, retryDelay: 1800 },
   [SIGNALS_EVALUATE_QUEUE]: { policy: "exclusive", retryLimit: 3, retryDelay: 60, retryBackoff: true },
+  [RAG_INGEST_QUEUE]: { policy: "exclusive", retryLimit: 3, retryDelay: 60, retryBackoff: true },
 };
 
 export async function createQueues(boss: PgBoss): Promise<void> {
@@ -55,5 +60,10 @@ export async function registerJobs(boss: PgBoss): Promise<void> {
   await boss.work(BAND_PUBLISH_QUEUE, async ([job]) => {
     const { published } = await runBandJob(getDb(), job?.data, new Date());
     console.log(`[band.publish] published ${published} bands`);
+  });
+  // One document at a time: embeddings share the CPU with the web server.
+  await boss.work(RAG_INGEST_QUEUE, { batchSize: 1, localConcurrency: 1 }, async ([job]) => {
+    const { documentId } = z.object({ documentId: z.uuid() }).parse(job?.data);
+    await ingestDocument((work) => inTransaction(getPool(), (tx) => work(tx.db)), documentId, embed);
   });
 }

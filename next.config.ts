@@ -43,9 +43,11 @@ const nextConfig: NextConfig = {
   ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" as const } : {}),
   turbopack: { root: path.resolve(__dirname) },
   // Kept as real node_modules in the server bundle and in .next/standalone (scripts/migrate.mjs uses them too).
-  serverExternalPackages: ["pg", "pg-boss", "drizzle-orm"],
+  serverExternalPackages: ["pg", "pg-boss", "drizzle-orm", "@huggingface/transformers", "onnxruntime-node"],
   // Option A of F0-2: ship the SQL migrations next to server.js.
   outputFileTracingIncludes: { "/*": ["./drizzle/**/*", "./node_modules/drizzle-orm/**/*"] },
+  // The browser runtime of the embeddings library is never used on the server.
+  outputFileTracingExcludes: { "/*": ["./node_modules/.pnpm/onnxruntime-web*/**/*"] },
   // Bookmarks of the old 17-item navigation land on the tab that replaced them.
   async redirects() {
     return LEGACY_REDIRECTS.map(({ source, destination, permanent }) => ({ source, destination, permanent }));

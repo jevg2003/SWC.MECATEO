@@ -6,6 +6,7 @@ import { handleChat, type ChatDeps } from "@/infrastructure/ai/handle-chat";
 import { resolveModel } from "@/infrastructure/ai/model";
 import { createCoffeeTools } from "@/infrastructure/ai/tools";
 import { loadNews } from "@/infrastructure/sources/rss/service";
+import { embed } from "../rag/embed";
 import { resolveActor, type Actor } from "../context";
 import type { Db } from "../db/client";
 import { companiesOf } from "../db/company-profile-repository";
@@ -40,6 +41,7 @@ export function chatRoute(deps?: ChatRouteDeps): (request: Request) => Promise<R
         createCoffeeTools(actor, {
           db,
           now: () => new Date(),
+          embed,
           news: async (limit) =>
             loadNews({
               fetcher: createFetcher({ timeoutMs: FEED_TIMEOUT_MS, retryDelayMs: 0 }),

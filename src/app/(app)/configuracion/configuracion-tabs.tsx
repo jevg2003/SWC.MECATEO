@@ -1,9 +1,10 @@
 "use client";
 
-import { DatabaseIcon, InfoIcon, SlidersHorizontalIcon } from "lucide-react";
+import { DatabaseIcon, FileTextIcon, InfoIcon, SlidersHorizontalIcon } from "lucide-react";
 import { DocumentLayout } from "@/components/layouts/document-layout";
 import { PageTabs } from "@/components/shell/page-tabs";
 import { AcercaView } from "@/features/acerca/acerca-view";
+import { DocumentosTab } from "@/features/configuracion/documentos/documentos-tab";
 import { ReglasTab } from "@/features/configuracion/reglas-tab";
 import { FuentesView } from "@/features/fuentes/fuentes-view";
 
@@ -13,6 +14,7 @@ export function ConfiguracionTabs() {
       title="Configuración"
       tabs={[
         { value: "reglas", label: "Reglas y preferencias", icon: SlidersHorizontalIcon, content: <DocumentLayout><ReglasTab /></DocumentLayout> },
+        { value: "documentos", label: "Documentos", icon: FileTextIcon, content: <DocumentLayout><DocumentosTab /></DocumentLayout> },
         { value: "fuentes", label: "Fuentes", icon: DatabaseIcon, content: <DocumentLayout><FuentesView /></DocumentLayout> },
         { value: "acerca", label: "Acerca de", icon: InfoIcon, content: <DocumentLayout><AcercaView /></DocumentLayout> },
       ]}

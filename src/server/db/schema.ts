@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigserial, boolean, check, customType, date, index, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, serial, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { bigserial, boolean, check, customType, date, index, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, serial, text, timestamp, unique, uniqueIndex, uuid, vector } from "drizzle-orm/pg-core";
 import { company, companyIdColumn } from "./company-schema";
 
 // Plan §3.3. F0 shipped app_user/quote/trm_rate; F1-3 adds raw_capture, holiday, setting and audit_log.
@@ -233,3 +233,42 @@ export const operation = pgTable(
 export { company };
 export * from "../signals/schema";
 export * from "../pricing/schema";
+
+// RAG (plan v3 d.4): originals and vectors live in this database. Global coffee knowledge is not indexed yet,
+// so every document belongs to a company.
+
+export const document = pgTable(
+  "document",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: companyIdColumn().notNull(),
+    audience: text("audience", { enum: ["ADMIN", "ALL"] }).notNull().default("ADMIN"),
+    title: text("title").notNull(),
+    mime: text("mime").notNull(),
+    sha256: text("sha256").notNull(),
+    content: bytea("content").notNull(),
+    status: text("status", { enum: ["pending", "ready", "failed"] }).notNull().default("pending"),
+    error: text("error"),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("document_company_sha256_key").on(t.companyId, t.sha256)],
+);
+
+/** `company_id` and `audience` are copied here so the search filters the rows it ranks (exact search, no ANN index). */
+export const documentChunk = pgTable(
+  "document_chunk",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    documentId: uuid("document_id")
+      .notNull()
+      .references(() => document.id, { onDelete: "cascade" }),
+    companyId: companyIdColumn().notNull(),
+    audience: text("audience", { enum: ["ADMIN", "ALL"] }).notNull(),
+    ordinal: integer("ordinal").notNull(),
+    text: text("text").notNull(),
+    embedding: vector("embedding", { dimensions: 384 }).notNull(),
+    model: text("model").notNull(),
+  },
+  (t) => [unique("document_chunk_document_ordinal_key").on(t.documentId, t.ordinal), index("document_chunk_company_idx").on(t.companyId, t.audience)],
+);

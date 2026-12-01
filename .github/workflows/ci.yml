@@ -18,7 +18,7 @@ jobs:
     timeout-minutes: 10
     services:
       postgres:
-        image: postgres:17
+        image: pgvector/pgvector:0.8.7-pg17-trixie
         env:
           POSTGRES_USER: cafe
           POSTGRES_PASSWORD: cafe
