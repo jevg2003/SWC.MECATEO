@@ -46,7 +46,7 @@ describe.skipIf(!hasTestDb)("pricing (Postgres, fixed clock)", () => {
       await saveContract(tx.db, { contract: nationalContract }, ACTOR, at("09:00"));
       await tx.executeSql("delete from pmp_result");
 
-      const { rows } = await tx.executeSql("select data from pgboss.job where name = $1 and data->>'valueDate' = $2", [PRICING_SNAPSHOT_QUEUE, DAY]);
+      const { rows } = await tx.executeSql("select data from pgboss.job where name = $1 and data->>'valueDate' = $2 and state = 'created'", [PRICING_SNAPSHOT_QUEUE, DAY]);
       expect(rows).toHaveLength(1);
       expect(await runSnapshotJob(tx.db, (rows[0] as { data: unknown }).data, at("10:00"))).toEqual({ valueDate: DAY, publish: false });
       const stored = await results(tx);
