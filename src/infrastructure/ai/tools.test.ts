@@ -1,5 +1,5 @@
 import type { ToolSet } from "ai";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { operationInputSchema } from "@/contracts/operations";
 import type { CompanyId } from "@/contracts/shared/company";
@@ -14,11 +14,15 @@ import { ingestDocument, saveDocument } from "@/server/rag/documents";
 import type { Embed } from "@/server/rag/embed";
 import { evaluateSignals } from "@/server/signals/evaluate";
 import { testActor } from "@/server/test-users";
+import * as proposalRepo from "@/server/proposals/repository";
 import { createCoffeeTools, type CoffeeToolDeps } from "./tools";
 
+// The proposal tools store through this repository; the Postgres tests below never create a proposal.
+vi.mock("@/server/proposals/repository", () => ({ insertProposal: vi.fn(), countSince: vi.fn(), competitorNames: vi.fn() }));
+
 const NOW = at("17:05");
-const USER_TOOLS = ["get_alerts", "get_competition", "get_market_snapshot", "get_news", "get_operations_summary", "get_price_band", "get_price_history", "get_seasonality", "get_trm", "search_documents"];
-const ADMIN_ONLY = ["get_costs_and_contracts", "get_pmp_breakdown"];
+const USER_TOOLS = ["get_alerts", "get_competition", "get_market_snapshot", "get_news", "get_operations_summary", "get_price_band", "get_price_history", "get_seasonality", "get_trm", "propose_competitor_price", "propose_operation", "search_documents"];
+const ADMIN_ONLY = ["get_costs_and_contracts", "get_pmp_breakdown", "propose_contract", "propose_costs"];
 
 // Figures of the DEC-02 example (PMP, gross income, D, fixed costs, commission, margin) and names that must not travel.
 const CANARIES = ["1920819", "2211384", "26.3", "157882", "22114", "110569", "CANARY"];
@@ -57,7 +61,8 @@ const keysOf = (value: unknown, keys: string[] = []): string[] => {
 
 async function everyOutput(tools: ToolSet): Promise<Array<[string, string]>> {
   const outputs: Array<[string, string]> = [];
-  for (const name of Object.keys(tools)) {
+  // The propose_* tools store a proposal: they are not lookups and have their own tests.
+  for (const name of Object.keys(tools).filter((tool) => !tool.startsWith("propose_"))) {
     for (const input of INPUTS[name] ?? [{}]) outputs.push([name, await run(tools, name, input)]);
   }
   return outputs;
@@ -70,6 +75,70 @@ describe("tool registration per role", () => {
     const db = {} as Db;
     expect(Object.keys(createCoffeeTools(testActor("u@x.co", "USER", { loadsDailyPrice: true, isOperator: true }), deps(db))).sort()).toEqual(USER_TOOLS);
     expect(Object.keys(createCoffeeTools(testActor("a@x.co", "ADMIN"), deps(db))).sort()).toEqual([...USER_TOOLS, ...ADMIN_ONLY].sort());
+  });
+});
+
+describe("proposal tools (no database)", () => {
+  const insert = vi.mocked(proposalRepo.insertProposal);
+  const evidence = { source: "message", quote: "compré 40 cargas a 2.140.000 a Juan" } as const;
+  const operation = { ...purchase, fecha: "2026-11-03", contraparte: "Juan" };
+  const tools = (role: "ADMIN" | "USER") => createCoffeeTools(testActor("u@x.co", role), deps({} as Db));
+  const call = async (role: "ADMIN" | "USER", name: string, input: unknown) => {
+    const tool = tools(role)[name]!;
+    return tool.execute!(input as never, { toolCallId: "t", messages: [], context: {} }) as Promise<{ status: string; message?: string; data?: { proposalId: string; rows: unknown[] } }>;
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    insert.mockResolvedValue("00000000-0000-4000-8000-0000000000aa");
+    vi.mocked(proposalRepo.countSince).mockResolvedValue(0);
+    vi.mocked(proposalRepo.competitorNames).mockResolvedValue(new Map());
+  });
+
+  it("stores a pending proposal with its evidence, written by the person's email and company", async () => {
+    const result = await call("USER", "propose_operation", { operation, evidence });
+    expect(result.status).toBe("ok");
+    expect(result.data?.proposalId).toBe("00000000-0000-4000-8000-0000000000aa");
+    expect(insert).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ kind: "operation", proposedBy: "u@x.co", evidence, companyId: expect.any(String) }));
+  });
+
+  it("creates nothing without evidence or with an empty quote", async () => {
+    expect((await call("USER", "propose_operation", { operation })).status).toBe("error");
+    expect((await call("USER", "propose_operation", { operation, evidence: { source: "message", quote: "" } })).status).toBe("error");
+    expect((await call("USER", "propose_operation", { operation, evidence: { source: "attachment", quote: "texto del archivo" } })).status).toBe("error");
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it("validates with the form schema and names the invalid fields, not their values", async () => {
+    const result = await call("USER", "propose_operation", { operation: { ...operation, cantidad: "-5" }, evidence });
+    expect(result.status).toBe("error");
+    expect(result.message).toContain("cantidad");
+    expect(result.message).not.toContain("-5");
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it("refuses the eleventh proposal in an hour", async () => {
+    vi.mocked(proposalRepo.countSince).mockResolvedValue(10);
+    const result = await call("USER", "propose_operation", { operation, evidence });
+    expect(result.status).toBe("error");
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it("only an Administrator has the contract and cost tools, and the service refuses anyone else", async () => {
+    expect(Object.keys(tools("USER"))).not.toContain("propose_costs");
+    expect(Object.keys(tools("ADMIN"))).toEqual(expect.arrayContaining(["propose_contract", "propose_costs"]));
+    const costs = { concepts: [], marginPct: "5" };
+    expect((await call("ADMIN", "propose_costs", { costs, evidence })).status).toBe("ok");
+    expect(insert).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ kind: "costs", payload: { costs } }));
+  });
+
+  it("a competitor price needs a competitor of the company", async () => {
+    const price = { competitorId: "00000000-0000-4000-8000-0000000000bb", date: "2026-11-03", coffeeType: "pergamino_seco", price: "2100000", unit: "CARGA" };
+    expect((await call("USER", "propose_competitor_price", { price, evidence })).status).toBe("error");
+    vi.mocked(proposalRepo.competitorNames).mockResolvedValue(new Map([[price.competitorId, "Cadefihuila"]]));
+    const ok = await call("USER", "propose_competitor_price", { price, evidence });
+    expect(ok.status).toBe("ok");
+    expect(JSON.stringify(ok.data?.rows)).toContain("Cadefihuila");
   });
 });
 

@@ -346,3 +346,50 @@ export const competitorPrice = pgTable(
   },
   (t) => [index("competitor_price_company_idx").on(t.companyId, t.date)],
 );
+
+// Automation plan, phases 1-2. All three are company-scoped.
+/** One row per company and source: what the hourly check found. Overwritten on each run. */
+export const dataHealth = pgTable(
+  "data_health",
+  {
+    companyId: companyIdColumn().notNull(),
+    source: text("source", { enum: ["fnc", "trm", "news", "band"] }).notNull(),
+    state: text("state", { enum: ["ok", "late", "missing"] }).notNull(),
+    detail: text("detail").notNull(),
+    expectedOn: date("expected_on").notNull(),
+    lastOkOn: date("last_ok_on"),
+    checkedAt: timestamp("checked_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ name: "data_health_company_source_pk", columns: [t.companyId, t.source] })],
+);
+
+/** The daily summary. `evidence` holds every figure the text states. */
+export const briefing = pgTable(
+  "briefing",
+  {
+    companyId: companyIdColumn().notNull(),
+    day: date("day").notNull(),
+    text: text("text").notNull(),
+    evidence: jsonb("evidence").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ name: "briefing_company_day_pk", columns: [t.companyId, t.day] })],
+);
+
+/** What the assistant proposes. Nothing here is business data until a person applies it. */
+export const aiProposal = pgTable(
+  "ai_proposal",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: companyIdColumn().notNull(),
+    kind: text("kind", { enum: ["operation", "competitor_price", "contract", "costs"] }).notNull(),
+    payload: jsonb("payload").notNull(),
+    evidence: jsonb("evidence").notNull(),
+    status: text("status", { enum: ["pending", "applied", "rejected"] }).notNull().default("pending"),
+    proposedBy: text("proposed_by").notNull(),
+    decidedBy: text("decided_by"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("ai_proposal_person_idx").on(t.companyId, t.proposedBy, t.createdAt)],
+);

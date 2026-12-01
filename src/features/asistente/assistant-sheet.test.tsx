@@ -37,7 +37,8 @@ afterEach(() => {
 
 describe("AssistantSheet", () => {
   it("shows what the user is viewing and sends the page context in sheet mode", async () => {
-    const fetchMock = vi.fn(async () => done());
+    // The empty panel also asks for the daily summary; only the chat request is under test here.
+    const fetchMock = vi.fn(async (url: string) => (url === "/api/briefing" ? Response.json({ briefing: null }) : done()));
     vi.stubGlobal("fetch", fetchMock);
     const user = userEvent.setup();
     render(
@@ -53,7 +54,7 @@ describe("AssistantSheet", () => {
     await user.type(screen.getByRole("textbox", { name: "Mensaje para el asistente" }), "¿Cuántos contratos hay?{Enter}");
     expect(await screen.findByText("Listo")).toBeInTheDocument();
 
-    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const [, init] = fetchMock.mock.calls.find(([url]) => url !== "/api/briefing") as unknown as [string, RequestInit];
     const body = JSON.parse(String(init.body));
     expect(body.mode).toBe("sheet");
     expect(body.pageContext).toEqual(summary);

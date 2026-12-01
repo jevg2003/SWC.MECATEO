@@ -23,6 +23,7 @@ import { useChatRuntime } from "./chat-runtime";
 import { ChatSession } from "./chat-session";
 import { Composer } from "./composer";
 import { ContextPanel } from "./context-panel";
+import { DailyBriefing } from "./daily-briefing";
 import { FileView } from "./file-view";
 import { useCurrentPageContext } from "./page-context";
 import { SUGGESTIONS } from "./suggestions";
@@ -190,6 +191,7 @@ function SheetBody({ renaming, onRenamed, isAdmin }: { renaming: boolean; onRena
                 <h3 className="mt-2 text-lg font-semibold">¿En qué le ayudo?</h3>
                 <p className="max-w-[36ch] text-sm text-muted-foreground">Respondo con los datos de la aplicación y cito la fuente de cada cifra.</p>
               </div>
+              <DailyBriefing />
               <div className="flex flex-col gap-2">
                 <p className="text-sm font-medium text-muted-foreground">Para empezar</p>
                 {SUGGESTIONS.map((suggestion) => (

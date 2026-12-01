@@ -1,6 +1,6 @@
 "use client";
 
-import type { UIMessage } from "ai";
+import { getToolName, type UIMessage } from "ai";
 import { CheckIcon, CopyIcon, RefreshCwIcon, ThumbsDownIcon, ThumbsUpIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
@@ -9,6 +9,7 @@ import { Message, MessageContent, MessageFooter } from "@/components/ui/message"
 import type { Feedback } from "@/stores/chat.store";
 import { AnswerText } from "./answer-text";
 import { checkGrounding } from "./grounding";
+import { ProposalCard, proposalOf } from "./proposal-card";
 import { isToolPart, ToolTrace, type ToolPart } from "./tool-trace";
 
 /** Set by `/api/chat` on each answer: which provider wrote it, and whether it was the backup one. */
@@ -71,6 +72,11 @@ function AssistantParts({ message }: { message: UIMessage }) {
     if ((isToolPart(part) || part.type === "reasoning") && !placed) {
       placed = true;
       if (tools.length > 0 || reasoning) blocks.push(<ThinkingBlock key="thinking" tools={tools} reasoning={reasoning} />);
+    }
+    // A proposal is shown as a card with its buttons, wherever its tool call sits in the answer.
+    if (isToolPart(part) && part.state === "output-available" && getToolName(part).startsWith("propose_")) {
+      const proposal = proposalOf(part.output);
+      if (proposal) blocks.push(<ProposalCard key={`proposal-${part.toolCallId}`} proposal={proposal} />);
     } else if (part.type === "text" && part.text.trim()) {
       blocks.push(
         <Bubble key={`text-${index}`} variant="ghost">

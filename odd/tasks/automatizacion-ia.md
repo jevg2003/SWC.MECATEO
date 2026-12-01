@@ -1,6 +1,6 @@
 # Plan: menos configuración, más automatización, IA que propone
 
-Fecha: 2026-12-01. Estado: plan (fase 0 hecha). Objetivo: que la persona a cargo no configure «mil y una cosas», que la información llegue sola y que el sistema tenga iniciativa. Lo único que la persona hace a diario: comprar, vender, registrar.
+Fecha: 2026-12-01. Estado: fases 0, 1 y 2 implementadas (migración 0013; las pruebas con Postgres quedan por correr). Objetivo: que la persona a cargo no configure «mil y una cosas», que la información llegue sola y que el sistema tenga iniciativa. Lo único que la persona hace a diario: comprar, vender, registrar.
 
 ## Principios
 1. **La información entra sola.** Una persona solo digita lo que ninguna fuente publica (su propia compra o venta).
@@ -15,13 +15,13 @@ Fecha: 2026-12-01. Estado: plan (fase 0 hecha). Objetivo: que la persona a cargo
 - TRM (07:00) y noticias RSS (06:00 y 15:00) ya eran automáticas. Banda publicada a las 17:00.
 - Etiqueta de origen real del dato en Mercado («captura automática del PDF diario» o «ingreso manual»).
 
-## Fase 1 — salud de los datos y resumen del día (sin escritura de IA)
+## Fase 1 — salud de los datos y resumen del día (sin escritura de IA) — hecha
 Qué: un worker `data.health` (cada hora hábil) que compara lo esperado con lo guardado: precio de hoy, TRM, noticias, banda publicada. Y un worker `briefing.daily` (17:05, después de la banda) que usa las herramientas de lectura del asistente para escribir un resumen de 5 líneas: precio máximo de hoy, qué cambió respecto de ayer, qué falta.
 BD: tabla `data_health(source, expected_at, last_ok_at, state, detail)` y `briefing(company_id, day, text, evidence jsonb, created_at)`.
 UI: franja de una línea en Precio máximo («Todo al día» / «Falta el precio de la FNC de hoy: se reintenta a las 12:00») y tarjeta «Resumen de hoy» en el panel del asistente. El resumen pasa por el verificador de cifras antes de guardarse; si una cifra no está respaldada, no se publica.
 Hecho cuando: un día sin PDF se ve en la franja antes de que alguien pregunte, y el resumen cita la fuente de cada cifra.
 
-## Fase 2 — «MCP interno»: el mismo registro de herramientas, con propuestas
+## Fase 2 — «MCP interno»: el mismo registro de herramientas, con propuestas — hecha
 Qué: el registro de herramientas del asistente (`src/infrastructure/ai/tools.ts`) pasa a ser el único punto de acceso de la IA a los datos, con dos clases: **lectura** (hoy) y **propuesta** (nueva). Una propuesta no escribe: crea una fila pendiente.
 Herramientas de propuesta: `propose_operation` (a partir de un mensaje o un archivo adjunto: «compré 40 cargas a 2.140.000 a Juan»), `propose_competitor_price` (de un mensaje o de un PDF/Excel adjunto), `propose_contract` y `propose_costs` (a partir de un contrato PDF subido a Documentos; solo ADMIN).
 BD: tabla `ai_proposal(id, company_id, kind, payload jsonb, evidence jsonb, status pending|applied|rejected, proposed_by, decided_by, decided_at)`.

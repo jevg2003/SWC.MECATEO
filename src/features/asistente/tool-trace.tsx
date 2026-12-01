@@ -30,6 +30,10 @@ const LABELS: Record<string, { running: string; done: string }> = {
   search_documents: { running: "Buscando en los documentos", done: "Consulté los documentos" },
   get_pmp_breakdown: { running: "Consultando el precio máximo", done: "Consulté el precio máximo" },
   get_costs_and_contracts: { running: "Consultando costos y contratos", done: "Consulté costos y contratos" },
+  propose_operation: { running: "Preparando la operación", done: "Preparé una operación para su confirmación" },
+  propose_competitor_price: { running: "Preparando el precio de la competencia", done: "Preparé un precio de la competencia para su confirmación" },
+  propose_contract: { running: "Preparando el contrato", done: "Preparé un contrato para su confirmación" },
+  propose_costs: { running: "Preparando los costos", done: "Preparé los costos para su confirmación" },
   web_search: { running: "Buscando en internet", done: "Busqué en internet" },
 };
 

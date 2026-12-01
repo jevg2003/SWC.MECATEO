@@ -83,3 +83,13 @@ describe("attachments in the prompt", () => {
     expect(prompt.match(CLOSE)).toHaveLength(2);
   });
 });
+
+describe("proposal rule", () => {
+  it("tells the model to use propose_* for dictated operations and prices, and that it still needs the person's confirmation", () => {
+    const prompt = build({ role: "USER" });
+    expect(prompt).toContain("propose_operation");
+    expect(prompt).toContain("propose_competitor_price");
+    expect(prompt).toContain("todavía falta su confirmación");
+    expect(prompt).not.toContain("Solo puedes leer datos");
+  });
+});

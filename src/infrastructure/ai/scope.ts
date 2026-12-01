@@ -4,9 +4,9 @@ import type { Scope, ScopePage } from "@/contracts/assistant";
 /** Tools that read the data of each screen. Tools in no list (web search) are never removed by the screen scope. */
 export const TOOLS_BY_PAGE: Record<ScopePage, readonly string[]> = {
   mercado: ["get_market_snapshot", "get_trm", "get_price_history", "get_seasonality", "get_alerts"],
-  precio: ["get_price_band", "get_pmp_breakdown", "get_costs_and_contracts"],
-  operaciones: ["get_operations_summary"],
-  competencia: ["get_competition"],
+  precio: ["get_price_band", "get_pmp_breakdown", "get_costs_and_contracts", "propose_contract", "propose_costs"],
+  operaciones: ["get_operations_summary", "propose_operation"],
+  competencia: ["get_competition", "propose_competitor_price"],
   entorno: ["get_news"],
 };
 

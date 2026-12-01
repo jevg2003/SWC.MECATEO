@@ -6,6 +6,8 @@ import { activeCompanyIds } from "../db/company-repository";
 import { readFlags } from "@/infrastructure/flags";
 import { captureNews } from "../news/news";
 import { runBandJob, runSnapshotJob } from "../pricing/jobs";
+import { runBriefingJob } from "../briefing/briefing";
+import { runHealthJob } from "../health/health";
 import { ingestDocument } from "../rag/documents";
 import { embed } from "../rag/embed";
 import { evaluateSignals } from "../signals/evaluate";
@@ -24,6 +26,8 @@ export const RAG_INGEST_QUEUE = "rag.ingest";
 export const NEWS_CAPTURE_QUEUE = "news.capture";
 export const CAPTURE_FNC_QUEUE = "capture.fnc";
 export const CAPTURE_FNC_HISTORY_QUEUE = "capture.fnc.history";
+export const DATA_HEALTH_QUEUE = "data.health";
+export const BRIEFING_DAILY_QUEUE = "briefing.daily";
 
 /** Plan §9. retryDelay is in seconds; every queue has its `<queue>.dead`. */
 const QUEUES: Record<string, Omit<Queue, "name">> = {
@@ -38,6 +42,10 @@ const QUEUES: Record<string, Omit<Queue, "name">> = {
   // Three scheduled runs a day: the sheet is published at a time the FNC does not state, and a repeat adds nothing.
   [CAPTURE_FNC_QUEUE]: { policy: "exclusive", retryLimit: 2, retryDelay: 1800 },
   [CAPTURE_FNC_HISTORY_QUEUE]: { policy: "exclusive", retryLimit: 3, retryDelay: 1800, retryBackoff: true },
+  // The next hourly run is the retry of a check that failed.
+  [DATA_HEALTH_QUEUE]: { policy: "exclusive", retryLimit: 1, retryDelay: 300 },
+  // Retries every 10 minutes while a band is still missing: the summary is overwritten once it is there.
+  [BRIEFING_DAILY_QUEUE]: { policy: "exclusive", retryLimit: 3, retryDelay: 600 },
 };
 
 export async function createQueues(boss: PgBoss): Promise<void> {
@@ -89,6 +97,18 @@ export async function registerJobs(boss: PgBoss): Promise<void> {
   });
   // Catch up on start; inserting the same headlines again adds nothing.
   await boss.send(NEWS_CAPTURE_QUEUE, null, { singletonKey: NEWS_CAPTURE_QUEUE });
+  // Every hour of the business day, 07:00 to 18:00 Bogota: compares what is expected with what is stored.
+  await boss.schedule(DATA_HEALTH_QUEUE, "0 7-18 * * 1-5", null, { tz: JOBS_TZ, singletonKey: DATA_HEALTH_QUEUE });
+  await boss.work(DATA_HEALTH_QUEUE, async () => {
+    console.log(`[data.health] wrote ${await runHealthJob(getDb(), new Date())} rows`);
+  });
+  // Catch up on start so a fresh deploy shows its state now; the key keeps one run queued or active.
+  await boss.send(DATA_HEALTH_QUEUE, null, { singletonKey: DATA_HEALTH_QUEUE });
+  // Five minutes after the band, so the summary reads it. A holiday writes nothing.
+  await boss.schedule(BRIEFING_DAILY_QUEUE, "5 17 * * 1-5", null, { tz: JOBS_TZ, singletonKey: BRIEFING_DAILY_QUEUE });
+  await boss.work(BRIEFING_DAILY_QUEUE, async () => {
+    console.log(`[briefing.daily] wrote ${await runBriefingJob(getDb(), new Date())} summaries`);
+  });
   // The static key keeps one run queued or active; the alert unique key makes it idempotent per day.
   await boss.schedule(SIGNALS_EVALUATE_QUEUE, "30 17 * * 1-5", null, { tz: JOBS_TZ, singletonKey: SIGNALS_EVALUATE_QUEUE });
   await boss.work(SIGNALS_EVALUATE_QUEUE, async () => {

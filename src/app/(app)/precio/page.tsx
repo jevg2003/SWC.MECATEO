@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PageTabs } from "@/components/shell/page-tabs";
+import { HealthStrip } from "@/features/salud/health-strip";
 import { PrecioScreen } from "@/features/precio/precio-screen";
 import { currentRole } from "@/server/current-role";
 
@@ -16,7 +17,16 @@ export default async function PrecioPage() {
           : "Hasta cuánto puede pagar hoy por una carga de café, según el mercado."
       }
       tabs={[
-        { value: "consulta", label: "Consulta", content: <PrecioScreen isAdmin={isAdmin} /> },
+        {
+          value: "consulta",
+          label: "Consulta",
+          content: (
+            <div className="flex flex-col gap-4">
+              <HealthStrip />
+              <PrecioScreen isAdmin={isAdmin} />
+            </div>
+          ),
+        },
         { value: "calculo", label: "Cálculo", hidden: !isAdmin, content: <PrecioScreen isAdmin={isAdmin} part="calculo" /> },
         { value: "contratos", label: "Contratos", hidden: !isAdmin, content: <PrecioScreen isAdmin={isAdmin} part="contratos" /> },
         { value: "costos", label: "Costos", hidden: !isAdmin, content: <PrecioScreen isAdmin={isAdmin} part="costos" /> },

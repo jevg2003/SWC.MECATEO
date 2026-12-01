@@ -2,14 +2,17 @@ import { tool, type ToolSet } from "ai";
 import Decimal from "decimal.js";
 import { z } from "zod";
 import { alertsOutput } from "@/contracts/alerts";
-import { competitionOutput } from "@/contracts/competition";
+import { addPriceInput, competitionOutput } from "@/contracts/competition";
 import { historyOutput } from "@/contracts/history";
-import { listOperationsOutput, type Operation } from "@/contracts/operations";
+import { listOperationsOutput, operationInputSchema, type Operation } from "@/contracts/operations";
 import { bandInput, bandUserOutput } from "@/contracts/pricing";
 import { contractsOutput, pricingDetailOutput } from "@/contracts/pricing-admin";
+import { evidenceSchema, type ProposalKind } from "@/contracts/proposals";
 import { AppError } from "@/contracts/shared/errors";
 import { seasonalityOutput } from "@/contracts/seasonality";
 import { marketIndicatorIdSchema, marketSnapshotOutput, type MarketIndicator, type MarketIndicatorId } from "@/contracts/shared/market";
+import { costStructureSchema } from "@/core/pricing/cost-structure";
+import { saleContractSchema } from "@/core/pricing/sale-contract";
 import { addDaysToKey, bogotaDateKey } from "@/core/time/bogota";
 import type { NewsResponse } from "@/infrastructure/sources/rss/service";
 import type { Actor } from "@/server/context";
@@ -20,6 +23,7 @@ import { getSeasonality } from "@/server/history/seasonality";
 import { getMarketSnapshot } from "@/server/market/snapshot";
 import { listOperations } from "@/server/operations/operations";
 import { listContracts, pricingDetail } from "@/server/pricing/admin";
+import { createProposal } from "@/server/proposals/proposals";
 import { bandOptions, readUserBand } from "@/server/pricing/user-band";
 import { searchDocuments } from "@/server/rag/documents";
 import type { Embed } from "@/server/rag/embed";
@@ -73,7 +77,8 @@ function readTool<I extends z.ZodType>(name: string, description: string, inputS
 const empty = (message: string): ToolOutput => ({ status: "empty", message });
 
 /**
- * Read-only coffee tools of one person. The company and the role come from the server's actor, never from the
+ * Coffee tools of one person: lookups, and `propose_*` tools that only store a pending proposal for the person to
+ * confirm (they never write business data). The company and the role come from the server's actor, never from the
  * model or the browser. Costs, contracts and the exact PMP are not registered at all for a User.
  */
 export function createCoffeeTools(actor: Actor, deps: CoffeeToolDeps): ToolSet {
@@ -111,7 +116,34 @@ export function createCoffeeTools(actor: Actor, deps: CoffeeToolDeps): ToolSet {
     return { items, truncated: items.length < total };
   };
 
+  /** Stores a pending proposal; the person applies or discards it in the chat. Nothing of the business changes here. */
+  const proposeTool = <I extends z.ZodType<{ evidence: unknown }>>(name: string, description: string, schema: I, kind: ProposalKind, payloadOf: (input: z.infer<I>) => unknown) =>
+    readTool(name, description, schema, async (input) => {
+      const { id, rows } = await createProposal(db, actor, { kind, payload: payloadOf(input), evidence: input.evidence }, now());
+      return {
+        status: "ok",
+        data: { proposalId: id, kind, status: "pending", rows, evidence: input.evidence, note: "Nada se ha guardado todavía: la persona debe confirmar con el botón Aplicar." },
+      };
+    });
+  const EVIDENCE = "evidence: what backs it, a literal quote of the person's message, or the attachment name and the quoted span of its text. Never invent it.";
+
   const shared = {
+    propose_operation: proposeTool(
+      "propose_operation",
+      `Prepares a coffee purchase or sale for the person to confirm. Use it when the person dictates one ("compré 40 cargas a 2.140.000 a Juan") or attaches a file with one. It does NOT save it: tell the person it still needs their confirmation. Ask for any required field you do not have; never guess it. ${EVIDENCE}`,
+      z.object({ operation: operationInputSchema, evidence: evidenceSchema }),
+      "operation",
+      ({ operation }) => operation,
+    ),
+
+    propose_competitor_price: proposeTool(
+      "propose_competitor_price",
+      `Prepares the price another buyer pays, for the person to confirm. Use it when the person reports one or attaches a file with it. Get competitorId from get_competition. It does NOT save it: tell the person it still needs their confirmation. ${EVIDENCE}`,
+      z.object({ price: addPriceInput, evidence: evidenceSchema }),
+      "competitor_price",
+      ({ price }) => price,
+    ),
+
     get_market_snapshot: readTool(
       "get_market_snapshot",
       "Latest TRM, FNC internal price (FR 94, COP per carga) and contract C close published by the FNC, each with its date, source and whether it is stale. The app has no pasilla price here.",
@@ -244,6 +276,20 @@ export function createCoffeeTools(actor: Actor, deps: CoffeeToolDeps): ToolSet {
 
   return {
     ...shared,
+    propose_contract: proposeTool(
+      "propose_contract",
+      `Administrator only. Prepares a sale contract (new, or a new version when contractId is given) for the person to confirm. It does NOT save it: tell the person it still needs their confirmation. ${EVIDENCE}`,
+      z.object({ contractId: z.uuid().optional(), contract: saleContractSchema, evidence: evidenceSchema }),
+      "contract",
+      ({ contractId, contract }) => ({ ...(contractId && { contractId }), contract }),
+    ),
+    propose_costs: proposeTool(
+      "propose_costs",
+      `Administrator only. Prepares the company cost structure and minimum margin for the person to confirm. It does NOT save it: tell the person it still needs their confirmation. ${EVIDENCE}`,
+      z.object({ costs: costStructureSchema, evidence: evidenceSchema }),
+      "costs",
+      ({ costs }) => ({ costs }),
+    ),
     get_pmp_breakdown: readTool(
       "get_pmp_breakdown",
       "Administrator only. Maximum producer price (PMP) of the latest calculation per contract and factor, with its full breakdown.",
