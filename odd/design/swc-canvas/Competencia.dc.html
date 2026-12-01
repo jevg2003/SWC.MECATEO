@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Competencia</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+body{margin:0;font-family:'Geist',system-ui,sans-serif;background:#f6f1e7;color:#231a14;font-size:14px;line-height:1.45}
+*{box-sizing:border-box}
+a{color:#1f5a44}a:hover{color:#143f2f}
+.app{display:flex;min-height:100vh}
+.sbw{flex:none;display:flex}
+.col{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 28px;border-bottom:1px solid #e3d9c8;background:#fbf8f1;font-size:13px;color:#6b5f55}
+.top b{color:#231a14;font-weight:500}
+.mn{display:none;width:44px;height:44px;border:0;background:none;align-items:center;justify-content:center;color:#231a14}
+.btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:8px;border:1px solid #d3c7b3;background:#fbf8f1;color:#231a14;font:inherit;font-size:13.5px;font-weight:500;text-decoration:none;cursor:pointer}
+.btn.p{background:#1f5a44;border-color:#1f5a44;color:#fff}
+.pg{padding:24px 28px 40px;display:flex;flex-direction:column;gap:18px}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+h1{margin:0;font-size:22px;font-weight:600;letter-spacing:-.01em}
+.d{margin:4px 0 0;color:#6b5f55;font-size:14px;max-width:62ch}
+.st{font-size:15px;font-weight:600;margin:0}
+.sd{font-size:13px;color:#6b5f55;margin:2px 0 0}
+.bd{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:500;background:#eee6d6;color:#3d322a;white-space:nowrap}
+.bd.ok{background:#e8f0d4;color:#44601a}.bd.wa{background:#f7e4bf;color:#6b4210}.bd.if{background:#dcebe0;color:#174634}
+.fl{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:500}
+.fl small{font-weight:400;color:#6b5f55;font-size:12px}
+.in{height:36px;border:1px solid #d3c7b3;border-radius:8px;background:#fbf8f1;padding:0 10px;font:inherit;font-size:14px;color:#231a14;width:100%}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:28px;align-items:start}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:640px}
+th{text-align:left;font-size:12px;font-weight:500;color:#6b5f55;padding:8px 10px;border-bottom:1px solid #d3c7b3;white-space:nowrap}
+td{padding:10px;border-bottom:1px solid #ece3d3;vertical-align:top}
+.r{text-align:right;font-variant-numeric:tabular-nums}
+.pn{border:1px solid #e3d9c8;border-radius:10px;background:#fbf8f1;padding:18px;display:flex;flex-direction:column;gap:14px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:900px){.sbw{display:none}.mn{display:inline-flex}.two{grid-template-columns:minmax(0,1fr)}.pg{padding:16px}.top{padding:0 8px}}
+</style>
+</helmet>
+<div class="app">
+<div class="sbw"><dc-import name="Sidebar" active="competencia" hint-size="240px,100%"></dc-import></div>
+<div class="col">
+<header class="top">
+<div style="display:flex;align-items:center;gap:6px"><button type="button" class="mn" aria-label="Abrir navegación"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span>Smart Work Core</span><span>/</span><span>Su empresa S.A.S.</span><span>/</span><b>Competencia</b></div>
+<a class="btn" href="#">Asistente</a>
+</header>
+<main class="pg">
+<div class="hd">
+<div><h1>Competencia</h1><p class="d">A cuánto compran los demás compradores de su zona. Datos vigentes para 3 de 5 competidores; un dato de más de 7 días está desactualizado y nada se captura automáticamente.</p></div>
+<a class="btn" href="#">Agregar competidor</a>
+</div>
+<div class="two">
+<section>
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px"><div><h2 class="st">Último precio por competidor</h2><p class="sd">Ordenado por fecha del dato.</p></div></div>
+<div class="tw"><table>
+<thead><tr><th>Competidor</th><th>Punto</th><th class="r">Precio</th><th>Café · FR</th><th>Fecha</th><th>Origen</th></tr></thead>
+<tbody>
+<tr><td><a href="#">Competidor A</a><br><span class="sd">Cooperativa · Huila</span></td><td>Pitalito</td><td class="r">$2.158.000<br><span class="sd">por carga</span></td><td>Pergamino seco · FR 94</td><td>30 nov</td><td><span class="bd ok">Alta</span> <a href="#" style="font-size:13px">Fuente</a></td></tr>
+<tr><td><a href="#">Competidor B</a><br><span class="sd">Comercializadora · Cauca</span></td><td>Popayán</td><td class="r">$2.141.000<br><span class="sd">por carga</span></td><td>Pergamino seco · FR 94</td><td>29 nov</td><td><span class="bd if">Media</span> <span class="sd">reportado por un usuario</span></td></tr>
+<tr><td><a href="#">Competidor C</a><br><span class="sd">Comercializadora · Nariño</span></td><td>Pasto</td><td class="r">$2.120.000<br><span class="sd">por carga</span></td><td>Pergamino seco · FR 94</td><td>19 nov</td><td><span class="bd wa">Desactualizado</span> <a href="#" style="font-size:13px">Fuente</a></td></tr>
+<tr><td style="color:#6b5f55">Competidor D<br><span class="sd">inactivo</span></td><td colspan="5" style="color:#6b5f55">Sin dato vigente</td></tr>
+</tbody></table></div>
+</section>
+<aside class="pn" aria-label="Registrar un precio">
+<div><h2 class="st">Registrar un precio</h2><p class="sd">Un dato por competidor y día. Guárdelo con su fuente.</p></div>
+<label class="fl">Competidor<select class="in"><option>Elegir…</option></select></label>
+<div class="g2"><label class="fl">Fecha del dato<input class="in" readonly value="01/12/2026"></label><label class="fl">Tipo de café<select class="in"><option>Pergamino seco</option></select></label>
+<label class="fl">Precio<small>COP</small><input class="in" readonly value=""></label><label class="fl">Unidad<select class="in"><option>Carga</option></select></label>
+<label class="fl">Factor de rendimiento<input class="in" readonly value=""></label><label class="fl">Punto o ciudad<input class="in" readonly value=""></label></div>
+<label class="fl">Dirección de la fuente<small>Enlace o referencia del dato</small><input class="in" readonly value=""></label>
+<label class="fl">Confianza<small>Solo administrador</small><select class="in"><option>Media</option></select></label>
+<button class="btn p" type="button" style="justify-content:center">Guardar precio</button>
+</aside>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

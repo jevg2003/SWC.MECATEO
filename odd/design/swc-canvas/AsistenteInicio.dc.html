@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Asistente: inicio e historial</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+body{margin:0;font-family:'Geist',system-ui,sans-serif;background:#fbf8f1;color:#231a14;font-size:14px;line-height:1.5}
+*{box-sizing:border-box}
+button{font:inherit;color:inherit;cursor:pointer}
+.ib{width:32px;height:32px;border:0;border-radius:8px;background:none;display:inline-flex;align-items:center;justify-content:center;color:#3d322a}
+.btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:8px;border:1px solid #d3c7b3;background:#fbf8f1;font-size:13.5px;font-weight:500}
+.chip{display:inline-flex;align-items:center;height:30px;padding:0 10px;border-radius:999px;border:1px solid #d3c7b3;background:#fbf8f1;font-size:13px;color:#3d322a;white-space:nowrap}
+.chip.on{background:#dcebe0;border-color:#b9d3c1;color:#174634;font-weight:500}
+.sd{font-size:13px;color:#6b5f55}
+.sg{display:block;width:100%;text-align:left;min-height:44px;padding:10px 12px;border:1px solid #e3d9c8;border-radius:10px;background:#fbf8f1;font-size:13.5px}
+.mi{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:40px;padding:6px 10px;border-radius:8px;font-size:13.5px}
+.mi.on{background:#dcebe0;color:#174634;font-weight:500}
+</style>
+</helmet>
+<aside aria-label="Asistente" style="width:512px;height:900px;display:flex;flex-direction:column;border-left:1px solid #e3d9c8;position:relative">
+<div style="padding:16px 16px 12px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid #ece3d3">
+<div style="display:flex;align-items:center;gap:8px"><div style="flex:1"><div style="font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1f5a44" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>Asistente</div><div class="sd">Sabe en qué pantalla está y consulta los datos de la aplicación.</div></div>
+<button class="btn" type="button" aria-expanded="true" style="background:#eee6d6">Historial</button>
+<button class="ib" type="button" aria-label="Cerrar el asistente"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip on">Viendo: Mercado</span><span class="chip on">+2 páginas</span><span class="chip on">Documentos · 6</span><span class="chip">Internet</span></div></div>
+<div style="flex:1;padding:48px 24px 16px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center">
+<div style="width:44px;height:44px;border-radius:12px;background:#dcebe0;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1f5a44" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg></div>
+<div style="font-size:18px;font-weight:600;margin-top:8px">¿En qué le ayudo?</div>
+<div class="sd" style="max-width:36ch">Respondo con los datos de la aplicación y cito la fuente de cada cifra.</div>
+<div style="width:100%;text-align:left;margin-top:22px"><div class="sd" style="font-weight:500;margin-bottom:8px">Para empezar</div>
+<div style="display:grid;gap:8px"><button class="sg" type="button">¿Cuál es el precio interno FNC más reciente?</button><button class="sg" type="button">¿Cómo se movió la TRM este mes?</button><button class="sg" type="button">¿Qué alertas hay hoy?</button><button class="sg" type="button">Resume las noticias de café</button></div></div>
+</div>
+<div style="padding:12px 16px 14px;border-top:1px solid #ece3d3"><div style="border:1px solid #d3c7b3;border-radius:12px;padding:10px"><div style="color:#6b5f55;min-height:44px">Pregunte sobre esta pantalla</div><div style="display:flex;align-items:center;gap:6px"><button class="ib" type="button" aria-label="Adjuntar archivo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12l-8.5 8.5a5 5 0 01-7-7L14 5a3.5 3.5 0 015 5l-8.5 8.5a2 2 0 01-3-3L15 8"/></svg></button><span style="flex:1"></span><span aria-hidden="true" style="width:34px;height:34px;border-radius:50%;background:#d3c7b3;color:#fff;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></span></div></div></div>
+<div role="menu" aria-label="Historial" style="position:absolute;top:62px;right:56px;width:300px;background:#fbf8f1;border:1px solid #d3c7b3;border-radius:12px;box-shadow:0 8px 24px rgba(35,26,20,.14);padding:6px">
+<div class="mi" role="menuitem" style="font-weight:500"><span>Nueva conversación</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></div>
+<div class="sd" style="padding:8px 10px 4px;font-size:12px;font-weight:500">Conversaciones anteriores</div>
+<div class="mi on" role="menuitemradio" aria-checked="true"><span>Precio FNC vs. compra #128</span><span style="font-size:12px;font-weight:400">hoy</span></div>
+<div class="mi" role="menuitemradio" aria-checked="false"><span>Alertas de la semana</span><span class="sd" style="font-size:12px">ayer</span></div>
+<div class="mi" role="menuitemradio" aria-checked="false"><span>Resumen de noticias</span><span class="sd" style="font-size:12px">hace 3 días</span></div>
+<div style="border-top:1px solid #ece3d3;margin:6px 0"></div>
+<div class="mi" role="menuitem"><span>Renombrar</span></div>
+<div class="mi" role="menuitem" style="color:#8a2620"><span>Eliminar conversación</span></div>
+</div>
+</aside>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":512,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

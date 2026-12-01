@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Asistente: contexto</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+body{margin:0;font-family:'Geist',system-ui,sans-serif;background:#fbf8f1;color:#231a14;font-size:14px;line-height:1.5}
+*{box-sizing:border-box}
+a{color:#1f5a44}
+button{font:inherit;color:inherit;cursor:pointer}
+.ib{width:32px;height:32px;border:0;border-radius:8px;background:none;display:inline-flex;align-items:center;justify-content:center;color:#3d322a}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border-radius:8px;border:1px solid #d3c7b3;background:#fbf8f1;font-size:13.5px;font-weight:500}
+.btn.p{background:#1f5a44;border-color:#1f5a44;color:#fff}
+.sd{font-size:13px;color:#6b5f55}
+.rw{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid #ece3d3}
+.rw strong{font-weight:600;font-size:14px}
+.sw{width:40px;height:24px;border-radius:999px;background:#d3c7b3;position:relative;border:0;padding:0}
+.sw.on{background:#1f5a44}
+.sw i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+.sw.on i{left:19px}
+.pg{display:grid;grid-template-columns:20px 1fr auto;gap:10px;align-items:center;padding:8px 0;font-size:13.5px}
+.bd{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:500;background:#eee6d6;color:#3d322a}
+.bd.ok{background:#e8f0d4;color:#44601a}.bd.wa{background:#f7e4bf;color:#6b4210}
+</style>
+</helmet>
+<aside aria-label="Contexto del asistente" style="width:512px;height:900px;display:flex;flex-direction:column;border-left:1px solid #e3d9c8">
+<div style="padding:16px;display:flex;align-items:flex-start;gap:8px;border-bottom:1px solid #ece3d3"><div style="flex:1"><div style="font-size:16px;font-weight:600">Contexto</div><div class="sd">Elija qué puede consultar el asistente en esta conversación.</div></div><button class="ib" type="button" aria-label="Volver al chat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div style="flex:1;overflow:hidden;padding:4px 16px 0">
+<div class="rw" style="border-top:0"><div><strong>Esta pantalla</strong><div class="sd">Mercado: lo que está viendo ahora, con sus filtros y cifras.</div></div><button class="sw on" type="button" role="switch" aria-checked="true" aria-label="Esta pantalla"><i></i></button></div>
+<div style="padding:12px 0;border-top:1px solid #ece3d3"><div style="display:flex;justify-content:space-between;align-items:baseline"><strong>Otras páginas</strong><span class="sd">2 elegidas</span></div><div class="sd" style="margin-bottom:4px">Datos que ve el equipo en esas pantallas, sin salir de esta.</div>
+<label class="pg"><input type="checkbox" disabled checked><span>Mercado <span class="sd">· pantalla actual</span></span><span></span></label>
+<label class="pg"><input type="checkbox" checked><span>Precio máximo</span><span class="sd">Banda y cálculo</span></label>
+<label class="pg"><input type="checkbox" checked><span>Operaciones</span><span class="sd">Compras y ventas</span></label>
+<label class="pg"><input type="checkbox"><span>Competencia</span><span class="sd">Precios de otros</span></label>
+<label class="pg"><input type="checkbox"><span>Avisos y noticias</span><span class="sd">Entorno</span></label>
+</div>
+<div class="rw"><div><strong>Documentos de la empresa</strong><div class="sd">Búsqueda sobre los archivos subidos. 6 listos · 1 procesando. <a href="#">Administrar en Configuración</a></div></div><button class="sw on" type="button" role="switch" aria-checked="true" aria-label="Documentos"><i></i></button></div>
+<div class="rw"><div><strong>Internet</strong><div class="sd">Busca también en la web. Mientras esté activo, las herramientas de administrador quedan desactivadas.</div></div><button class="sw" type="button" role="switch" aria-checked="false" aria-label="Internet"><i></i></button></div>
+<div style="border-top:1px solid #ece3d3;padding:12px 0"><span class="bd wa">Aviso</span> <span class="sd">Lo que el asistente consulte se envía al proveedor de IA.</span></div>
+</div>
+<div style="padding:12px 16px;border-top:1px solid #ece3d3;display:flex;justify-content:space-between;align-items:center"><span class="sd">Se aplica solo a esta conversación.</span><button class="btn p" type="button">Listo</button></div>
+</aside>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":512,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

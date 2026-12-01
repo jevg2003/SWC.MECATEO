@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mercado</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+body{margin:0;font-family:'Geist',system-ui,sans-serif;background:#f6f1e7;color:#231a14;font-size:14px;line-height:1.45}
+*{box-sizing:border-box}
+a{color:#1f5a44}a:hover{color:#143f2f}
+.app{display:flex;min-height:100vh}
+.sbw{flex:none;display:flex}
+.col{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 28px;border-bottom:1px solid #e3d9c8;background:#fbf8f1;font-size:13px;color:#6b5f55}
+.top b{color:#231a14;font-weight:500}
+.mn{display:none;width:44px;height:44px;border:0;background:none;align-items:center;justify-content:center;color:#231a14}
+.btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:8px;border:1px solid #d3c7b3;background:#fbf8f1;color:#231a14;font:inherit;font-size:13.5px;font-weight:500;text-decoration:none;cursor:pointer}
+.btn.p{background:#1f5a44;border-color:#1f5a44;color:#fff}
+.pg{padding:24px 28px 40px;display:flex;flex-direction:column;gap:22px}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+h1{margin:0;font-size:22px;font-weight:600;letter-spacing:-.01em}
+.d{margin:4px 0 0;color:#6b5f55;font-size:14px;max-width:62ch}
+.tabs{display:flex;gap:4px;border-bottom:1px solid #e3d9c8;overflow-x:auto}
+.tab{padding:9px 12px;font-size:13.5px;color:#6b5f55;text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tab.on{color:#231a14;font-weight:600;border-bottom-color:#1f5a44}
+.sh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:10px;flex-wrap:wrap}
+.st{font-size:15px;font-weight:600;margin:0}
+.sd{font-size:13px;color:#6b5f55;margin:2px 0 0}
+.bd{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:500;background:#eee6d6;color:#3d322a;white-space:nowrap}
+.bd.ok{background:#e8f0d4;color:#44601a}.bd.wa{background:#f7e4bf;color:#6b4210}.bd.if{background:#dcebe0;color:#174634}
+.fl{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:500}
+.fl small{font-weight:400;color:#6b5f55;font-size:12px}
+.in{height:36px;border:1px solid #d3c7b3;border-radius:8px;background:#fbf8f1;padding:0 10px;font:inherit;font-size:14px;color:#231a14;width:100%}
+.al{display:grid;grid-template-columns:150px 1fr auto;gap:12px;align-items:center;padding:11px 0;border-top:1px solid #ece3d3}
+.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #e3d9c8;border-radius:10px;background:#fbf8f1;overflow:hidden}
+.kc{padding:14px 18px;border-right:1px solid #e3d9c8;border-bottom:3px solid transparent;display:flex;flex-direction:column;gap:3px;text-decoration:none;color:inherit}
+.kc:last-child{border-right:0}
+.kc.on{background:#eef3e8;border-bottom-color:#1f5a44}
+.kv{font-size:26px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.kv small{font-size:13px;font-weight:400;color:#6b5f55;margin-left:4px}
+.ks{font-size:12.5px;color:#6b5f55}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
+.pn{border:1px solid #e3d9c8;border-radius:10px;background:#fbf8f1;padding:18px;display:flex;flex-direction:column;gap:14px}
+.sm{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;border-top:1px solid #ece3d3;padding-top:12px;margin-top:6px}
+@media(max-width:900px){.sbw{display:none}.mn{display:inline-flex}.two{grid-template-columns:minmax(0,1fr)}.pg{padding:16px}.top{padding:0 8px}.kp{grid-template-columns:1fr}.kc{border-right:0;border-bottom:1px solid #e3d9c8}.al{grid-template-columns:1fr}}
+</style>
+</helmet>
+<div class="app">
+<div class="sbw"><dc-import name="Sidebar" active="mercado" hint-size="240px,100%"></dc-import></div>
+<div class="col">
+<header class="top">
+<div style="display:flex;align-items:center;gap:6px"><button type="button" class="mn" aria-label="Abrir navegación"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span>Smart Work Core</span><span>/</span><span>Su empresa S.A.S.</span><span>/</span><b>Mercado</b></div>
+<a class="btn" href="#"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M5 8h14v10H5zM9 13h.01M15 13h.01"/></svg>Asistente</a>
+</header>
+<main class="pg">
+<div class="hd">
+<div><h1>Mercado</h1><p class="d">Los tres precios que mueven el negocio hoy, qué indican las alertas y cómo se han comportado.</p></div>
+<a class="btn p" href="#">Cargar precio del día</a>
+</div>
+<section>
+<div class="sh"><div><h2 class="st">Alertas</h2><p class="sd">Qué señalan los datos para los próximos días.</p></div><a href="#" style="font-size:13px">Ver todas</a></div>
+<div class="al"><div><span class="bd if">Nueva</span> <strong style="font-size:13.5px">Alerta a 7 días</strong></div><div>Guardar el café <span style="color:#6b5f55">· el precio interno FNC tiene tendencia al alza</span></div><a href="#" style="font-size:13px">En qué se basa</a></div>
+<div class="al"><div><strong style="font-size:13.5px;padding-left:2px">Alerta a 30 días</strong></div><div>Sin señal <span style="color:#6b5f55">· no hay datos suficientes para recomendar</span></div><a href="#" style="font-size:13px">En qué se basa</a></div>
+</section>
+<section>
+<div class="kp">
+<a class="kc on" href="#"><span class="ks">TRM</span><span class="kv">3.912,40<small>COP por USD</small></span><span class="ks">Fuente: Superfinanciera · 01 dic 2026 · captura automática</span></a>
+<a class="kc" href="#"><span class="ks">Precio interno FNC FR 94</span><span class="kv">2.150.000<small>COP por carga de 125 kg</small></span><span class="ks">Cargado por: administrador · 01 dic 2026</span></a>
+<a class="kc" href="#"><span class="ks">Cierre contrato C</span><span class="kv">312,50<small>USc/lb</small></span><span class="ks"><span class="bd wa">Desactualizado</span> 28 nov 2026 · Fuente: ICE</span></a>
+</div>
+</section>
+<div class="two">
+<section>
+<div class="tabs" role="tablist"><a class="tab on" href="#" role="tab" aria-selected="true">Gráfico</a><a class="tab" href="#" role="tab">Histórico</a><a class="tab" href="#" role="tab">Estacionalidad</a></div>
+<div class="sh" style="margin-top:16px"><div><h2 class="st">TRM (COP por USD)</h2><p class="sd">Últimos 30 días. Toque un punto para ver las noticias de ese día.</p></div>
+<div style="display:flex;gap:8px"><label class="fl" style="flex-direction:row;align-items:center;gap:8px">Periodo<select class="in" style="width:140px"><option>30 días</option></select></label></div></div>
+<svg viewBox="0 0 760 240" width="100%" role="img" aria-label="Serie de la TRM en los últimos 30 días, con tendencia al alza" style="display:block">
+<g stroke="#e3d9c8" stroke-width="1"><path d="M40 20H750M40 80H750M40 140H750M40 200H750"/></g>
+<g fill="#6b5f55" font-size="12" font-family="Geist,system-ui,sans-serif"><text x="0" y="24">3.950</text><text x="0" y="84">3.900</text><text x="0" y="144">3.850</text><text x="0" y="204">3.800</text><text x="40" y="228">02 nov</text><text x="360" y="228">16 nov</text><text x="705" y="228">01 dic</text></g>
+<polyline fill="none" stroke="#1f5a44" stroke-width="2.2" stroke-linejoin="round" points="40,170 90,160 140,168 190,142 240,150 290,120 340,126 390,100 440,108 490,86 540,92 590,64 640,72 690,50 750,40"/>
+<circle cx="750" cy="40" r="4.5" fill="#1f5a44"/>
+</svg>
+<div class="sm"><div><div class="ks">Promedio del periodo</div><strong style="font-size:17px">3.871,10</strong></div><div><div class="ks">Días con dato</div><strong style="font-size:17px">21 de 30</strong></div><div><div class="ks">Noticias del periodo</div><a href="#" style="font-size:14px">Ver 12 titulares</a></div></div>
+</section>
+<aside class="pn" aria-label="Precio diario FNC">
+<div><h2 class="st">Precio diario FNC</h2><p class="sd">Un solo registro para el día. Revise antes de guardar.</p></div>
+<label class="fl">Fecha valor<small>Día al que corresponden los precios</small><input class="in" readonly value="01/12/2026"></label>
+<label class="fl">Precio interno FNC FR 94<small>COP por carga de 125 kg</small><input class="in" readonly value="2.150.000"></label>
+<label class="fl">Cierre contrato C<small>USc/lb, con coma decimal</small><input class="in" readonly value="312,50"></label>
+<label class="fl">Precio de la pasilla<small>COP por kg</small><input class="in" readonly value="9.800"></label>
+<button class="btn p" type="button" style="justify-content:center">Guardar precios</button>
+</aside>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

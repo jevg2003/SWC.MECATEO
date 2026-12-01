@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sistema y navegación</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+body{margin:0;font-family:'Geist',system-ui,sans-serif;background:#f6f1e7;color:#231a14;font-size:14px;line-height:1.45}
+*{box-sizing:border-box}
+a{color:#1f5a44}a:hover{color:#143f2f}
+h2{margin:0 0 4px;font-size:15px;font-weight:600}
+.sd{margin:0 0 12px;font-size:13px;color:#6b5f55}
+.row{display:grid;grid-template-columns:150px 1fr 1fr;gap:12px;padding:9px 0;border-bottom:1px solid #ece3d3;font-size:13.5px}
+.row.h{font-size:12px;color:#6b5f55;font-weight:500}
+.sw{display:flex;align-items:center;gap:10px;font-size:13px;padding:5px 0}
+.sw i{width:28px;height:28px;border-radius:6px;border:1px solid #d3c7b3;flex:none}
+.pr{display:grid;grid-template-columns:28px 1fr;gap:4px 12px;padding:10px 0;border-bottom:1px solid #ece3d3}
+.pr b{font-size:13px;color:#1f5a44;font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="width:1440px;height:1060px;padding:40px 48px;display:flex;flex-direction:column;gap:28px">
+<div>
+<div style="font-size:12px;color:#6b5f55;font-weight:500;letter-spacing:.04em">SMART WORK CORE · REDISEÑO UX</div>
+<h1 style="margin:6px 0 4px;font-size:32px;font-weight:600;letter-spacing:-.015em">Menos destinos, un orden claro en cada página</h1>
+<p style="margin:0;max-width:78ch;color:#6b5f55;font-size:15px">Se conserva Geist y los tokens claro y oscuro; la paleta pasa a ser propia del café. Se cambia la estructura: el menú pasa de 8 destinos a 5, cada página abre con título y una línea de contexto, y las tarjetas se reservan para lo que de verdad es un bloque aparte.</p>
+</div>
+<div style="display:grid;grid-template-columns:1.1fr 1.3fr 0.9fr;gap:48px;flex:1;min-height:0">
+<div>
+<h2>Cinco reglas, aplicadas en todas las páginas</h2>
+<p class="sd">Cada una elimina un paso en vez de añadir una función.</p>
+<div class="pr"><b>1</b><div><strong>Una pregunta por página.</strong> Título, una línea que dice para qué sirve y, a la derecha, la acción principal.</div></div>
+<div class="pr"><b>2</b><div><strong>Secciones, no tarjetas.</strong> Encabezado con filtro o acción y filas separadas por línea. El borde de caja solo para el formulario lateral.</div></div>
+<div class="pr"><b>3</b><div><strong>Menos pestañas sueltas.</strong> Lo que se consulta junto vive junto: Historial dentro de Mercado, Resumen y Noticias en un solo lugar.</div></div>
+<div class="pr"><b>4</b><div><strong>Formularios en orden.</strong> Secciones numeradas, en el orden en que se piensa, con el resultado visible al lado y un solo botón de guardar.</div></div>
+<div class="pr"><b>5</b><div><strong>Cada dato con unidad, fecha y fuente.</strong> En la misma línea, en texto de apoyo; nunca escondidos en un tooltip.</div></div>
+</div>
+<div>
+<h2>Mapa de navegación: antes y ahora</h2>
+<p class="sd">Se mantienen las rutas y los roles; cambia dónde se agrupan.</p>
+<div class="row h"><span>Ahora</span><span>Antes</span><span>Qué cambia</span></div>
+<div class="row"><strong>Mercado</strong><span>Mercado + Historial</span><span>Pestañas: Gráfico, Histórico, Estacionalidad</span></div>
+<div class="row"><strong>Precio máximo</strong><span>Una página larga</span><span>Pestañas: Consulta, Cálculo, Contratos, Costos</span></div>
+<div class="row"><strong>Operaciones</strong><span>Tabla + 3 paneles</span><span>Tabla con panel lateral; Importar y Comparar en pestañas</span></div>
+<div class="row"><strong>Competencia</strong><span>Lista + 2 formularios</span><span>Precios y formulario lado a lado</span></div>
+<div class="row"><strong>Avisos y noticias</strong><span>Resumen + Noticias</span><span>Pestañas: Avisos, Noticias, Línea de tiempo</span></div>
+<div class="row"><strong>Asistente</strong><span>Página + ítem del menú</span><span>Se elimina la página; queda el botón arriba a la derecha con contexto y chats</span></div>
+<div class="row"><strong>Configuración</strong><span>Pie del menú</span><span>Sin cambios (solo administrador)</span></div>
+<div class="row"><strong>Empresas, Alta</strong><span>Fuera del menú</span><span>Se llega desde el selector de empresa</span></div>
+</div>
+<div>
+<h2>Sistema</h2>
+<p class="sd">Paleta del café: pergamino de fondo, espresso para el texto y verde cafeto como color de marca.</p>
+<div class="sw"><i style="background:#f6f1e7"></i>Pergamino · fondo #f6f1e7</div>
+<div class="sw"><i style="background:#fbf8f1"></i>Superficie #fbf8f1</div>
+<div class="sw"><i style="background:#231a14"></i>Espresso · texto #231a14</div>
+<div class="sw"><i style="background:#6b5f55"></i>Texto de apoyo #6b5f55</div>
+<div class="sw"><i style="background:#1f5a44"></i>Cafeto · primario #1f5a44</div>
+<div class="sw"><i style="background:#a8322b"></i>Cereza · atención y error #a8322b</div>
+<div class="sw"><i style="background:#b8741a"></i>Tostado · aviso #b8741a</div>
+<div class="sw"><i style="background:#44601a"></i>Oliva · éxito #44601a</div>
+<div style="margin-top:14px;font-size:13px;color:#3d322a;line-height:1.7">Reparto 60-30-10: pergamino y superficie 60 %, espresso y apoyo 30 %, cafeto y cereza 10 %<br>Geist · título 22/600 · sección 15/600 · cuerpo 14 · apoyo 13 · etiqueta 12<br>Espaciado 4 · 8 · 12 · 20 · 28 · Radio 8<br>Ancho de contenido: toda la pantalla, sin columna centrada</div>
+</div>
+</div>
+<div style="border-top:1px solid #e3d9c8;padding-top:14px;display:flex;justify-content:space-between;gap:24px;font-size:12.5px;color:#6b5f55;flex-wrap:wrap">
+<span>Referencias: <a href="https://shopify.dev/docs/apps/design-guidelines/user-experience/forms">Shopify, formularios</a> · <a href="https://design.infor.com/patterns/interactions/form/">Infor, formularios</a> · <a href="https://cloudscape.design/patterns/general/service-navigation/side-navigation/">Cloudscape, navegación lateral</a> · <a href="https://nngroup.com/articles/data-tables">NN/g, tablas de datos</a> · <a href="https://www.nngroup.com/articles/color-enhance-design/">NN/g, color</a> · <a href="https://www.uxpin.com/studio/blog/choose-color-pallete/">UXPin, paletas</a></span>
+<span>Las cifras de las pantallas son datos de ejemplo.</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1060}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
