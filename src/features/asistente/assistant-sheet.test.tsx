@@ -4,8 +4,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const push = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }), usePathname: () => "/home", useSearchParams: () => new URLSearchParams() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/home", useSearchParams: () => new URLSearchParams() }));
 import type { PageContext } from "@/infrastructure/ai/page-context";
 import { useChatStore } from "@/stores/chat.store";
 import { AssistantSheet } from "./assistant-sheet";
@@ -30,7 +29,6 @@ const done = () =>
 beforeEach(() => {
   window.localStorage.clear();
   useChatStore.setState({ conversations: [], activeId: null, sheetActiveId: null, sheetOpen: false, webSearch: true });
-  push.mockClear();
 });
 afterEach(() => {
   cleanup();
@@ -126,15 +124,26 @@ describe("AssistantSheet", () => {
     expect(screen.queryByText("Respuesta Reciente")).toBeNull();
   });
 
-  it("opens the same conversation in the full page", async () => {
+  it("renames the current conversation from the menu", async () => {
     seed();
     const user = userEvent.setup();
     renderSheet();
     await user.click(screen.getByRole("button", { name: "Asistente" }));
     await user.click(await screen.findByRole("button", { name: "Historial" }));
-    await user.click(await screen.findByRole("menuitem", { name: "Abrir en página completa" }));
-    expect(push).toHaveBeenCalledWith("/asistente?c=2");
-    expect(useChatStore.getState().sheetOpen).toBe(false);
+    await user.click(await screen.findByRole("menuitem", { name: "Renombrar" }));
+    const input = await screen.findByLabelText("Nuevo nombre");
+    await user.clear(input);
+    await user.type(input, "Precio de hoy{Enter}");
+    await waitFor(() => expect(useChatStore.getState().conversations.find((c) => c.id === "2")?.title).toBe("Precio de hoy"));
+    expect(screen.queryByLabelText("Nuevo nombre")).toBeNull();
+  });
+
+  it("starts a conversation from a suggestion on the empty panel", async () => {
+    const user = userEvent.setup();
+    renderSheet();
+    await user.click(screen.getByRole("button", { name: "Asistente" }));
+    expect(await screen.findByText("¿En qué le ayudo?")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /precio interno FNC|TRM|alertas|noticias/i }).length).toBeGreaterThanOrEqual(4);
   });
 
   it("deletes the current conversation from the menu", async () => {

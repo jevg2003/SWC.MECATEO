@@ -179,14 +179,11 @@ export function AppShell({ children, role }: Props) {
               </BreadcrumbList>
             </Breadcrumb>
           </div>
-          {pathname !== "/asistente" && company && <AssistantSheet />}
+          {company && <AssistantSheet />}
         </header>
 
-        <div className={cn("flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto px-4 pt-4 pb-6 md:px-7 md:pt-6 md:pb-10 print:overflow-visible",
-            pathname === "/asistente" && "lg:overflow-y-hidden",
-          )}>
-          {/* Below lg the wrapper grows with the page, or the footer lies on top of it; the chat keeps its own scroll. */}
-          <div className={cn("flex flex-1 flex-col", pathname === "/asistente" && "min-h-0")}>{children}</div>
+        <div className={cn("flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto px-4 pt-4 pb-6 md:px-7 md:pt-6 md:pb-10 print:overflow-visible")}>
+          <div className="flex flex-1 flex-col">{children}</div>
           <footer className="shrink-0 text-xs text-muted-foreground print:hidden">
             <p>
               {APP_NAME}: herramienta independiente, sin aval de las entidades que publican los datos.{" "}

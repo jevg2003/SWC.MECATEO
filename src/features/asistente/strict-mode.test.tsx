@@ -10,7 +10,9 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { useChatStore } from "@/stores/chat.store";
-import { AssistantPage } from "./assistant-page";
+import { AssistantSheet } from "./assistant-sheet";
+import { ChatRuntimeProvider } from "./chat-runtime";
+import { PageContextProvider } from "./page-context";
 
 const sse = (...events: unknown[]) =>
   new Response(events.map((event) => `data: ${typeof event === "string" ? event : JSON.stringify(event)}\n\n`).join(""), {
@@ -20,7 +22,7 @@ const sse = (...events: unknown[]) =>
 
 beforeEach(() => {
   window.localStorage.clear();
-  useChatStore.setState({ conversations: [], activeId: null });
+  useChatStore.setState({ conversations: [], activeId: null, sheetActiveId: null, sheetOpen: true });
 });
 
 afterEach(() => {
@@ -29,7 +31,7 @@ afterEach(() => {
 });
 
 // `next dev` renders in React StrictMode: effects mount, clean up and mount again.
-describe("AssistantPage in StrictMode (next dev)", () => {
+describe("AssistantSheet in StrictMode (next dev)", () => {
   it("shows the user message and the streamed answer after the first message", async () => {
     vi.stubGlobal(
       "fetch",
@@ -48,7 +50,11 @@ describe("AssistantPage in StrictMode (next dev)", () => {
     const user = userEvent.setup();
     render(
       <StrictMode>
-        <AssistantPage />
+        <ChatRuntimeProvider>
+          <PageContextProvider>
+            <AssistantSheet />
+          </PageContextProvider>
+        </ChatRuntimeProvider>
       </StrictMode>,
     );
     await user.type(await screen.findByLabelText("Mensaje para el asistente"), "Hola asistente{Enter}");

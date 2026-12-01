@@ -1,9 +1,9 @@
 "use client";
 
-import { ChevronDownIcon, ExpandIcon, HistoryIcon, PlusIcon, SparklesIcon, Trash2Icon, XIcon } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { ChevronDownIcon, HistoryIcon, PencilIcon, PlusIcon, SparklesIcon, Trash2Icon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,6 +23,7 @@ import { useChatRuntime } from "./chat-runtime";
 import { ChatSession } from "./chat-session";
 import { Composer } from "./composer";
 import { useCurrentPageContext } from "./page-context";
+import { SUGGESTIONS } from "./suggestions";
 import { relativeTime } from "@/lib/relative-time";
 import { useChatHydrated } from "./use-chat-hydration";
 
@@ -38,14 +39,12 @@ function useSheetConversation() {
   return { history, active };
 }
 
-function HistoryMenu() {
-  const router = useRouter();
+function HistoryMenu({ onRename }: { onRename: () => void }) {
   const runtime = useChatRuntime();
   const { history, active } = useSheetConversation();
   const newConversation = useChatStore((state) => state.newConversation);
   const selectSheetConversation = useChatStore((state) => state.selectSheetConversation);
   const deleteConversation = useChatStore((state) => state.deleteConversation);
-  const setSheetOpen = useChatStore((state) => state.setSheetOpen);
   const hasMessages = (active?.messages.length ?? 0) > 0;
 
   return (
@@ -79,14 +78,9 @@ function HistoryMenu() {
         {hasMessages && active && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onClick={() => {
-                setSheetOpen(false);
-                router.push(`/asistente?c=${encodeURIComponent(active.id)}`);
-              }}
-            >
-              <ExpandIcon aria-hidden="true" />
-              Abrir en página completa
+            <DropdownMenuItem onClick={onRename}>
+              <PencilIcon aria-hidden="true" />
+              Renombrar
             </DropdownMenuItem>
             <DropdownMenuItem
               variant="destructive"
@@ -105,11 +99,12 @@ function HistoryMenu() {
   );
 }
 
-function SheetBody() {
+function SheetBody({ renaming, onRenamed }: { renaming: boolean; onRenamed: () => void }) {
   const hydrated = useChatHydrated();
   const pageContext = useCurrentPageContext();
   const { active } = useSheetConversation();
   const newConversation = useChatStore((state) => state.newConversation);
+  const renameConversation = useChatStore((state) => state.renameConversation);
   const [pending, setPending] = useState<{ id: string; text: string } | null>(null);
 
   const start = (text: string) => {
@@ -123,6 +118,19 @@ function SheetBody() {
 
   return (
     <>
+      {renaming && active && (
+        <form
+          className="px-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const value = new FormData(event.currentTarget).get("title");
+            if (typeof value === "string") renameConversation(active.id, value);
+            onRenamed();
+          }}
+        >
+          <Input name="title" aria-label="Nuevo nombre" defaultValue={active.title} maxLength={60} autoFocus onKeyDown={(event) => event.key === "Escape" && onRenamed()} />
+        </form>
+      )}
       <div className="px-4">
         <Marker variant="border" className="min-w-0">
           <MarkerContent className="truncate">{pageContext ? `Viendo: ${pageContext.title}` : "No veo datos de esta pantalla."}</MarkerContent>
@@ -139,9 +147,23 @@ function SheetBody() {
           />
         ) : (
           <div className="flex min-h-0 flex-1 flex-col justify-between gap-4">
-            <p className="max-w-prose text-sm text-muted-foreground">
-              Pregunte por esta pantalla. También puedo consultar los precios del café, la TRM, las alertas y sus operaciones.
-            </p>
+            <div className="flex flex-col gap-6 overflow-y-auto pt-8">
+              <div className="flex flex-col items-center gap-1.5 text-center">
+                <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <SparklesIcon aria-hidden="true" className="size-5" />
+                </span>
+                <h3 className="mt-2 text-lg font-semibold">¿En qué le ayudo?</h3>
+                <p className="max-w-[36ch] text-sm text-muted-foreground">Respondo con los datos de la aplicación y cito la fuente de cada cifra.</p>
+              </div>
+              <div className="flex flex-col gap-2">
+                <p className="text-sm font-medium text-muted-foreground">Para empezar</p>
+                {SUGGESTIONS.map((suggestion) => (
+                  <Button key={suggestion} type="button" variant="outline" className="h-auto min-h-11 justify-start px-3 py-2.5 text-left font-normal whitespace-normal" onClick={() => start(suggestion)}>
+                    {suggestion}
+                  </Button>
+                ))}
+              </div>
+            </div>
             <Composer onSubmit={start} placeholder="Pregunte sobre esta pantalla" />
           </div>
         )}
@@ -157,6 +179,7 @@ function SheetBody() {
 export function AssistantSheet() {
   const open = useChatStore((state) => state.sheetOpen);
   const setOpen = useChatStore((state) => state.setSheetOpen);
+  const [renaming, setRenaming] = useState(false);
 
   return (
     <>
@@ -170,7 +193,7 @@ export function AssistantSheet() {
             <div className="flex items-center justify-between gap-2">
               <SheetTitle>Asistente</SheetTitle>
               <div className="flex min-w-0 items-center gap-1">
-                {open && <HistoryMenu />}
+                {open && <HistoryMenu onRename={() => setRenaming(true)} />}
                 <SheetClose render={<Button variant="ghost" size="icon-sm" aria-label="Cerrar el asistente" />}>
                   <XIcon aria-hidden="true" />
                 </SheetClose>
@@ -178,7 +201,7 @@ export function AssistantSheet() {
             </div>
             <SheetDescription>Sabe en qué pantalla está y consulta los datos de la aplicación.</SheetDescription>
           </SheetHeader>
-          {open && <SheetBody />}
+          {open && <SheetBody renaming={renaming} onRenamed={() => setRenaming(false)} />}
         </SheetContent>
       </Sheet>
     </>

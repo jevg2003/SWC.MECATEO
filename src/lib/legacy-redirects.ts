@@ -18,6 +18,8 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
   redirect("/resumen", "/entorno"),
   redirect("/noticias", "/entorno?tab=noticias"),
   redirect("/historial", "/mercado?tab=historico"),
+  // The full-page assistant is gone: the panel in the header replaces it.
+  redirect("/asistente", "/mercado"),
   redirect("/seguimiento", "/configuracion?tab=reglas"),
   redirect("/preferencias", "/configuracion?tab=reglas"),
   redirect("/fuentes", "/configuracion?tab=fuentes"),

@@ -8,6 +8,7 @@ describe("legacy redirects", () => {
     ["/resumen", "/entorno"],
     ["/noticias", "/entorno?tab=noticias"],
     ["/historial", "/mercado?tab=historico"],
+    ["/asistente", "/mercado"],
     ["/seguimiento", "/configuracion?tab=reglas"],
     ["/preferencias", "/configuracion?tab=reglas"],
     ["/fuentes", "/configuracion?tab=fuentes"],
@@ -28,8 +29,8 @@ describe("legacy redirects", () => {
   });
 
   it("is permanent and has one entry per old route, none of them chained through another", () => {
-    expect(LEGACY_REDIRECTS).toHaveLength(9);
-    expect(new Set(LEGACY_REDIRECTS.map((redirect) => redirect.source)).size).toBe(9);
+    expect(LEGACY_REDIRECTS).toHaveLength(10);
+    expect(new Set(LEGACY_REDIRECTS.map((redirect) => redirect.source)).size).toBe(10);
     expect(LEGACY_REDIRECTS.every((redirect) => redirect.permanent)).toBe(true);
   });
 });

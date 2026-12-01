@@ -14,7 +14,7 @@
 export const ACCESS_HOST = "swc.mecateo.co";
 
 /** Page routes of the `(app)` and `(account)` groups (their folder names). Each one is a prefix: `/mercado*`. */
-const PAGE_ROUTES = ["mercado", "operaciones", "precio", "competencia", "entorno", "asistente", "configuracion", "empresas", "onboarding"] as const;
+const PAGE_ROUTES = ["mercado", "operaciones", "precio", "competencia", "entorno", "configuracion", "empresas", "onboarding"] as const;
 
 /** Non-page endpoints that must stay private: the API and the Next.js endpoints that are not static assets. */
 const OTHER_PRIVATE = ["api/*", "_next/image*", "_next/data/*", ".well-known/*"] as const;

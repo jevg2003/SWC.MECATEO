@@ -177,7 +177,10 @@ export function createChatStore({
         // Anything that does not look like a conversation is dropped, so corrupt JSON never breaks the app.
         merge: (persisted, current) => {
           const saved = isRecord(persisted) ? persisted : {};
-          const conversations = Array.isArray(saved.conversations) ? saved.conversations.filter(isConversation) : [];
+          // The full page is gone: what it saved is shown in the panel.
+          const conversations = Array.isArray(saved.conversations)
+            ? saved.conversations.filter(isConversation).map((conversation) => (conversation.mode === "sheet" ? conversation : { ...conversation, mode: "sheet" as const }))
+            : [];
           const activeId =
             typeof saved.activeId === "string" && conversations.some((conversation) => conversation.id === saved.activeId)
               ? saved.activeId
