@@ -55,6 +55,16 @@ describe("CompanyGate", () => {
     expect(screen.queryByText("Contenido")).not.toBeInTheDocument();
   });
 
+  it("reloads when the window gets focus and another window switched company", async () => {
+    const reload = vi.fn();
+    vi.stubGlobal("location", { ...window.location, reload });
+    renderGate(Response.json(answer(["a", "b"], "a")));
+    await screen.findByText("Contenido");
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json(answer(["a", "b"], "b"))));
+    window.dispatchEvent(new Event("focus"));
+    await waitFor(() => expect(reload).toHaveBeenCalled());
+  });
+
   it("renders the screen with query keys hashed per company", async () => {
     renderGate(Response.json(answer(["a", "b"], "b")));
     expect(await screen.findByText("Contenido")).toBeInTheDocument();

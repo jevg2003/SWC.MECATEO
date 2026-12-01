@@ -47,3 +47,9 @@ Para pasar a una CSP que bloquea, cambia el nombre de la cabecera a `Content-Sec
 - [ ] El aviso "herramienta independiente, sin aval de las entidades que publican los datos" se ve al pie de cada pantalla.
 - [ ] `curl -I https://tu-dominio/mercado` muestra las cabeceras de seguridad.
 - [ ] Un Usuario no ve Configuración en el menú; un Administrador sí.
+
+## Variables added by multi-company and onboarding
+
+- `PLATFORM_OPERATOR_EMAILS`: comma-separated emails allowed to create companies and write shared data (falls back to `BOOTSTRAP_ADMIN_EMAILS`).
+- `AI_PROVIDER`, `AI_MODEL`, `AI_FALLBACK_PROVIDER`, `AI_FALLBACK_MODEL`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`: onboarding AI; without keys it uses the non-AI flow.
+- Before applying migration 0006: back up the database and stop the old container.

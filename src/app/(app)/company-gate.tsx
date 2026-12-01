@@ -2,11 +2,12 @@
 
 import { hashKey, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { CompanyContext } from "@/components/shell/company-context";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { MyCompanies } from "@/contracts/companies";
 import { useMyCompanies } from "@/features/onboarding/companies-api";
+import { setShownCompany } from "@/lib/company-header";
 import { StoreHydrator } from "@/stores/store-hydrator";
 
 const loading = <Skeleton role="status" aria-label="Cargando tu empresa" className="h-72 rounded-xl" />;
@@ -17,10 +18,18 @@ function CompanyQueries({ companyId, children }: { companyId: string; children: 
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
-function Active({ data, children }: { data: MyCompanies; children: ReactNode }) {
+function Active({ data, refresh, children }: { data: MyCompanies; refresh: () => void; children: ReactNode }) {
   const company = data.companies.find((item) => item.id === data.activeCompanyId)!;
   // The cookie is shared by every tab: if another one switched company, this one must not keep writing as before.
-  const [mounted] = useState(company.id);
+  const [mounted] = useState(() => {
+    setShownCompany(company.id);
+    return company.id;
+  });
+  // TanStack only refetches when the tab is hidden and shown; two windows side by side only change focus.
+  useEffect(() => {
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [refresh]);
   useEffect(() => {
     if (company.id !== mounted) window.location.reload();
   }, [company.id, mounted]);
@@ -43,7 +52,8 @@ function Active({ data, children }: { data: MyCompanies; children: ReactNode }) 
  */
 export function CompanyGate({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const { data, isPending } = useMyCompanies();
+  const { data, isPending, refetch } = useMyCompanies();
+  const refresh = useCallback(() => void refetch(), [refetch]);
 
   const redirectTo = !data || data.activeCompanyId ? null : data.companies.length > 0 ? "/empresas" : "/onboarding";
   useEffect(() => {
@@ -59,5 +69,9 @@ export function CompanyGate({ children }: { children: ReactNode }) {
       </>
     );
   }
-  return <Active data={data}>{children}</Active>;
+  return (
+    <Active data={data} refresh={refresh}>
+      {children}
+    </Active>
+  );
 }

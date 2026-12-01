@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import { errorBodySchema } from "@/contracts/shared/errors";
 import { dailyQuotesOutput, marketSnapshotOutput, type DailyQuotesFormValues, type DailyQuotesResult, type MarketSnapshot } from "@/contracts/shared/market";
+import { companyHeaders } from "@/lib/company-header";
 
 /** A non-2xx answer of our API, with its closed code (for example PENDING_REGISTRATION). */
 export class ApiError extends Error {
@@ -17,7 +18,7 @@ export class ApiError extends Error {
 
 /** Fetches JSON and validates it with the same schema the server used for its output. */
 export async function fetchJson<S extends z.ZodType>(url: string, schema: S, init?: RequestInit): Promise<z.infer<S>> {
-  const response = await fetch(url, { ...init, headers: { "content-type": "application/json", ...init?.headers } });
+  const response = await fetch(url, { ...init, headers: { "content-type": "application/json", ...companyHeaders(), ...init?.headers } });
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const error = errorBodySchema.safeParse(body);

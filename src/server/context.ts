@@ -2,6 +2,7 @@ import { z } from "zod";
 import { AppError } from "@/contracts/shared/errors";
 import type { CompanyId } from "@/contracts/shared/company";
 import { ACCESS_EMAIL_HEADER } from "@/lib/access-handler";
+import { COMPANY_HEADER } from "@/lib/company-header";
 import type { Env } from "./env";
 
 export const roleSchema = z.enum(["ADMIN", "USER"]);
@@ -29,8 +30,8 @@ export interface Actor extends Membership {
 }
 
 export interface Denial {
-  status: 401 | 403;
-  code: "UNAUTHENTICATED" | "PENDING_REGISTRATION" | "FORBIDDEN" | "COMPANY_REQUIRED";
+  status: 401 | 403 | 409;
+  code: "UNAUTHENTICATED" | "PENDING_REGISTRATION" | "FORBIDDEN" | "COMPANY_REQUIRED" | "COMPANY_CHANGED";
   message: string;
 }
 export type ActorResult = { type: "denied"; denial: Denial } | { type: "actor"; actor: Actor };
@@ -76,5 +77,7 @@ export async function resolveActor(headers: Headers, env: Env, findUserByEmail: 
   if (!membership) return denied(403, "FORBIDDEN", "Sin acceso a esta empresa");
   // Without a cookie and with several companies nobody is picked: the person chooses at /empresas.
   if (wanted === undefined && user.memberships.length > 1) return denied(403, "COMPANY_REQUIRED", "Elija una empresa");
+  const shown = headers.get(COMPANY_HEADER);
+  if (shown && shown !== membership.companyId) return denied(409, "COMPANY_CHANGED", "Cambió la empresa en otra ventana. Recargue la página.");
   return { type: "actor", actor: { email: user.email, isOperator: isPlatformOperator(env, user.email), ...membership } };
 }

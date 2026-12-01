@@ -3,10 +3,11 @@ import { catalogOutput, codeOutput, yieldVersionOutput, type Catalog } from "@/c
 import { saveSettingOutput, settingsOutput, type SaveSettingInput, type SettingsSnapshot } from "@/contracts/settings";
 import { errorBodySchema } from "@/contracts/shared/errors";
 import { ApiError } from "@/features/mercado/api";
+import { companyHeaders } from "@/lib/company-header";
 
 // shortcut: same shape as the private fetchJson of features/mercado/api.ts; move both to src/lib when a third caller appears.
 async function fetchJson<S extends z.ZodType>(url: string, schema: S, method = "GET", body?: unknown): Promise<z.infer<S>> {
-  const response = await fetch(url, { method, headers: { "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const response = await fetch(url, { method, headers: { "content-type": "application/json", ...companyHeaders() }, body: body === undefined ? undefined : JSON.stringify(body) });
   const json: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const error = errorBodySchema.safeParse(json);

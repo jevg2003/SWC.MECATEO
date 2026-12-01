@@ -9,6 +9,7 @@ import {
 } from "@/contracts/operations";
 import { errorBodySchema } from "@/contracts/shared/errors";
 import { ApiError, fetchJson } from "@/features/mercado/api";
+import { companyHeaders } from "@/lib/company-header";
 
 const body = (value: unknown) => JSON.stringify(value);
 
@@ -25,7 +26,7 @@ export const confirmImport = (batchId: string) =>
 export async function previewImport(file: File): Promise<ImportPreview> {
   const form = new FormData();
   form.set("file", file);
-  const response = await fetch("/api/operations/import/preview", { method: "POST", body: form });
+  const response = await fetch("/api/operations/import/preview", { method: "POST", headers: companyHeaders(), body: form });
   const json: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const error = errorBodySchema.safeParse(json);
