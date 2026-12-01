@@ -18,9 +18,9 @@ const NO_BAND: Record<Exclude<BandUserOutput["status"], "OK">, string> = {
 };
 
 const LIGHTS = {
-  GREEN: { label: "Verde: su precio está por debajo de la banda", dot: "bg-green-600" },
-  YELLOW: { label: "Amarillo: su precio está en el límite", dot: "bg-yellow-500" },
-  RED: { label: "Rojo: su precio supera la referencia", dot: "bg-red-600" },
+  GREEN: { label: "Verde: su precio está por debajo de la banda", dot: "bg-success" },
+  YELLOW: { label: "Amarillo: su precio está en el límite", dot: "bg-warning" },
+  RED: { label: "Rojo: su precio supera la referencia", dot: "bg-destructive" },
 } as const;
 
 function Choice({ legend, options, value, onChange }: { legend: string; options: { value: string; label: string }[]; value: string; onChange: (value: string) => void }) {
