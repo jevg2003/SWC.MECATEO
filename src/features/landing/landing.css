@@ -258,3 +258,95 @@
     opacity: 0.45;
   }
 }
+
+/* ---------- Product walkthrough ---------- */
+
+.demo-type {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .demo-type {
+    animation: demo-type 1.4s steps(var(--n)) 0.4s both;
+  }
+  .demo-pop {
+    animation: demo-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0s) both;
+  }
+  .demo-slide {
+    animation: demo-slide 0.6s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0s) both;
+  }
+  .demo-bar {
+    transform-origin: left;
+    animation: demo-bar var(--ms) linear both;
+  }
+  .demo-dots {
+    animation: demo-hide 0.1s linear 2.3s both;
+  }
+  .demo-dots i {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: currentColor;
+    opacity: 0.4;
+    animation: demo-blink 1s ease-in-out infinite;
+  }
+  .demo-dots i:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  .demo-dots i:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-dots {
+    display: none;
+  }
+}
+
+@keyframes demo-type {
+  from {
+    max-width: 0;
+  }
+}
+
+@keyframes demo-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+@keyframes demo-slide {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+
+@keyframes demo-bar {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes demo-hide {
+  to {
+    opacity: 0;
+    height: 0;
+    padding: 0;
+    border-width: 0;
+    margin: 0;
+  }
+}
+
+@keyframes demo-blink {
+  50% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}

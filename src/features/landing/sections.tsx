@@ -1,13 +1,12 @@
-import { BellRingIcon, BuildingIcon, ClipboardCheckIcon, FileTextIcon, ScaleIcon, type LucideIcon } from "lucide-react";
+import { ScaleIcon } from "lucide-react";
 import { SwcWordmark } from "@/components/brand/swc-logo";
 import { cn } from "@/lib/utils";
-import { CompanyFolders } from "./company-folders";
+import { Demo } from "./demo";
 import { Reveal } from "./reveal";
 import { FOCUS, H2, MECATEO_URL, NOTICE } from "./shared";
 import { SignalFlow } from "./signal-flow";
 import { EnterButton, SpecialEnterButton } from "./special-enter";
 import { ThemeSwitch } from "./theme-switch";
-import { ProductTour } from "./tour";
 
 export { NOTICE, CTA_LABEL } from "./shared";
 export { EnterButton } from "./special-enter";
@@ -23,10 +22,7 @@ export function LandingHeader() {
         </a>
         <nav aria-label="Secciones" className="hidden items-center gap-6 text-sm text-muted-foreground md:flex">
           <a className={cn("rounded-sm transition-colors hover:text-foreground", FOCUS)} href="#que-hace">
-            Qué ves
-          </a>
-          <a className={cn("rounded-sm transition-colors hover:text-foreground", FOCUS)} href="#cuenta">
-            Por qué una cuenta
+            Cómo se usa
           </a>
           <a className={cn("rounded-sm transition-colors hover:text-foreground", FOCUS)} href="#como-funciona">
             Cómo funciona
@@ -62,71 +58,11 @@ export function Tour() {
     <section id="que-hace" aria-labelledby="tour-titulo" className="mx-auto w-full max-w-6xl scroll-mt-20 px-4 pb-16 sm:px-6 md:pb-24">
       <Reveal>
         <h2 id="tour-titulo" className={H2}>
-          Así se ve por dentro
+          Así se usa, paso a paso
         </h2>
-        <ProductTour />
-        <p className="mt-3 text-sm text-muted-foreground">
-          <span className="font-medium text-foreground">Datos de ejemplo.</span> Las cifras no son reales.
-        </p>
+        <p className="mt-3 text-base text-muted-foreground">Con una cuenta, todo esto queda guardado para tu empresa.</p>
+        <Demo />
       </Reveal>
-    </section>
-  );
-}
-
-interface Benefit {
-  icon: LucideIcon;
-  title: string;
-  text: string;
-}
-
-const BENEFITS: Benefit[] = [
-  { icon: BuildingIcon, title: "Tu empresa, ya configurada", text: "Tu perfil queda guardado. Puedes tener varias empresas." },
-  { icon: BellRingIcon, title: "Avisos que no se pierden", text: "La app recuerda qué ya revisaste y te muestra solo lo nuevo." },
-  { icon: ClipboardCheckIcon, title: "Decisiones registradas", text: "Anota qué decidiste y por qué, junto al aviso." },
-  { icon: FileTextIcon, title: "Resumen cada semana", text: "Un briefing para leer o imprimir, sin armarlo a mano." },
-];
-
-export function WhyAccount() {
-  return (
-    <section id="cuenta" aria-labelledby="cuenta-titulo" className="mx-auto w-full max-w-6xl scroll-mt-20 px-4 pb-16 sm:px-6 md:pb-24">
-      <Reveal>
-        <h2 id="cuenta-titulo" className={H2}>
-          Por qué tener una cuenta
-        </h2>
-        <ul className="m-0 mt-8 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
-          {BENEFITS.map(({ icon: Icon, title, text }) => (
-            <li key={title} className="group flex flex-col gap-3 rounded-2xl border bg-card/60 p-5">
-              <span
-                aria-hidden="true"
-                className="grid size-10 place-items-center rounded-lg border transition-colors group-hover:border-(--swc-lime-ink) group-hover:text-(--swc-lime-ink)"
-              >
-                <Icon className="size-5" />
-              </span>
-              <h3 className="text-base font-semibold">{title}</h3>
-              <p className="text-sm leading-relaxed text-muted-foreground">{text}</p>
-            </li>
-          ))}
-        </ul>
-      </Reveal>
-    </section>
-  );
-}
-
-export function Companies() {
-  return (
-    <section aria-labelledby="empresas-titulo" className="overflow-hidden border-y bg-card/40">
-      <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
-        <Reveal>
-          <h2 id="empresas-titulo" className={H2}>
-            Se configura para tu empresa
-          </h2>
-          <p className="mt-3 max-w-[60ch] text-base leading-relaxed text-muted-foreground">Una guía corta arma una carpeta por empresa con lo que vigila.</p>
-        </Reveal>
-        <CompanyFolders />
-        <p className="mt-6 text-sm text-muted-foreground">
-          <span className="font-medium text-foreground">Datos de ejemplo.</span> Abre una carpeta para ver qué contiene.
-        </p>
-      </div>
     </section>
   );
 }
