@@ -10,6 +10,8 @@ export interface SourceFlags {
   googleNews: boolean;
   /** Automatic capture of the FNC daily PDF. Off until the FNC authorizes it in writing (DEC-06). */
   fncPdf: boolean;
+  /** New York coffee C price from API Ninjas. On only when a key is set and the variable is not switched off. */
+  nyCoffee: boolean;
 }
 
 export type SourceFlagName = keyof SourceFlags;
@@ -31,5 +33,6 @@ export function readFlags(env: Env = process.env): SourceFlags {
     newsRss: onByDefault(env.FEATURE_NEWS_RSS),
     googleNews: offByDefault(env.FEATURE_GOOGLE_NEWS),
     fncPdf: offByDefault(env.FEATURE_FNC_PDF),
+    nyCoffee: Boolean(env.NINJAS_API_KEY?.trim()) && onByDefault(env.FEATURE_NY_COFFEE),
   };
 }

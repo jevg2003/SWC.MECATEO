@@ -13,6 +13,8 @@ import { embed } from "../rag/embed";
 import { evaluateSignals } from "../signals/evaluate";
 import { captureFnc } from "../sources/fnc/capture-fnc";
 import { captureHistory } from "../sources/fnc/history";
+import { captureNy } from "../sources/ninjas/capture-ny";
+import { readSetting } from "../settings/settings";
 import { captureTrm } from "../sources/trm/capture-trm";
 
 /** Cron jobs run in Bogotá time (plan §9). */
@@ -26,6 +28,7 @@ export const RAG_INGEST_QUEUE = "rag.ingest";
 export const NEWS_CAPTURE_QUEUE = "news.capture";
 export const CAPTURE_FNC_QUEUE = "capture.fnc";
 export const CAPTURE_FNC_HISTORY_QUEUE = "capture.fnc.history";
+export const CAPTURE_NY_QUEUE = "capture.ny";
 export const DATA_HEALTH_QUEUE = "data.health";
 export const BRIEFING_DAILY_QUEUE = "briefing.daily";
 
@@ -41,6 +44,7 @@ const QUEUES: Record<string, Omit<Queue, "name">> = {
   [NEWS_CAPTURE_QUEUE]: { policy: "exclusive", retryLimit: 3, retryDelay: 600, retryBackoff: true },
   // Three scheduled runs a day: the sheet is published at a time the FNC does not state, and a repeat adds nothing.
   [CAPTURE_FNC_QUEUE]: { policy: "exclusive", retryLimit: 2, retryDelay: 1800 },
+  [CAPTURE_NY_QUEUE]: { policy: "exclusive", retryLimit: 3, retryDelay: 1800, retryBackoff: true },
   [CAPTURE_FNC_HISTORY_QUEUE]: { policy: "exclusive", retryLimit: 3, retryDelay: 1800, retryBackoff: true },
   // The next hourly run is the retry of a check that failed.
   [DATA_HEALTH_QUEUE]: { policy: "exclusive", retryLimit: 1, retryDelay: 300 },
@@ -87,6 +91,20 @@ export async function registerJobs(boss: PgBoss): Promise<void> {
     await boss.send(CAPTURE_FNC_QUEUE, null, { singletonKey: `fnc:${today}` });
     await boss.send(CAPTURE_FNC_HISTORY_QUEUE, null, { singletonKey: `fnc-history:${today.slice(0, 7)}` });
   }
+  // New York close from a second source, after the market closes; the FNC sheet stays the official one. Needs NINJAS_API_KEY.
+  await boss.schedule(CAPTURE_NY_QUEUE, "30 17 * * 1-5", null, { tz: JOBS_TZ, singletonKey: CAPTURE_NY_QUEUE });
+  await boss.work(CAPTURE_NY_QUEUE, async () => {
+    const key = process.env.NINJAS_API_KEY?.trim();
+    if (!readFlags().nyCoffee || !key) return;
+    const [companyId] = await activeCompanyIds(getDb());
+    if (!companyId) return;
+    const result = await inTransaction(getPool(), async (tx) => {
+      const { variationWarningPct } = await readSetting(tx.db, companyId, "market.sources");
+      return captureNy(tx, boss, key, variationWarningPct);
+    });
+    console.log(`[capture.ny] ${result.valueDate} ${result.created ? "saved" : "already had one"}`);
+  });
+  if (readFlags().nyCoffee) await boss.send(CAPTURE_NY_QUEUE, null, { singletonKey: `ny:${bogotaDateKey(new Date())}` });
   // Twice a day: the feeds list only their latest headlines.
   await boss.schedule(NEWS_CAPTURE_QUEUE, "0 6,15 * * *", null, { tz: JOBS_TZ, singletonKey: NEWS_CAPTURE_QUEUE });
   await boss.work(NEWS_CAPTURE_QUEUE, async () => {

@@ -5,7 +5,7 @@ import { captureNews, readNews } from "./news";
 
 const NOW = new Date("2026-11-30T15:00:00.000Z");
 const LATER = new Date("2026-12-01T15:00:00.000Z");
-const FLAGS = { newsRss: true, googleNews: false, fncPdf: false };
+const FLAGS = { newsRss: true, googleNews: false, fncPdf: false, nyCoffee: false };
 
 const rss = (...items: [title: string, link: string][]) =>
   `<?xml version="1.0"?><rss version="2.0"><channel>${items

@@ -6,6 +6,7 @@ export const fuentesStatusSchema = z.object({
     newsRss: z.boolean(),
     googleNews: z.boolean(),
     fncPdf: z.boolean(),
+    nyCoffee: z.boolean(),
   }),
   access: z.object({ enforced: z.boolean() }),
 });

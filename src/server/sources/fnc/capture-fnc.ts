@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import type { PgBoss } from "pg-boss";
 import type { CompanyId } from "@/contracts/shared/company";
 import type { TxContext } from "../../db/client";
@@ -55,14 +55,16 @@ export async function captureFnc(tx: TxContext, boss: Pick<PgBoss, "send">, comp
 
   const versions = [];
   for (const line of LINES) {
-    // A value a person loaded wins: the manual form is the correction path. Locked first, or a save in between is missed.
+    // The sheet wins over a first manual value of the day. A manual correction made AFTER the sheet was stored is the
+    // latest version and is kept: the sheet does not overwrite it again. Locked first, or a save in between is missed.
     await lockQuote(tx.db, line.indicator, sheet.valueDate);
-    const [manual] = await tx.db
-      .select({ id: quote.id })
+    const versions_ = await tx.db
+      .select({ source: quote.source })
       .from(quote)
-      .where(and(eq(quote.indicator, line.indicator), eq(quote.valueDate, sheet.valueDate), eq(quote.source, "manual")))
-      .limit(1);
-    if (manual) continue;
+      .where(and(eq(quote.indicator, line.indicator), eq(quote.valueDate, sheet.valueDate)))
+      .orderBy(desc(quote.version));
+    const correctedByPerson = versions_[0]?.source === "manual" && versions_.some((row) => row.source === "pdf_auto");
+    if (correctedByPerson) continue;
     const saved = await saveQuoteVersion(tx.db, {
       indicator: line.indicator,
       valueDate: sheet.valueDate,

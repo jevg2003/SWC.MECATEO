@@ -5,6 +5,7 @@ import type { Actor } from "../context";
 import type { Db } from "../db/client";
 import { quoteSeries, type Quote } from "../db/quote-repository";
 import { holiday } from "../db/schema";
+import { readFlags } from "@/infrastructure/flags";
 import { authorFor } from "../db/settings-repository";
 import { trmForDate, trmSeries } from "../db/trm-repository";
 import { TRM_DATASET_URL } from "../sources/trm/datos-gov-co";
@@ -19,6 +20,7 @@ const SOURCE_LABELS: Record<Quote["source"], string> = {
   manual: "FNC (ingreso manual)",
   pdf_auto: "FNC (captura automática del PDF diario)",
   fnc_history: "FNC (historial oficial)",
+  api_kc: "Bolsa de Nueva York, contrato C (API Ninjas)",
 };
 
 function quoteIndicator(
@@ -62,6 +64,7 @@ export async function getMarketSnapshot(db: Db, now: Date, actor: Actor): Promis
   return {
     asOf: now.toISOString(),
     canLoadDailyPrice: actor.isOperator,
+    autoCapture: readFlags().fncPdf,
     indicators: [
       {
         id: "TRM",

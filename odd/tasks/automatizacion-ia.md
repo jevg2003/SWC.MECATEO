@@ -47,3 +47,9 @@ Decisiones que necesito del cliente antes de la fase 3: qué sistema usa para ve
 - Una cifra mal leída del PDF: ya hay umbral de variación y rango plausible; el historial es solo de lectura.
 - Propuestas de IA con datos falsos en archivos: nada se aplica sin clic y todo se audita.
 - Dependencia de la estructura de la página de la FNC: el enlace se lee de la página con respaldo, y si el PDF cambia de formato el lector rechaza todo en vez de guardar a medias (la hoja manual sigue disponible).
+
+## Actualización 2026-12-01 (tarde)
+- Fases 1 y 2 implementadas por un subagente y verificadas (typecheck y 1.148 pruebas; las de Postgres no se pudieron correr aquí).
+- Se borraron de la base de desarrollo los 9 valores manuales de prueba. La hoja de la FNC ahora gana a un primer valor manual del día; una corrección manual posterior se conserva.
+- Bolsa de Nueva York: segunda fuente con API Ninjas (`NINJAS_API_KEY`, cola `capture.ny` a las 17:30 días hábiles). La hoja de la FNC sigue siendo la fuente oficial del cierre; esta solo llena si no hay uno. Unidad (USc/lb) de la respuesta sin verificar con una llave real.
+- Con la captura encendida, el formulario «Precio diario FNC» pasa a ser «Corregir un precio», plegado.

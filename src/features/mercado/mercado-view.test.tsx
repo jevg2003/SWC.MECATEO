@@ -21,6 +21,7 @@ import { MercadoView } from "./mercado-view";
 const snapshot = (overrides: Partial<MarketSnapshot> = {}): MarketSnapshot => ({
   asOf: "2026-12-08T00:00:00.000Z",
   canLoadDailyPrice: false,
+  autoCapture: false,
   indicators: [
     { id: "TRM", label: "TRM", unit: "COP/USD", value: null, valueDate: null, validTo: null, source: "Superintendencia Financiera (datos.gov.co)", sourceUrl: "https://www.datos.gov.co/resource/32sa-8pi3", enteredBy: null, stale: true },
     { id: "FNC_FR94", label: "Precio interno FNC FR 94", unit: "COP/carga", value: "2130000", valueDate: "2026-12-07", validTo: null, source: "FNC (ingreso manual)", sourceUrl: "https://federaciondecafeteros.org/", enteredBy: "carga@x.co", stale: false },

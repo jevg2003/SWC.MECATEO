@@ -37,6 +37,8 @@ export const marketSnapshotInput = z.strictObject({});
 export const marketSnapshotOutput = z.strictObject({
   asOf: z.iso.datetime(),
   canLoadDailyPrice: z.boolean(),
+  /** The server captures the FNC prices by itself: the form is then only a correction. */
+  autoCapture: z.boolean(),
   indicators: z.array(marketIndicatorSchema),
   series: z.strictObject({
     TRM: z.array(seriesPointSchema),

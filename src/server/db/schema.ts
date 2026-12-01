@@ -49,7 +49,7 @@ export const quote = pgTable(
     // numeric is read and written as a string: no binary rounding.
     value: numeric("value").notNull(),
     unit: text("unit").notNull(),
-    source: text("source", { enum: ["manual", "pdf_auto", "fnc_history"] }).notNull(),
+    source: text("source", { enum: ["manual", "pdf_auto", "fnc_history", "api_kc"] }).notNull(),
     enteredBy: text("entered_by"),
     publishedAt: timestamp("published_at", { withTimezone: true }),
     fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),

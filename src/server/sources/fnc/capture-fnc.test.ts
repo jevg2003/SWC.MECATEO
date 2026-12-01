@@ -82,7 +82,7 @@ describe.skipIf(!hasTestDb)("FNC capture (Postgres)", () => {
   const stored = (db: Parameters<typeof saveQuoteVersion>[0]) =>
     db.select({ indicator: quote.indicator, value: quote.value, source: quote.source }).from(quote).where(eq(quote.valueDate, "2099-11-30"));
 
-  it("when authorized, stores the PDF and the three quotes once, never over a manual one", () =>
+  it("stores the PDF and the three quotes once; the sheet wins over a first manual value", () =>
     rollback(async (tx) => {
       const company = await createTestCompany(tx.db);
       await saveSetting(tx.db, company, { key: "market.sources", value: authorized }, "op@x.co");
@@ -90,12 +90,12 @@ describe.skipIf(!hasTestDb)("FNC capture (Postgres)", () => {
       const bytes = pdfOf(SHEET);
       const download = async () => bytes;
 
-      expect(await captureFnc(tx, boss, company, download)).toEqual({ status: "saved", valueDate: "2099-11-30", created: 2, almacafe: 0 });
+      expect(await captureFnc(tx, boss, company, download)).toEqual({ status: "saved", valueDate: "2099-11-30", created: 3, almacafe: 0 });
       expect(await captureFnc(tx, boss, company, download)).toEqual({ status: "saved", valueDate: "2099-11-30", created: 0, almacafe: 0 });
       expect((await stored(tx.db)).sort((a, b) => a.indicator.localeCompare(b.indicator))).toEqual([
         { indicator: "FNC_FR94", value: "2130000", source: "pdf_auto" },
         { indicator: "FNC_PASILLA", value: "12000", source: "pdf_auto" },
-        { indicator: "KC_CLOSE", value: "270", source: "manual" },
+        { indicator: "KC_CLOSE", value: "268.20", source: "pdf_auto" },
       ]);
       expect(await tx.db.select().from(rawCapture).where(and(eq(rawCapture.source, "fnc_pdf"), eq(rawCapture.valueDate, "2099-11-30")))).toHaveLength(1);
       expect(boss.send).toHaveBeenCalledTimes(1);

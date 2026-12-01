@@ -4,7 +4,7 @@ import type { Snapshot } from "./snapshots";
 
 const retry = () => {};
 const ok: Snapshot = { state: "ok", lastSuccess: 10, retry };
-const status = { flags: { newsRss: true, googleNews: true, fncPdf: false }, access: { enforced: true } };
+const status = { flags: { newsRss: true, googleNews: true, fncPdf: false, nyCoffee: false }, access: { enforced: true } };
 
 function inputs(overrides: Partial<GroupInputs> = {}): GroupInputs {
   return {
@@ -49,7 +49,7 @@ describe("buildGroups", () => {
 
   it("keeps the FNC manual entry available whatever the PDF flag says", () => {
     expect(find(buildGroups(inputs()), "fnc")).toMatchObject({ flag: false, snapshot: { state: "unchecked", detail: "Ingreso manual diario; captura automática apagada" } });
-    const on = buildGroups(inputs({ status: { state: "ok", data: { ...status, flags: { ...status.flags, fncPdf: true } } } }));
+    const on = buildGroups(inputs({ status: { state: "ok", data: { ...status, flags: { ...status.flags, fncPdf: true, nyCoffee: false } } } }));
     expect(find(on, "fnc")).toMatchObject({ flag: true, snapshot: { detail: "Captura automática del PDF activa" } });
   });
 

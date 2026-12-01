@@ -8,7 +8,7 @@ import { loadNews } from "./service";
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
 const NOW = new Date("2026-10-21T01:00:00.000Z");
-const FLAGS = { newsRss: true, googleNews: true, fncPdf: false };
+const FLAGS = { newsRss: true, googleNews: true, fncPdf: false, nyCoffee: false };
 
 const NEWS_TERM_GROUPS = TEST_TERM_GROUPS;
 const GOOGLE_URLS = buildGoogleNewsQueries(NEWS_TERM_GROUPS).map(buildGoogleNewsUrl);

@@ -76,9 +76,17 @@ function MarketPanel({ snapshot }: { snapshot: MarketSnapshot }) {
         }
         aside={
           snapshot.canLoadDailyPrice ? (
-            <AsidePanel title="Precio diario FNC" description="Un solo registro para el día. Revise antes de guardar.">
-              <DailyQuotesForm />
-            </AsidePanel>
+            snapshot.autoCapture ? (
+              <details className="rounded-[10px] border bg-card p-[18px]">
+                <summary className="cursor-pointer text-[15px] font-semibold">Corregir un precio</summary>
+                <p className="mt-1 mb-3 text-[13px] text-muted-foreground">Los precios se capturan solos de la FNC. Use esto solo si uno salió mal; su valor queda como corrección.</p>
+                <DailyQuotesForm />
+              </details>
+            ) : (
+              <AsidePanel title="Precio diario FNC" description="Un solo registro para el día. Revise antes de guardar.">
+                <DailyQuotesForm />
+              </AsidePanel>
+            )
           ) : null
         }
       />

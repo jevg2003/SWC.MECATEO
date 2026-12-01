@@ -4,7 +4,7 @@ import { buildFuentesStatus } from "./status";
 describe("buildFuentesStatus", () => {
   it("reports the source flags as booleans only", () => {
     const status = buildFuentesStatus({ FEATURE_NEWS_RSS: "false", FEATURE_GOOGLE_NEWS: "true" });
-    expect(status.flags).toEqual({ newsRss: false, googleNews: true, fncPdf: false });
+    expect(status.flags).toEqual({ newsRss: false, googleNews: true, fncPdf: false, nyCoffee: false });
     expect(Object.keys(status)).toEqual(["flags", "access"]);
   });
 
