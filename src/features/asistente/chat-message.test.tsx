@@ -24,3 +24,21 @@ describe("ChatMessage provider note", () => {
     expect(screen.queryByText(/OpenRouter/)).toBeNull();
   });
 });
+
+describe("ChatMessage thinking block", () => {
+  const withSteps = (parts: unknown[]) => ({ id: "a2", role: "assistant", parts }) as UIMessage;
+  const tool = (name: string) => ({ type: `tool-${name}`, toolCallId: name, state: "output-available", input: {}, output: { status: "ok" } });
+
+  it("folds the lookups and the reasoning into one block, before the answer", () => {
+    renderAnswer(withSteps([tool("get_trm"), tool("get_alerts"), { type: "reasoning", text: "La TRM subió." }, { type: "text", text: "Respuesta" }]));
+    expect(screen.getAllByText("Cómo lo pensó")).toHaveLength(1);
+    expect(screen.getByText(/2 consultas/)).toBeInTheDocument();
+    expect(screen.getByText("La TRM subió.")).toBeInTheDocument();
+    expect(screen.getByText("Respuesta")).toBeInTheDocument();
+  });
+
+  it("shows no block when the answer used no lookup and had no reasoning", () => {
+    renderAnswer(answer());
+    expect(screen.queryByText("Cómo lo pensó")).toBeNull();
+  });
+});

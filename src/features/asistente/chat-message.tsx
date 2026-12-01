@@ -30,19 +30,41 @@ interface Props {
   onRegenerate(): void;
 }
 
+/** The lookups and, when the provider sends it, the reasoning behind one answer, folded into a single block. */
+function ThinkingBlock({ tools, reasoning }: { tools: ToolPart[]; reasoning: string }) {
+  const running = tools.some((tool) => tool.state === "input-streaming" || tool.state === "input-available");
+  return (
+    <details open className="rounded-[10px] border bg-muted/40 px-3">
+      <summary className="flex min-h-9 cursor-pointer items-center gap-2 text-[13.5px] font-medium">
+        Cómo lo pensó
+        {tools.length > 0 && (
+          <span className="font-normal text-muted-foreground">
+            · {running ? "consultando…" : `${tools.length} ${tools.length === 1 ? "consulta" : "consultas"}`}
+          </span>
+        )}
+      </summary>
+      <div className="flex flex-col gap-2 pb-2.5">
+        {tools.length > 0 && <ToolTrace parts={tools} />}
+        {reasoning && <p className="text-[13px] whitespace-pre-wrap text-muted-foreground">{reasoning}</p>}
+      </div>
+    </details>
+  );
+}
+
 function AssistantParts({ message }: { message: UIMessage }) {
+  const tools = message.parts.filter(isToolPart);
+  const reasoning = message.parts
+    .map((part) => (part.type === "reasoning" ? part.text : ""))
+    .filter(Boolean)
+    .join("\n\n")
+    .trim();
   const blocks: ReactNode[] = [];
-  let tools: ToolPart[] = [];
-  const flush = () => {
-    if (tools.length === 0) return;
-    blocks.push(<ToolTrace key={`tools-${blocks.length}`} parts={tools} />);
-    tools = [];
-  };
+  let placed = false;
   message.parts.forEach((part, index) => {
-    if (isToolPart(part)) {
-      tools.push(part);
+    if ((isToolPart(part) || part.type === "reasoning") && !placed) {
+      placed = true;
+      if (tools.length > 0 || reasoning) blocks.push(<ThinkingBlock key="thinking" tools={tools} reasoning={reasoning} />);
     } else if (part.type === "text" && part.text.trim()) {
-      flush();
       blocks.push(
         <Bubble key={`text-${index}`} variant="ghost">
           <BubbleContent>
@@ -52,7 +74,6 @@ function AssistantParts({ message }: { message: UIMessage }) {
       );
     }
   });
-  flush();
   return <>{blocks}</>;
 }
 
