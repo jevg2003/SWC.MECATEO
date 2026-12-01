@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.125",
+    "@ai-sdk/react": "^4.0.190",
     "@base-ui/react": "^1.9.0",
     "@tanstack/react-form": "^1.33.6",
     "@tanstack/react-query": "^5.108.4",

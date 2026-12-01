@@ -129,7 +129,8 @@ describe("F4-5 leak contract", () => {
     const api = resolve(SERVER, "../app/api");
     const routes = (readdirSync(api, { recursive: true }) as string[]).filter((file) => file.endsWith("route.ts")).map((file) => file.split(sep).join("/"));
     const other = routes.filter((file) => !/from "@\/server\/[\w-]+\/endpoints"/.test(readFileSync(join(api, file), "utf8")));
-    expect(other.sort()).toEqual(["_probe/route.ts", "fuentes/route.ts", "news/route.ts"]);
+    // The assistant reads through its own per-role tools: see infrastructure/ai/tools.test.ts.
+    expect(other.sort()).toEqual(["_probe/route.ts", "chat/route.ts", "fuentes/route.ts", "news/route.ts"]);
     for (const file of other) expect(readFileSync(join(api, file), "utf8")).not.toMatch(/pricing/);
   });
 });

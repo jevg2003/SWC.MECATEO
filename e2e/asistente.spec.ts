@@ -1,0 +1,35 @@
+import { expect, test } from "@playwright/test";
+import pg from "pg";
+import { mockChat, seedAdmin } from "./support";
+
+/**
+ * The assistant page with `/api/chat` mocked. It needs a member of a company, so it only runs with
+ * E2E_DATABASE_URL pointing at a migrated throwaway database the dev server also uses.
+ */
+const DB_URL = process.env.E2E_DATABASE_URL;
+const ADMIN = process.env.DEV_ACCESS_EMAIL ?? "e2e-admin@example.co";
+
+test.skip(!DB_URL, "Set E2E_DATABASE_URL (throwaway database shared with the dev server) to run the assistant E2E");
+
+const pool = new pg.Pool({ connectionString: DB_URL });
+test.afterAll(() => pool.end());
+test.beforeAll(() => seedAdmin(pool, ADMIN));
+
+const QUESTION = "¿Cómo se movió la TRM este mes?";
+const ANSWER = "La TRM cerró en 3163,76 COP por USD.";
+
+test("streams the answer, sends no company and keeps the chat in the history", async ({ page }) => {
+  const bodies = await mockChat(page, ANSWER);
+  await page.goto("/asistente");
+
+  await page.getByRole("button", { name: QUESTION }).click();
+  const log = page.getByRole("log", { name: "Conversación con el asistente" });
+  await expect(log.getByText(ANSWER)).toBeVisible();
+  expect(bodies[0]).toMatchObject({ mode: "page", webSearch: false });
+  expect(bodies[0]).not.toHaveProperty("company");
+
+  await page.reload();
+  const history = page.getByRole("complementary", { name: "Historial de conversaciones" });
+  await history.getByText(QUESTION).click();
+  await expect(log.getByText(ANSWER)).toBeVisible();
+});

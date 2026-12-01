@@ -26,12 +26,12 @@ describe("StoreHydrator", () => {
     window.localStorage.setItem(storeKey("preferences"), old);
     const newsTerms = { coffee: ["café del valle"], market: [] };
 
-    const other = render(<StoreHydrator company={{ id: "b", initial: false, newsTerms }} />);
+    const other = render(<StoreHydrator company={{ id: "b", role: "ADMIN", initial: false, newsTerms }} />);
     await waitFor(() => expect(usePreferencesStore.getState().newsTermGroups.coffee).toEqual(["café del valle"]));
     expect(usePreferencesStore.getState().thresholds.trmDailyMovePct).not.toBe(4);
     other.unmount();
 
-    render(<StoreHydrator company={{ id: "a", initial: true, newsTerms }} />);
+    render(<StoreHydrator company={{ id: "a", role: "USER", initial: true, newsTerms }} />);
     await waitFor(() => expect(usePreferencesStore.getState().thresholds.trmDailyMovePct).toBe(4));
     expect(window.localStorage.getItem(companyStoreKey("a", "preferences"))).not.toBeNull();
     expect(window.localStorage.getItem(storeKey("preferences"))).not.toBeNull();

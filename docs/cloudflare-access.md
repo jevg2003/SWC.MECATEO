@@ -48,7 +48,7 @@ Aplicado el 2026-10-21 y actualizado el 2026-10-27 (destinos de las rutas nuevas
 - Tipo self-hosted, sesión de 24 horas, redirección automática al proveedor de login.
 - Login: **Google** (el mismo proveedor que usan las otras aplicaciones de la cuenta). No se creó un proveedor nuevo.
 - Política `swc-emails` (reutilizable, acción Allow): solo `arbelaeznicolas636@gmail.com` y `jevgdg@gmail.com`. No se reutilizó `team-emails` porque deja entrar a otros dos correos.
-- Destinos: uno por cada ruta privada. La lista vive en `src/lib/access-destinations.ts` (`PRIVATE_ACCESS_DESTINATIONS`): las páginas privadas de los grupos `(app)` y `(account)` como prefijo (`swc.mecateo.co/mercado*`, `/historial*`, `/operaciones*`, `/precio*`, `/resumen*`, `/noticias*`, `/configuracion*`, `/empresas*` y `/onboarding*`), `swc.mecateo.co/api/*`, `/_next/image*`, `/_next/data/*` y `/.well-known/*`.
+- Destinos: uno por cada ruta privada. La lista vive en `src/lib/access-destinations.ts` (`PRIVATE_ACCESS_DESTINATIONS`): las páginas privadas de los grupos `(app)` y `(account)` como prefijo (`swc.mecateo.co/mercado*`, `/historial*`, `/operaciones*`, `/precio*`, `/resumen*`, `/noticias*`, `/asistente*`, `/configuracion*`, `/empresas*` y `/onboarding*`), `swc.mecateo.co/api/*`, `/_next/image*`, `/_next/data/*` y `/.well-known/*`.
 - El **AUD** de esta aplicación es el valor de `CF_ACCESS_AUD`. Se ve en Zero Trust > Access > Applications > `SWC Monitor (privado)`, o en el parámetro `kid` de la URL de login.
 
 ### b) Aplicación pública: `SWC Landing (pública)`

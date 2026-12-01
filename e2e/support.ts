@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import type pg from "pg";
 
 /**
@@ -14,4 +15,25 @@ export async function seedAdmin(pool: pg.Pool, email: string): Promise<string> {
     [email],
   );
   return rows[0]!.company_id;
+}
+
+/** Mocks `/api/chat` with a plain-text AI SDK stream, so no provider is ever called. Returns the request bodies. */
+export async function mockChat(page: Page, answer: string) {
+  const bodies: Array<Record<string, unknown>> = [];
+  const chunks = [
+    { type: "start" },
+    { type: "text-start", id: "t1" },
+    { type: "text-delta", id: "t1", delta: answer },
+    { type: "text-end", id: "t1" },
+    { type: "finish" },
+  ];
+  await page.route("**/api/chat", async (route) => {
+    bodies.push(route.request().postDataJSON() as Record<string, unknown>);
+    await route.fulfill({
+      status: 200,
+      headers: { "content-type": "text/event-stream", "x-vercel-ai-ui-message-stream": "v1" },
+      body: [...chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`), "data: [DONE]\n\n"].join(""),
+    });
+  });
+  return bodies;
 }

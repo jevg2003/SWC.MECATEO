@@ -11,6 +11,8 @@ import { useActiveCompany } from "./company-context";
 import { CompanySwitcher } from "./company-switcher";
 import { UndoNoticeHost } from "@/components/events/undo-notice";
 import { ThemeTogglerButton } from "@/components/animate-ui/components/buttons/theme-toggler";
+import { AssistantSheet } from "@/features/asistente/assistant-sheet";
+import { PageContextProvider, useRegisterPageContext } from "@/features/asistente/page-context";
 import { Button } from "@/components/ui/button";
 import {
   Breadcrumb,
@@ -43,6 +45,12 @@ function Logo() {
   );
 }
 
+/** Tells the side panel which screen it was opened from. */
+function ScreenContext({ route, title }: { route: string; title: string }) {
+  useRegisterPageContext({ route, title });
+  return null;
+}
+
 function MobileTrigger() {
   const { toggleSidebar } = useSidebar();
 
@@ -67,6 +75,8 @@ export function AppShell({ children, role }: Props) {
   const company = useActiveCompany();
 
   return (
+    <PageContextProvider>
+    <ScreenContext route={pathname} title={title} />
     <SidebarProvider
       defaultOpen={false}
       className="h-dvh [--header-height:50px]"
@@ -142,6 +152,7 @@ export function AppShell({ children, role }: Props) {
               </BreadcrumbList>
             </Breadcrumb>
           </div>
+          {pathname !== "/asistente" && company && <AssistantSheet />}
         </header>
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto px-4 pt-4 pb-3 md:px-6 lg:overflow-y-hidden print:overflow-visible">
@@ -158,5 +169,6 @@ export function AppShell({ children, role }: Props) {
         <UndoNoticeHost />
       </SidebarInset>
     </SidebarProvider>
+    </PageContextProvider>
   );
 }

@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
+import type { Role } from "@/core/access/role";
 import { newsSettingsOf, type NewsTerms } from "@/core/company/profile";
 import { consoleLogger } from "@/infrastructure/logging/console-logger";
 import { useAlertsStore } from "./alerts.store";
+import { useChatStore } from "./chat.store";
 import { bindStoreToCompany } from "./company-scope";
 import { hydrateStores } from "./hydrate-stores";
 import { useHydrationStore } from "./hydration.store";
@@ -13,6 +15,7 @@ import { useWatchlistStore } from "./watchlist.store";
 
 export interface HydratedCompany {
   id: string;
+  role: Role;
   /** Inherits what this browser saved before companies existed. */
   initial: boolean;
   newsTerms: NewsTerms;
@@ -31,12 +34,14 @@ export function StoreHydrator({ company }: { company?: HydratedCompany }) {
       bindStoreToCompany(useAlertsStore, company.id, "alerts", options);
       bindStoreToCompany(usePreferencesStore, company.id, "preferences", options);
       bindStoreToCompany(useWatchlistStore, company.id, "watchlist", options);
+      bindStoreToCompany(useChatStore, company.id, company.role === "ADMIN" ? "chats-admin" : "chats-user");
     }
     void hydrateStores({
       rehydrate: [
         () => useAlertsStore.persist.rehydrate(),
         () => usePreferencesStore.persist.rehydrate(),
         () => useWatchlistStore.persist.rehydrate(),
+        () => useChatStore.persist.rehydrate(),
         () => useOnboardingDraftStore.persist.rehydrate(),
       ],
       logger: consoleLogger,

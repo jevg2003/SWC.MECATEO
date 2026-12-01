@@ -1,4 +1,4 @@
-import { CalculatorIcon, ArrowLeftRightIcon, HistoryIcon, NewspaperIcon, RadarIcon, SettingsIcon, TrendingUpIcon, type LucideIcon } from "lucide-react";
+import { BotMessageSquareIcon, CalculatorIcon, ArrowLeftRightIcon, HistoryIcon, NewspaperIcon, RadarIcon, SettingsIcon, TrendingUpIcon, type LucideIcon } from "lucide-react";
 import type { Role } from "@/core/access/role";
 
 /** Name of the platform in the header and the browser tab. */
@@ -25,6 +25,7 @@ export const NAV: readonly NavItem[] = [
   { href: "/precio", label: "Precio máximo", icon: CalculatorIcon },
   { href: "/resumen", label: "Resumen", icon: RadarIcon },
   { href: "/noticias", label: "Noticias", icon: NewspaperIcon },
+  { href: "/asistente", label: "Asistente", icon: BotMessageSquareIcon },
 ];
 
 /** Lives in the sidebar footer. Only the Administrator configures the app (costs, contracts, sources). */

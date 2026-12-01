@@ -51,5 +51,5 @@ Para pasar a una CSP que bloquea, cambia el nombre de la cabecera a `Content-Sec
 ## Variables added by multi-company and onboarding
 
 - `PLATFORM_OPERATOR_EMAILS`: comma-separated emails allowed to create companies and write shared data (falls back to `BOOTSTRAP_ADMIN_EMAILS`).
-- `AI_PROVIDER`, `AI_MODEL`, `AI_FALLBACK_PROVIDER`, `AI_FALLBACK_MODEL`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`: onboarding AI; without keys it uses the non-AI flow.
+- `AI_PROVIDER`, `AI_MODEL`, `AI_FALLBACK_PROVIDER`, `AI_FALLBACK_MODEL`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`: onboarding AI and assistant (`/asistente`); without keys onboarding uses the non-AI flow and the assistant answers "no configurado". The assistant sends the questions and the data its tools read (prices, operations; costs for an Administrator) to that provider. `/api/chat` has no rate limit.
 - Before applying migration 0006: back up the database and stop the old container.
