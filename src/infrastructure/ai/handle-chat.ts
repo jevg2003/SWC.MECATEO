@@ -13,6 +13,8 @@ import { z } from "zod";
 import { MAX_MESSAGES, MESSAGE_MAX } from "@/contracts/shared/chat";
 import { bogotaDateKey } from "@/core/time/bogota";
 import type { Actor, ActorResult } from "@/server/context";
+import { attachmentSchema, MAX_ATTACHMENTS, scopeSchema } from "@/contracts/assistant";
+import { scopeTools } from "./scope";
 import { fitsPageContextBudget, pageContextSchema, type PageContext } from "./page-context";
 import { buildSystemPrompt, type PromptCompany } from "./system-prompt";
 
@@ -36,6 +38,10 @@ const requestSchema = z.object({
   pageContext: z.unknown().optional(),
   /** Web search sends the query to a third party, so it is off unless the person turns it on. */
   webSearch: z.boolean().default(false),
+  /** What the person lets the assistant read in this conversation. */
+  scope: scopeSchema.optional(),
+  /** Text of the files attached to this question: read in the browser or by `/api/assistant/attachment`. */
+  attachments: z.array(attachmentSchema).max(MAX_ATTACHMENTS).default([]),
 });
 
 /** Only the text of previous turns reaches the model: the browser cannot inject tool calls or results. */
@@ -149,7 +155,7 @@ export async function handleChat(request: Request, deps: ChatDeps): Promise<Resp
 
   const parsed = requestSchema.safeParse(body);
   if (!parsed.success) return json(400, "La solicitud no es válida.");
-  const { messages, mode, pageContext: rawContext, webSearch } = parsed.data;
+  const { messages, mode, pageContext: rawContext, webSearch, scope, attachments } = parsed.data;
 
   let pageContext: PageContext | undefined;
   if (rawContext !== undefined && mode === "sheet") {
@@ -173,11 +179,11 @@ export async function handleChat(request: Request, deps: ChatDeps): Promise<Resp
     const webTools = webSearch ? (candidate.webSearchTools ?? {}) : {};
     const hasWeb = Object.keys(webTools).length > 0;
     // With the web open, injected text could leak figures into a search or URL, so no Administrator tool is offered.
-    const tools: ToolSet = { ...deps.tools(hasWeb ? { ...actor, role: "USER" } : actor), ...webTools };
+    const tools: ToolSet = { ...scopeTools(deps.tools(hasWeb ? { ...actor, role: "USER" } : actor), scope), ...webTools };
     return convertToModelMessages(recent as UIMessage[], { tools }).then((modelMessages) =>
       openStream({
         model: candidate.model,
-        instructions: buildSystemPrompt({ mode, role: actor.role, company, today, pageContext, webSearch: hasWeb, webSearchUnavailable: webSearch && !hasWeb }),
+        instructions: buildSystemPrompt({ mode, role: actor.role, company, today, pageContext, attachments, webSearch: hasWeb, webSearchUnavailable: webSearch && !hasWeb }),
         messages: modelMessages,
         tools,
         stopWhen: stepCountIs(MAX_STEPS),
