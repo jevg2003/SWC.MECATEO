@@ -13,6 +13,7 @@ export function ConfiguracionTabs() {
   return (
     <PageTabs
       title="Configuración"
+      description="Reglas, usuarios, documentos del asistente y fuentes de datos de la empresa. Solo la ve el administrador."
       tabs={[
         { value: "reglas", label: "Reglas y preferencias", icon: SlidersHorizontalIcon, content: <DocumentLayout><ReglasTab /></DocumentLayout> },
         { value: "usuarios", label: "Usuarios", icon: UsersIcon, content: <DocumentLayout><UsuariosTab /></DocumentLayout> },
