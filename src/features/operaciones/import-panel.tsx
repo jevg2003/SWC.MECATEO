@@ -43,7 +43,7 @@ export function ImportPanel({ onImported }: { onImported: () => void }) {
   const STATUS = { error: "Error", duplicate: "Duplicada", valid: "Aviso" } as const;
 
   return (
-    <section aria-labelledby={`${id}-title`} className="flex flex-col gap-3 rounded-lg border p-3">
+    <section aria-labelledby={`${id}-title`} className="flex flex-col gap-3 rounded-[10px] border bg-card p-[18px]">
       <h2 id={`${id}-title`} className="text-base font-semibold">
         Importar archivo
       </h2>

@@ -6,17 +6,20 @@ interface LayoutProps {
   asideWidth?: number;
   main: ReactNode;
   aside: ReactNode;
+  /** False keeps the aside mounted (a half-filled import survives) but gives its column back to the content. */
+  showAside?: boolean;
 }
 
 /** Content on the left, a side panel on the right; the panel drops below the content on small screens. */
-export function AsideLayout({ asideWidth = 340, main, aside }: LayoutProps) {
+export function AsideLayout({ asideWidth = 340, main, aside, showAside = true }: LayoutProps) {
+  const open = showAside && aside !== null && aside !== false && aside !== undefined;
   return (
     <div
-      className="grid min-w-0 items-start gap-7 lg:grid-cols-[minmax(0,1fr)_var(--aside-width)]"
+      className={cn("grid min-w-0 items-start gap-7", open && "lg:grid-cols-[minmax(0,1fr)_var(--aside-width)]")}
       style={{ "--aside-width": `${asideWidth}px` } as CSSProperties}
     >
       <div className="min-w-0">{main}</div>
-      {aside}
+      <div className={open ? "contents" : "hidden"}>{aside}</div>
     </div>
   );
 }

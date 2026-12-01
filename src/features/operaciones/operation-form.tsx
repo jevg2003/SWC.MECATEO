@@ -74,13 +74,13 @@ export function OperationForm({ operation, coffeeTypes, onSaved, onCancel }: Pro
     <form
       noValidate
       aria-label={operation ? `Editar operación ${operation.id}` : "Nueva operación"}
-      className="flex flex-col gap-3 rounded-lg border p-3"
+      className="flex flex-col gap-3.5 rounded-[10px] border bg-card p-[18px]"
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();
       }}
     >
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <form.Field name="fecha">{(field) => <DateField field={field} label="Fecha" />}</form.Field>
         <form.Field
           name="tipo_operacion"

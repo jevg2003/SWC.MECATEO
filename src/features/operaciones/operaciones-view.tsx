@@ -4,7 +4,11 @@ import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { TextField } from "@/components/reui/form-fields";
+import { AsideLayout } from "@/components/layouts/aside-layout";
+import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
 import { voidOperationInput, type Operation } from "@/contracts/operations";
 import { fetchCatalog } from "@/features/configuracion/api";
 import { fetchOperations, voidOperation } from "./api";
@@ -15,7 +19,7 @@ import { OperationForm } from "./operation-form";
 const LIST_KEY = "operations.list";
 const COLUMNS = ["#", "Fecha", "Tipo", "Café", "Cantidad", "Kilogramos", "Precio", "Contraparte", "Registró", "Acciones"];
 // A phone shows each operation as a block of "label: value" lines: the ten columns do not fit.
-const CELL = "p-2 max-sm:flex max-sm:justify-between max-sm:gap-3 max-sm:py-0.5 max-sm:text-right max-sm:before:text-muted-foreground max-sm:before:content-[attr(data-label)]";
+const CELL = "px-2.5 py-2.5 align-top max-sm:flex max-sm:justify-between max-sm:gap-3 max-sm:py-0.5 max-sm:text-right max-sm:before:text-muted-foreground max-sm:before:content-[attr(data-label)]";
 
 /** Thousands with points and decimal comma, from the exact decimal text (no float in between). */
 function formatDecimal(value: string): string {
@@ -37,7 +41,7 @@ function VoidForm({ operation, onDone, onCancel }: { operation: Operation; onDon
     <form
       noValidate
       aria-label={`Anular operación ${operation.id}`}
-      className="flex flex-wrap items-end gap-2 rounded-lg border p-3"
+      className="flex flex-wrap items-end gap-2 rounded-[10px] border bg-card p-[18px]"
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();
@@ -86,47 +90,84 @@ export function OperacionesView() {
   const data = query.data;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
 
-  return (
-    <div className="flex min-w-0 flex-col gap-4">
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" onClick={() => open({ kind: "form", operation: null })}>
-          Nueva operación
-        </Button>
-        <Button type="button" variant="outline" onClick={() => open({ kind: "import" })}>
-          Importar
-        </Button>
-        <Button type="button" variant="outline" aria-expanded={comparing} onClick={() => setComparing(!comparing)}>
-          Comparar con el mercado
-        </Button>
-      </div>
-      {comparing && <ComparisonPanel coffeeTypes={(catalog.data?.coffeeTypes ?? []).filter((t) => t.enabled)} />}
-      {notice && (
-        <p role="status" className="text-sm">
-          {notice}
-        </p>
-      )}
-      {panel.kind === "form" && (
-        <OperationForm
-          key={panel.operation?.id ?? "new"}
-          operation={panel.operation}
-          coffeeTypes={catalog.data?.coffeeTypes ?? []}
-          onSaved={finish}
-          onCancel={() => open({ kind: "none" })}
-        />
-      )}
-      {panel.kind === "void" && (
-        <VoidForm
-          key={panel.operation.id}
-          operation={panel.operation}
-          onDone={() => finish("Operación anulada.")}
-          onCancel={() => open({ kind: "none" })}
-        />
-      )}
-      {/* Always mounted so a preview survives opening the form; hidden until asked for. */}
-      <div hidden={panel.kind !== "import"}>
-        <ImportPanel onImported={refresh} />
-      </div>
+  const [tab, setTab] = useState<"registro" | "comparar">("registro");
+  const openRegistro = (next: Panel) => {
+    setTab("registro");
+    open(next);
+  };
+  const editing = panel.kind === "form" || panel.kind === "void" ? panel.operation?.id : undefined;
 
+  return (
+    <div className="flex min-w-0 flex-col gap-5">
+      <PageHeader
+        title="Operaciones"
+        description="Compras y ventas de café registradas por el equipo. Compare lo que pagó y vendió con lo que hizo el mercado."
+        actions={
+          <>
+            <Button type="button" variant="outline" onClick={() => openRegistro({ kind: "import" })}>
+              Importar
+            </Button>
+            <Button type="button" onClick={() => openRegistro({ kind: "form", operation: null })}>
+              Nueva operación
+            </Button>
+          </>
+        }
+      />
+      <Tabs value={tab} onValueChange={(value) => setTab(value as "registro" | "comparar")} className="gap-5">
+        <TabsList variant="line" aria-label="Secciones de Operaciones" className="h-auto w-full justify-start gap-1 rounded-none border-b p-0">
+          {(
+            [
+              ["registro", "Registro"],
+              ["comparar", "Comparar con el mercado"],
+            ] as const
+          ).map(([value, label]) => (
+            <TabsTrigger key={value} value={value} className="h-auto flex-none rounded-none px-3 py-[9px] text-[13.5px] group-data-horizontal/tabs:after:bottom-[-1px] after:bg-primary">
+              {label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        <TabsContent value="comparar">
+          <ComparisonPanel coffeeTypes={(catalog.data?.coffeeTypes ?? []).filter((t) => t.enabled)} />
+        </TabsContent>
+        <TabsContent value="registro" keepMounted className="flex flex-col gap-4">
+          {notice && (
+            <p role="status" className="text-sm">
+              {notice}
+            </p>
+          )}
+          <AsideLayout
+            asideWidth={380}
+            showAside={panel.kind !== "none"}
+            main={renderRegistro()}
+            aside={
+              <div className="flex flex-col gap-4">
+                {panel.kind === "form" && (
+                  <OperationForm
+                    key={panel.operation?.id ?? "new"}
+                    operation={panel.operation}
+                    coffeeTypes={catalog.data?.coffeeTypes ?? []}
+                    onSaved={finish}
+                    onCancel={() => open({ kind: "none" })}
+                  />
+                )}
+                {panel.kind === "void" && (
+                  <VoidForm key={panel.operation.id} operation={panel.operation} onDone={() => finish("Operación anulada.")} onCancel={() => open({ kind: "none" })} />
+                )}
+                {/* Always mounted so a preview survives opening the form; hidden until asked for. */}
+                <div hidden={panel.kind !== "import"}>
+                  <ImportPanel onImported={refresh} />
+                </div>
+              </div>
+            }
+          />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+
+  function renderRegistro() {
+    return (
+      <div className="flex min-w-0 flex-col gap-4">
       {query.isError && (
         <p role="alert" className="text-sm text-destructive">
           No pudimos traer las operaciones.
@@ -140,7 +181,7 @@ export function OperacionesView() {
             <thead className="max-sm:sr-only">
               <tr>
                 {COLUMNS.map((title) => (
-                  <th key={title} className="p-2 font-medium">
+                  <th key={title} className="border-b border-input px-2.5 py-2 text-xs font-medium text-muted-foreground">
                     {title}
                   </th>
                 ))}
@@ -148,7 +189,7 @@ export function OperacionesView() {
             </thead>
             <tbody className="max-sm:block">
               {data.items.map((item) => (
-                <tr key={item.id} className={item.voidedAt ? "border-t text-muted-foreground max-sm:block max-sm:py-2" : "border-t max-sm:block max-sm:py-2"}>
+                <tr key={item.id} className={cn("border-t border-divider max-sm:block max-sm:py-2", item.voidedAt && "text-muted-foreground", editing === item.id && "bg-primary/5")}>
                   <td data-label="#" className={CELL}>{item.id}</td>
                   <td data-label="Fecha" className={CELL}>{item.date}</td>
                   <td data-label="Tipo" className={CELL}>{item.saleType ? `${item.operationType} ${item.saleType}` : item.operationType}</td>
@@ -208,6 +249,7 @@ export function OperacionesView() {
           </Button>
         </nav>
       )}
-    </div>
-  );
+      </div>
+    );
+  }
 }
