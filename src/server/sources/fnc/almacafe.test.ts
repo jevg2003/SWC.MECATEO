@@ -69,14 +69,16 @@ describe.skipIf(!hasTestDb)("saveAlmacafe (Postgres)", () => {
   it("creates the competitor, stores one price per city once, and a changed price of the day adds a correction", () =>
     rollback(async (tx) => {
       const company = await createTestCompany(tx.db);
+      // Every active company of the database gets the competitor: count per company, not in total.
       const first = await saveAlmacafe(tx.db, "2099-12-01", branches, now);
-      expect(first.inserted).toBe(16);
+      expect(first.inserted).toBe(16 * first.companies);
       expect((await rows(tx.db, company)).length).toBe(16);
       expect((await tx.db.select().from(competitor).where(eq(competitor.companyId, company))).map((c) => c.name)).toContain("Almacafé / FNC por ciudad");
 
       expect((await saveAlmacafe(tx.db, "2099-12-01", branches, now)).inserted).toBe(0);
       const changed = branches.map((b) => (b.point === "Armenia" ? { ...b, price: "2080000" } : b));
-      expect((await saveAlmacafe(tx.db, "2099-12-01", changed, now)).inserted).toBe(1);
+      const correction = await saveAlmacafe(tx.db, "2099-12-01", changed, now);
+      expect(correction.inserted).toBe(correction.companies);
     }));
 
   it("does not store a future date nor an empty table", () =>

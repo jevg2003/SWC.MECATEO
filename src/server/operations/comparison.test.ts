@@ -4,6 +4,7 @@ import { saveCosts } from "../pricing/admin";
 import { exampleCosts } from "../pricing/test-fixtures";
 import { addCompetitor, addPrice } from "../competition/competition";
 import { initialCompanyId, hasTestDb, useTestDb } from "../db/test-db";
+import { eq } from "drizzle-orm";
 import { quote } from "../db/schema";
 import { testActor } from "../test-users";
 import { compareWithMarket } from "./comparison";
@@ -24,6 +25,8 @@ describe.skipIf(!hasTestDb)("comparison with the market (Postgres)", () => {
     await register({ cantidad: "10", precio_unitario: "2000000" });
     await register({ cantidad: "30", precio_unitario: "2200000", contraparte: "Otra" });
     await register({ tipo_operacion: "VENTA", tipo_venta: "NACIONAL", precio_unitario: "20000", unidad_precio: "KG" });
+    // The loaded FNC history covers 2020 too: the test sets its own FNC prices (rolled back with the transaction).
+    await db.delete(quote).where(eq(quote.indicator, "FNC_FR94"));
     for (const [valueDate, value] of [["2020-03-04", "2000000"], ["2020-03-06", "2200000"]] as const) {
       await db.insert(quote).values({ indicator: "FNC_FR94", valueDate, value, unit: "COP/carga", source: "manual", version: 99 });
     }

@@ -95,6 +95,8 @@ describe.skipIf(!hasTestDb)("FNC capture (Postgres)", () => {
       expect((await stored(tx.db)).sort((a, b) => a.indicator.localeCompare(b.indicator))).toEqual([
         { indicator: "FNC_FR94", value: "2130000", source: "pdf_auto" },
         { indicator: "FNC_PASILLA", value: "12000", source: "pdf_auto" },
+        // Two versions of the close: the first manual value and the sheet, which is the latest and wins.
+        { indicator: "KC_CLOSE", value: "270", source: "manual" },
         { indicator: "KC_CLOSE", value: "268.20", source: "pdf_auto" },
       ]);
       expect(await tx.db.select().from(rawCapture).where(and(eq(rawCapture.source, "fnc_pdf"), eq(rawCapture.valueDate, "2099-11-30")))).toHaveLength(1);
