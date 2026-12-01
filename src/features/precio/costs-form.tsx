@@ -1,10 +1,9 @@
 "use client";
 
+import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { DecimalField } from "@/components/reui/form-fields";
 import { Button } from "@/components/ui/button";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import type { Contracts } from "@/contracts/pricing-admin";
 import { costStructureSchema, type CostConcept, type CostStructure } from "@/core/pricing/cost-structure";
 import { postCosts } from "./admin-api";
@@ -12,9 +11,16 @@ import { CONCEPT_LABELS } from "./admin-labels";
 
 const UNIT_LABELS = { USC_LB_EXC: "USc/lb de excelso", COP_CARGA: "pesos por carga", COP_KG_PERG: "pesos por kg de pergamino" };
 
-const unitOf = ({ concept, cost }: CostConcept) => {
-  if (cost?.mode === "FIXED") return UNIT_LABELS[cost.unit];
-  return cost?.mode === "PCT" || concept === "COMMISSION" ? "% del ingreso bruto" : UNIT_LABELS.USC_LB_EXC;
+const isPercent = ({ concept, cost }: CostConcept) => (cost ? cost.mode === "PCT" : concept === "COMMISSION");
+
+const unitOf = (item: CostConcept) => {
+  if (isPercent(item)) return "% del ingreso bruto";
+  return item.cost?.mode === "FIXED" ? UNIT_LABELS[item.cost.unit] : UNIT_LABELS.USC_LB_EXC;
+};
+
+const rulesOf = (item: CostConcept) => {
+  if (isPercent(item)) return { decimals: 2 };
+  return item.cost?.mode === "FIXED" && item.cost.unit !== "USC_LB_EXC" ? { integer: true } : { decimals: 4 };
 };
 
 /** A blank value is pending: no band is published until commission and margin are set. */
@@ -27,45 +33,52 @@ const withValue = (item: CostConcept, value: string) => {
 // shortcut: concepts, units and what they apply to are the DEC-04 list; add an editor when the client needs others.
 export function CostsForm({ costs }: { costs: Contracts["costs"] }) {
   const queryClient = useQueryClient();
-  const [values, setValues] = useState(() => costs.value.concepts.map((c) => c.cost?.value ?? ""));
-  const [margin, setMargin] = useState(costs.value.marginPct ?? "");
-  const [issue, setIssue] = useState<string | null>(null);
   const save = useMutation({ mutationFn: postCosts, onSuccess: () => queryClient.invalidateQueries({ queryKey: ["pricing.admin"] }) });
+  const { concepts } = costs.value;
+  const toStructure = ({ values, margin }: { values: string[]; margin: string }) =>
+    ({
+      concepts: concepts.map((item, index) => withValue(item, values[index] ?? "")),
+      marginPct: margin || null,
+    }) satisfies Record<keyof CostStructure, unknown>;
 
-  function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    const parsed = costStructureSchema.safeParse({
-      concepts: costs.value.concepts.map((item, index) => withValue(item, (values[index] ?? "").trim())),
-      marginPct: margin.trim() || null,
-    } satisfies Record<keyof CostStructure, unknown>);
-    setIssue(parsed.success ? null : (parsed.error.issues[0]?.message ?? "Datos no válidos"));
-    if (parsed.success) save.mutate(parsed.data);
-  }
+  const form = useForm({
+    defaultValues: { values: concepts.map((c) => c.cost?.value ?? ""), margin: costs.value.marginPct ?? "" },
+    validationLogic: revalidateLogic(),
+    validators: {
+      onDynamic: ({ value }) => {
+        const issues = costStructureSchema.safeParse(toStructure(value)).error?.issues;
+        if (!issues) return undefined;
+        const fields = issues.map((i) => [i.path[0] === "marginPct" ? "margin" : `values[${String(i.path[1])}]`, { message: i.message }]);
+        return { fields: Object.fromEntries(fields) };
+      },
+    },
+    onSubmit: ({ value }) => save.mutate(costStructureSchema.parse(toStructure(value))),
+  });
 
   return (
-    <form noValidate aria-label="Estructura de costos" className="flex max-w-xl flex-col gap-3" onSubmit={onSubmit}>
+    <form
+      noValidate
+      aria-label="Estructura de costos"
+      className="flex max-w-xl flex-col gap-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
       <h2 className="text-lg font-semibold">Estructura de costos (versión {costs.version})</h2>
-      {costs.value.concepts.map((item, index) => (
-        <Field key={`${item.concept}-${index}`}>
-          <FieldLabel htmlFor={`cost-${index}`}>
-            {CONCEPT_LABELS[item.concept]} ({unitOf(item)})
-          </FieldLabel>
-          <Input
-            id={`cost-${index}`}
-            inputMode="decimal"
-            placeholder="Pendiente"
-            value={values[index]}
-            onChange={(event) => setValues((current) => current.map((v, i) => (i === index ? event.target.value : v)))}
-          />
-        </Field>
+      {concepts.map((item, index) => (
+        <form.Field key={`${item.concept}-${index}`} name={`values[${index}]`}>
+          {(field) => (
+            <DecimalField field={field} label={`${CONCEPT_LABELS[item.concept]} (${unitOf(item)})`} placeholder="Pendiente" required={false} {...rulesOf(item)} />
+          )}
+        </form.Field>
       ))}
-      <Field>
-        <FieldLabel htmlFor="cost-margin">Margen mínimo (% del ingreso bruto)</FieldLabel>
-        <Input id="cost-margin" inputMode="decimal" placeholder="Pendiente" value={margin} onChange={(event) => setMargin(event.target.value)} />
-      </Field>
-      {(issue ?? save.error?.message) && (
+      <form.Field name="margin">
+        {(field) => <DecimalField field={field} label="Margen mínimo (% del ingreso bruto)" placeholder="Pendiente" required={null} decimals={2} />}
+      </form.Field>
+      {save.error && (
         <p role="alert" className="text-sm text-destructive">
-          {issue ?? save.error?.message}
+          {save.error.message}
         </p>
       )}
       {save.data && <p role="status">Costos guardados (versión {save.data.version}).</p>}

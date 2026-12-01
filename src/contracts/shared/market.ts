@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** Money and rates travel as decimal text: never z.number() for money (plan §6.2, rule 3). */
-export const decimalString = z.string().trim().regex(/^\d+(\.\d+)?$/, { error: "Debe ser un número positivo, con punto decimal" });
+export const decimalString = z.string().trim().regex(/^\d+(\.\d+)?$/, { error: "Ingrese un número mayor que cero" });
 /** A typed price: zero is never a real quote. */
 const priceString = decimalString.refine((value) => Number(value) > 0, { error: "Debe ser mayor que cero" });
 export const copPerCarga = priceString.brand<"CopPerCarga">();

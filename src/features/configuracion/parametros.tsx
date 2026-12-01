@@ -72,9 +72,9 @@ export function SettingsForms({ snapshot, persist }: { snapshot: SettingsSnapsho
               { value: "pdf_auto", label: "Automática desde el PDF" },
             ],
           },
-          { name: "date", path: "writtenAuthorization.date", label: "Fecha de la autorización escrita", type: "date" },
-          { name: "reference", path: "writtenAuthorization.reference", label: "Referencia de la autorización" },
-          { name: "variationWarningPct", path: "variationWarningPct", label: "Aviso de variación diaria (%)" },
+          { name: "date", path: "writtenAuthorization.date", label: "Fecha de la autorización escrita", type: "date", optional: true },
+          { name: "reference", path: "writtenAuthorization.reference", label: "Referencia de la autorización", optional: true },
+          { name: "variationWarningPct", path: "variationWarningPct", label: "Aviso de variación diaria (%)", numeric: { decimals: 2 } },
         ]}
         toValue={(v) => ({
           mode: v.mode,
@@ -89,8 +89,8 @@ export function SettingsForms({ snapshot, persist }: { snapshot: SettingsSnapsho
         persist={persist}
         saved={{ step: String(band.stepCopCarga), fr: band.publishedFr.join(", "), time: band.snapshotTime }}
         fields={[
-          { name: "step", path: "stepCopCarga", label: "Paso de la banda (COP por carga)" },
-          { name: "fr", path: "publishedFr", label: "Factores publicados", hint: "Separados por coma" },
+          { name: "step", path: "stepCopCarga", label: "Paso de la banda (COP por carga)", numeric: { integer: true } },
+          { name: "fr", path: "publishedFr", label: "Factores publicados", hint: "Separados por coma", numeric: { list: true } },
           { name: "time", path: "snapshotTime", label: "Hora de la instantánea (Bogotá)", type: "time" },
         ]}
         toValue={(v) => ({ stepCopCarga: number(v.step!), publishedFr: v.fr!.split(",").filter((part) => part.trim()).map(number), snapshotTime: v.time })}
@@ -111,8 +111,8 @@ export function SettingsForms({ snapshot, persist }: { snapshot: SettingsSnapsho
               { value: "60", label: "60 días" },
             ],
           },
-          { name: "low", path: "neutralZoneLow", label: "Zona neutra desde (0 a 1)" },
-          { name: "high", path: "neutralZoneHigh", label: "Zona neutra hasta (0 a 1)" },
+          { name: "low", path: "neutralZoneLow", label: "Zona neutra desde (0 a 1)", numeric: { decimals: 2 } },
+          { name: "high", path: "neutralZoneHigh", label: "Zona neutra hasta (0 a 1)", numeric: { decimals: 2 } },
         ]}
         toValue={(v) => ({ defaultHorizonDays: number(v.horizon!), neutralZoneLow: number(v.low!), neutralZoneHigh: number(v.high!) })}
       />
@@ -122,7 +122,7 @@ export function SettingsForms({ snapshot, persist }: { snapshot: SettingsSnapsho
         description="Factor de rendimiento usado cuando una operación no lo indica."
         persist={persist}
         saved={{ baseFr: values["yield.base"].baseFr }}
-        fields={[{ name: "baseFr", path: "baseFr", label: "FR base" }]}
+        fields={[{ name: "baseFr", path: "baseFr", label: "FR base", numeric: { decimals: 2 } }]}
         toValue={(v) => ({ baseFr: v.baseFr!.replace(",", ".") })}
       />
       <SettingsSection>

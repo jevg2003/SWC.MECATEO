@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { OperacionesView } from "./operaciones-view";
@@ -107,6 +107,28 @@ describe("Operaciones", () => {
     expect(screen.getByRole("button", { name: "Descargar errores (CSV)" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Importar 1 filas válidas" }));
     expect(await screen.findByText("La vista previa venció; suba el archivo de nuevo")).toBeInTheDocument();
+  });
+
+  it("sends the edited operation with point-decimal strings", async () => {
+    const calls = mount({ ...base, "/api/operations": list([operation]), "/api/operations/update": () => Response.json({ id: 7, warnings: [] }) });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Editar operación 7" }));
+    const quantity = screen.getByLabelText("Cantidad");
+    await user.clear(quantity);
+    await user.type(quantity, "1e2,5-");
+    expect(quantity).toHaveValue("12,5");
+    await user.click(screen.getByRole("button", { name: "Guardar operación" }));
+    await waitFor(() => expect(calls.some((c) => c.init?.method && c.init.method !== "GET")).toBe(true));
+    const sent = calls.find((c) => c.init?.method && c.init.method !== "GET");
+    expect(JSON.parse(String(sent?.init?.body))).toMatchObject({ cantidad: "12.5", precio_unitario: "2000000" });
+  });
+
+  it("asks for a file before previewing an import", async () => {
+    mount({ ...base, "/api/operations": list([]) });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Importar" }));
+    await user.click(screen.getByRole("button", { name: "Vista previa" }));
+    expect(await screen.findByText("Adjunte un archivo .xlsx o .csv")).toBeInTheDocument();
   });
 
   it("shows the schema messages of the form without calling the server", async () => {

@@ -1,10 +1,10 @@
 "use client";
 
+import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useState } from "react";
+import { TextField } from "@/components/reui/form-fields";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { voidOperationInput, type Operation } from "@/contracts/operations";
 import { fetchCatalog } from "@/features/configuracion/api";
 import { fetchOperations, voidOperation } from "./api";
@@ -21,11 +21,13 @@ function formatDecimal(value: string): string {
 }
 
 function VoidForm({ operation, onDone, onCancel }: { operation: Operation; onDone: () => void; onCancel: () => void }) {
-  const id = useId();
-  const [reason, setReason] = useState("");
-  const [problem, setProblem] = useState<string | null>(null);
   const mutation = useMutation({ mutationFn: (text: string) => voidOperation(operation.id, text), onSuccess: onDone });
-  const error = problem ?? mutation.error?.message;
+  const form = useForm({
+    defaultValues: { id: operation.id, reason: "" },
+    validationLogic: revalidateLogic(),
+    validators: { onDynamic: voidOperationInput },
+    onSubmit: ({ value }) => mutation.mutate(voidOperationInput.parse(value).reason),
+  });
 
   return (
     <form
@@ -34,15 +36,11 @@ function VoidForm({ operation, onDone, onCancel }: { operation: Operation; onDon
       className="flex flex-wrap items-end gap-2 rounded-lg border p-3"
       onSubmit={(event) => {
         event.preventDefault();
-        const parsed = voidOperationInput.safeParse({ id: operation.id, reason });
-        if (!parsed.success) return setProblem(parsed.error.issues[0].message);
-        setProblem(null);
-        mutation.mutate(parsed.data.reason);
+        void form.handleSubmit();
       }}
     >
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <Label htmlFor={id}>Motivo de la anulación</Label>
-        <Input id={id} value={reason} maxLength={500} autoFocus onChange={(event) => setReason(event.target.value)} />
+      <div className="min-w-0 flex-1">
+        <form.Field name="reason">{(field) => <TextField field={field} label="Motivo de la anulación" autoFocus />}</form.Field>
       </div>
       <Button type="submit" variant="destructive" disabled={mutation.isPending}>
         Confirmar anulación
@@ -50,9 +48,9 @@ function VoidForm({ operation, onDone, onCancel }: { operation: Operation; onDon
       <Button type="button" variant="outline" onClick={onCancel}>
         Cancelar
       </Button>
-      {error && (
+      {mutation.error && (
         <p role="alert" className="w-full text-sm text-destructive">
-          {error}
+          {mutation.error.message}
         </p>
       )}
     </form>

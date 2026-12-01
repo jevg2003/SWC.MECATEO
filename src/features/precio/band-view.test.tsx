@@ -40,6 +40,17 @@ describe("BandView", () => {
     expect(screen.queryByLabelText(/contrato|fecha/i)).not.toBeInTheDocument();
   });
 
+  it("holds only digits in the price field and refuses to ask with zero letters", async () => {
+    fetchBand.mockResolvedValue({ date: "2026-11-30", status: "PENDING_SETUP", band: null, light: null });
+    view();
+    const price = await screen.findByLabelText("Precio que piensa pagar (opcional)");
+    const user = userEvent.setup();
+    await user.type(price, "-1.880.000e");
+    expect(price).toHaveValue("1880000");
+    await user.click(screen.getByRole("button", { name: "Consultar" }));
+    expect(fetchBand).toHaveBeenLastCalledWith({ coffeeType: "pergamino_seco", fr: 94, price: "1880000" });
+  });
+
   it("says 'Pendiente de configuración' with no figure", async () => {
     fetchBand.mockResolvedValue({ date: "2026-11-30", status: "PENDING_SETUP", band: null, light: null });
     view();

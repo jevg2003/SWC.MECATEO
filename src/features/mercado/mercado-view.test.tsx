@@ -4,6 +4,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MarketSnapshot } from "@/contracts/shared/market";
+import { bogotaDateKey } from "@/core/time/bogota";
 
 const fetchMarket = vi.fn();
 const postDailyQuotes = vi.fn();
@@ -86,15 +87,13 @@ describe("MercadoView", () => {
     renderView();
     const form = await screen.findByRole("form", { name: "Cargar precio diario FNC" });
     const user = userEvent.setup();
-    await user.clear(within(form).getByLabelText("Fecha valor"));
-    await user.type(within(form).getByLabelText("Fecha valor"), "2026-11-30");
     await user.type(within(form).getByLabelText("Precio interno FNC FR 94"), "2130000");
-    await user.type(within(form).getByLabelText("Cierre contrato C"), "380.5");
+    await user.type(within(form).getByLabelText("Cierre contrato C"), "380,5");
     await user.type(within(form).getByLabelText("Precio de la pasilla"), "9000");
     await user.click(within(form).getByRole("button", { name: "Guardar" }));
 
     expect(await within(form).findByText(/varía 6,5 %/)).toBeInTheDocument();
-    expect(postDailyQuotes).toHaveBeenLastCalledWith(expect.objectContaining({ fncFr94: "2130000", confirm: false }));
+    expect(postDailyQuotes).toHaveBeenLastCalledWith(expect.objectContaining({ valueDate: bogotaDateKey(new Date()), fncFr94: "2130000", kcClose: "380.5", pasilla: "9000", confirm: false }));
     await user.click(within(form).getByRole("button", { name: "Confirmar y guardar" }));
     expect(await within(form).findByText("Precios del 2026-11-30 guardados.")).toBeInTheDocument();
     expect(postDailyQuotes).toHaveBeenLastCalledWith(expect.objectContaining({ confirm: true }));
@@ -105,7 +104,7 @@ describe("MercadoView", () => {
     renderView();
     const form = await screen.findByRole("form", { name: "Cargar precio diario FNC" });
     await userEvent.setup().click(within(form).getByRole("button", { name: "Guardar" }));
-    expect(within(form).getAllByText("Debe ser un número positivo, con punto decimal")).toHaveLength(3);
+    expect(within(form).getAllByText("Ingrese un número mayor que cero")).toHaveLength(3);
     expect(postDailyQuotes).not.toHaveBeenCalled();
   });
 });

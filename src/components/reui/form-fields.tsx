@@ -2,10 +2,10 @@
 
 import type { AnyFieldApi } from "@tanstack/react-form"
 import { Fragment, useId, useRef, useState, type ComponentProps, type ReactNode } from "react"
-import { NumericFormat } from "react-number-format"
 import type { z } from "zod"
 import { DatePicker } from "@/components/date/date-picker"
 import type { DateDirection } from "@/components/date/presets"
+import { NumericInput, type NumericRules } from "@/components/forms/numeric-input"
 import { AutoTextarea, CharCounter } from "@/components/reui/auto-textarea"
 import {
   Combobox,
@@ -20,7 +20,10 @@ import {
   useComboboxAnchor,
 } from "@/components/ui/combobox"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { fieldMeta, type FieldMeta } from "@/lib/schema-meta"
 
 /**
@@ -50,6 +53,16 @@ interface BaseProps {
   hideLabel?: boolean
   /** Reads the rules from this schema instead of the form schema, for a field whose rules depend on another value. */
   schema?: z.ZodType
+  /** Overrides the mark read from the schema, for forms validated by a function; null shows no mark. */
+  required?: boolean | null
+  /** An error that does not come from the schema (a server or a store refusing the value). */
+  extraError?: string | null
+}
+
+/** The schema errors of a field, else the external one. */
+function Errors({ field, extraError }: { field: AnyFieldApi; extraError?: string | null }) {
+  if (!field.state.meta.isValid) return <FieldError errors={field.state.meta.errors} />
+  return extraError ? <FieldError>{extraError}</FieldError> : null
 }
 
 /** Label with the mark the schema asks for: a star when the field is required, "(opcional)" when it is not. */
@@ -63,14 +76,14 @@ function LabelRow({
   htmlFor: string
   label: string
   hideLabel?: boolean
-  required: boolean
+  required: boolean | null
   children?: ReactNode
 }) {
   return (
     <div className="flex items-baseline justify-between gap-2">
       <div className={hideLabel ? "sr-only" : "flex items-baseline gap-1.5"}>
         <FieldLabel htmlFor={htmlFor}>{label}</FieldLabel>
-        {required ? (
+        {required === null ? null : required ? (
           <span aria-hidden="true" className="text-destructive">
             *
           </span>
@@ -86,19 +99,20 @@ function LabelRow({
 type TextFieldProps = BaseProps &
   Omit<ComponentProps<typeof Input>, "value" | "onChange" | "onBlur" | "id" | "name" | "maxLength" | "required">
 
-export function TextField({ field, label, hint, hideLabel, schema, ...props }: TextFieldProps) {
+export function TextField({ field, label, hint, hideLabel, schema, required, extraError, ...props }: TextFieldProps) {
   const id = useId()
-  const invalid = invalidOf(field)
   const meta = useFieldMeta(field, schema)
+  const invalid = invalidOf(field) || Boolean(extraError)
+  const needed = required === undefined ? meta.required : required
   return (
     <Field data-invalid={invalid}>
-      <LabelRow htmlFor={id} label={label} hideLabel={hideLabel} required={meta.required} />
+      <LabelRow htmlFor={id} label={label} hideLabel={hideLabel} required={needed} />
       <Input
         id={id}
         name={field.name}
-        value={field.state.value}
+        value={field.state.value ?? ""}
         maxLength={meta.maxLength}
-        aria-required={meta.required || undefined}
+        aria-required={needed || undefined}
         aria-invalid={invalid || undefined}
         aria-describedby={hint ? `${id}-hint` : undefined}
         onBlur={field.handleBlur}
@@ -106,65 +120,175 @@ export function TextField({ field, label, hint, hideLabel, schema, ...props }: T
         {...props}
       />
       {hint && <FieldDescription id={`${id}-hint`}>{hint}</FieldDescription>}
-      {invalid && <FieldError errors={field.state.meta.errors} />}
+      <Errors field={field} extraError={extraError} />
     </Field>
   )
 }
 
-type NumberFieldProps = BaseProps & { unit?: string; onValueChange?(): void }
+type NumericFieldProps = BaseProps &
+  NumericRules & { unit?: string; placeholder?: string; disabled?: boolean; className?: string }
 
-/**
- * A number typed with the Colombian format (decimal comma; a point is accepted too). The form value is a number
- * (undefined while empty); whole-number and range rules come from the schema.
- */
-export function NumberField({ field, label, hint, hideLabel, schema, unit, onValueChange }: NumberFieldProps) {
+/** Label, hint and errors around the shared numeric input; `value` is a point-decimal string. */
+function NumericBox({
+  field,
+  label,
+  hint,
+  hideLabel,
+  schema,
+  required,
+  extraError,
+  unit,
+  value,
+  onValueChange,
+  ...props
+}: NumericFieldProps & { value: string; onValueChange(value: string): void }) {
   const id = useId()
-  const invalid = invalidOf(field)
   const meta = useFieldMeta(field, schema)
+  const invalid = invalidOf(field) || Boolean(extraError)
+  const needed = required === undefined ? meta.required : required
   return (
     <Field data-invalid={invalid}>
-      <LabelRow htmlFor={id} label={label} hideLabel={hideLabel} required={meta.required} />
+      <LabelRow htmlFor={id} label={label} hideLabel={hideLabel} required={needed} />
       <div className="flex items-center gap-2">
-        <NumericFormat
-          customInput={Input}
+        <NumericInput
           id={id}
           name={field.name}
-          value={field.state.value ?? ""}
-          decimalSeparator=","
-          allowedDecimalSeparators={[",", "."]}
-          decimalScale={meta.integer ? 0 : undefined}
-          allowNegative={false}
-          inputMode={meta.integer ? "numeric" : "decimal"}
-          autoComplete="off"
-          aria-required={meta.required || undefined}
+          value={value}
+          onValueChange={onValueChange}
+          onBlur={field.handleBlur}
+          aria-required={needed || undefined}
           aria-invalid={invalid || undefined}
           aria-describedby={hint ? `${id}-hint` : undefined}
-          className="max-w-32"
-          onBlur={field.handleBlur}
-          onValueChange={({ floatValue }, { source }) => {
-            if (source !== "event") return
-            field.handleChange(floatValue)
-            onValueChange?.()
-          }}
+          {...props}
         />
         {unit && <span className="text-sm text-muted-foreground">{unit}</span>}
       </div>
       {hint && <FieldDescription id={`${id}-hint`}>{hint}</FieldDescription>}
-      {invalid && <FieldError errors={field.state.meta.errors} />}
+      <Errors field={field} extraError={extraError} />
     </Field>
+  )
+}
+
+/** A number the contract carries as text (money, rates, quantities): the form value is the point-decimal string. */
+export function DecimalField(props: NumericFieldProps) {
+  const { field } = props
+  return <NumericBox {...props} value={field.state.value ?? ""} onValueChange={(next) => field.handleChange(next)} />
+}
+
+/**
+ * A number the contract carries as a number (undefined while empty); whole-number and range rules come from the
+ * schema.
+ */
+export function NumberField({ onValueChange, ...props }: NumericFieldProps & { onValueChange?(): void }) {
+  const meta = useFieldMeta(props.field, props.schema)
+  const { field } = props
+  return (
+    <NumericBox
+      integer={meta.integer}
+      className="max-w-32"
+      {...props}
+      value={field.state.value === undefined ? "" : String(field.state.value)}
+      onValueChange={(next) => {
+        field.handleChange(next === "" || next === "-" ? undefined : Number(next))
+        onValueChange?.()
+      }}
+    />
+  )
+}
+
+export interface Choice {
+  value: string
+  label: string
+}
+
+/** One choice of a list. With `emptyLabel`, the list also offers "none", stored as null. */
+export function SelectField({
+  field,
+  label,
+  hint,
+  hideLabel,
+  schema,
+  required,
+  extraError,
+  items,
+  emptyLabel,
+}: BaseProps & { items: Choice[]; emptyLabel?: string }) {
+  const id = useId()
+  const meta = useFieldMeta(field, schema)
+  const invalid = invalidOf(field) || Boolean(extraError)
+  const needed = required === undefined ? meta.required : required
+  const options: { value: string | null; label: string }[] = emptyLabel ? [{ value: null, label: emptyLabel }, ...items] : items
+  return (
+    <Field data-invalid={invalid}>
+      <LabelRow htmlFor={id} label={label} hideLabel={hideLabel} required={needed} />
+      <Select
+        items={options}
+        value={(field.state.value as string) || null}
+        onValueChange={(value) => field.handleChange(value === null ? (emptyLabel ? null : "") : String(value))}
+      >
+        <SelectTrigger id={id} className="w-full" aria-required={needed || undefined} aria-invalid={invalid || undefined} onBlur={field.handleBlur}>
+          <SelectValue placeholder={emptyLabel ?? "Seleccione"} />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((item) => (
+            <SelectItem key={item.value ?? ""} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {hint && <FieldDescription>{hint}</FieldDescription>}
+      <Errors field={field} extraError={extraError} />
+    </Field>
+  )
+}
+
+/** A visible set of radio buttons. */
+export function RadioField({ field, label, items }: { field: AnyFieldApi; label: string; items: Choice[] }) {
+  const id = useId()
+  const invalid = invalidOf(field)
+  return (
+    <Field data-invalid={invalid}>
+      <span id={id} className="text-sm font-medium">
+        {label}
+      </span>
+      <RadioGroup
+        aria-labelledby={id}
+        aria-invalid={invalid || undefined}
+        value={field.state.value}
+        onValueChange={(value) => field.handleChange(String(value))}
+      >
+        {items.map((item) => (
+          <label key={item.value} className="flex items-center gap-2 text-sm">
+            <RadioGroupItem value={item.value} />
+            {item.label}
+          </label>
+        ))}
+      </RadioGroup>
+      <Errors field={field} />
+    </Field>
+  )
+}
+
+export function CheckboxField({ field, label }: { field: AnyFieldApi; label: string }) {
+  return (
+    <label className="flex items-center gap-2 text-sm">
+      <Checkbox checked={field.state.value} onCheckedChange={(checked) => field.handleChange(checked === true)} />
+      {label}
+    </label>
   )
 }
 
 type DateFieldProps = BaseProps & { direction?: DateDirection; clearable?: boolean }
 
 /** A calendar day (`YYYY-MM-DD`, empty for none) picked from a popover; the required mark comes from the schema. */
-export function DateField({ field, label, hint, hideLabel, schema, direction, clearable }: DateFieldProps) {
+export function DateField({ field, label, hint, hideLabel, schema, required, extraError, direction, clearable }: DateFieldProps) {
   const id = useId()
-  const invalid = invalidOf(field)
   const meta = useFieldMeta(field, schema)
+  const invalid = invalidOf(field) || Boolean(extraError)
   return (
     <Field data-invalid={invalid}>
-      <LabelRow htmlFor={id} label={label} hideLabel={hideLabel} required={meta.required} />
+      <LabelRow htmlFor={id} label={label} hideLabel={hideLabel} required={required === undefined ? meta.required : required} />
       <DatePicker
         id={id}
         label={label}
@@ -175,7 +299,7 @@ export function DateField({ field, label, hint, hideLabel, schema, direction, cl
         onChange={(next) => field.handleChange(next ?? "")}
       />
       {hint && <FieldDescription id={`${id}-hint`}>{hint}</FieldDescription>}
-      {invalid && <FieldError errors={field.state.meta.errors} />}
+      <Errors field={field} extraError={extraError} />
     </Field>
   )
 }
@@ -183,21 +307,19 @@ export function DateField({ field, label, hint, hideLabel, schema, direction, cl
 type AutoTextareaFieldProps = BaseProps & {
   placeholder?: string
   rows?: number
-  /** An error that does not come from the schema (a store refusing the value); shown while the schema is satisfied. */
-  extraError?: string | null
   /** Called whenever the user edits the text, for example to clear `extraError`. */
   onEdit?(): void
 }
 
 /** The one free-text field of the app: auto-resize and character counter (ReUI c-textarea-6); the limit is the schema's. */
-export function AutoTextareaField({ field, label, hint, hideLabel, schema, extraError, onEdit, ...props }: AutoTextareaFieldProps) {
+export function AutoTextareaField({ field, label, hint, hideLabel, schema, required, extraError, onEdit, ...props }: AutoTextareaFieldProps) {
   const id = useId()
   const invalid = invalidOf(field) || Boolean(extraError)
   const meta = useFieldMeta(field, schema)
   const maxChars = meta.maxLength
   return (
     <Field data-invalid={invalid}>
-      <LabelRow htmlFor={id} label={label} hideLabel={hideLabel} required={meta.required}>
+      <LabelRow htmlFor={id} label={label} hideLabel={hideLabel} required={required === undefined ? meta.required : required}>
         {maxChars !== undefined && <CharCounter length={field.state.value.length} max={maxChars} className="ms-auto" />}
       </LabelRow>
       <AutoTextarea
@@ -216,7 +338,7 @@ export function AutoTextareaField({ field, label, hint, hideLabel, schema, extra
         {...props}
       />
       {hint && <FieldDescription id={`${id}-hint`}>{hint}</FieldDescription>}
-      {!field.state.meta.isValid ? <FieldError errors={field.state.meta.errors} /> : extraError ? <FieldError>{extraError}</FieldError> : null}
+      <Errors field={field} extraError={extraError} />
     </Field>
   )
 }

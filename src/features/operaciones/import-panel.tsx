@@ -1,10 +1,12 @@
 "use client";
 
+import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
-import { useId, useRef, useState } from "react";
+import { useId, useRef } from "react";
+import type { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { TEMPLATE_URL, importPreviewInput } from "@/contracts/operations";
 import { downloadCsv } from "@/lib/download";
 import { confirmImport, previewImport } from "./api";
@@ -13,29 +15,28 @@ import { confirmImport, previewImport } from "./api";
 export function ImportPanel({ onImported }: { onImported: () => void }) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
-  const [file, setFile] = useState<File | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
   const preview = useMutation({ mutationFn: previewImport });
   const confirm = useMutation({ mutationFn: confirmImport, onSuccess: onImported });
   const result = preview.data;
+  const form = useForm({
+    defaultValues: { file: null as File | null },
+    validationLogic: revalidateLogic(),
+    // "No file" is null, which the schema answers with its own message.
+    validators: { onDynamic: importPreviewInput as z.ZodType<unknown, { file: File | null }> },
+    onSubmit: ({ value }) => {
+      confirm.reset();
+      preview.mutate(importPreviewInput.parse(value).file);
+    },
+  });
 
   function reset() {
     preview.reset();
     confirm.reset();
-    setFile(null);
-    setProblem(null);
+    form.reset();
     if (input.current) input.current.value = "";
   }
 
-  function submit() {
-    const parsed = importPreviewInput.safeParse({ file });
-    if (!parsed.success) return setProblem(parsed.error.issues[0].message);
-    setProblem(null);
-    confirm.reset();
-    preview.mutate(parsed.data.file);
-  }
-
-  const error = problem ?? preview.error?.message ?? confirm.error?.message;
+  const error = preview.error?.message ?? confirm.error?.message;
   const notes = result?.rows.flatMap((row) =>
     [...row.issues, ...row.warnings].map((note) => ({ ...note, row: row.row, status: row.status })),
   );
@@ -53,22 +54,28 @@ export function ImportPanel({ onImported }: { onImported: () => void }) {
         </a>
       </p>
       <div className="flex flex-wrap items-end gap-2">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${id}-file`}>Archivo .xlsx o .csv</Label>
-          <Input
-            ref={input}
-            id={`${id}-file`}
-            type="file"
-            accept=".xlsx,.csv"
-            onChange={(event) => {
-              preview.reset();
-              confirm.reset();
-              setFile(event.target.files?.[0] ?? null);
-            }}
-          />
-        </div>
-        <Button type="button" variant="outline" onClick={submit} disabled={preview.isPending}>
-          Vista previa
+        <form.Field name="file">
+          {(field) => (
+            <Field data-invalid={!field.state.meta.isValid} className="w-auto">
+              <FieldLabel htmlFor={`${id}-file`}>Archivo .xlsx o .csv</FieldLabel>
+              <Input
+                ref={input}
+                id={`${id}-file`}
+                type="file"
+                accept=".xlsx,.csv"
+                aria-invalid={!field.state.meta.isValid || undefined}
+                onChange={(event) => {
+                  preview.reset();
+                  confirm.reset();
+                  field.handleChange(event.target.files?.[0] ?? null);
+                }}
+              />
+              {!field.state.meta.isValid && <FieldError errors={field.state.meta.errors} />}
+            </Field>
+          )}
+        </form.Field>
+        <Button type="button" variant="outline" onClick={() => void form.handleSubmit()} disabled={preview.isPending}>
+          {preview.isPending ? "Revisando…" : "Vista previa"}
         </Button>
       </div>
       {error && (

@@ -1,12 +1,11 @@
 "use client";
 
+import { revalidateLogic, useForm, useStore } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import type { NumericRules } from "@/components/forms/numeric-input";
+import { CheckboxField, DateField, DecimalField, RadioField, TextField } from "@/components/reui/form-fields";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import type { Contracts } from "@/contracts/pricing-admin";
 import { saleContractSchema, type SaleContract } from "@/core/pricing/sale-contract";
 import { postContract, postPreview } from "./admin-api";
@@ -31,6 +30,7 @@ const EMPTY = {
   pasilla: "FNC_PRICE",
   pasillaOwnPriceCopKg: "",
 };
+type TextName = keyof typeof EMPTY;
 type Draft = typeof EMPTY & { active: boolean; isReference: boolean };
 const NEW: Draft = { ...EMPTY, active: false, isReference: false };
 
@@ -77,12 +77,31 @@ const toContract = (d: Draft) => ({
         : { variant: d.variant, fixedPrice: d.fixedPrice },
 });
 
+/** Where each issue path of the contract shows in the flat form. */
+const FIELD_OF_PATH: Record<string, TextName> = {
+  name: "name",
+  coffeeType: "coffeeType",
+  pasilla: "pasilla",
+  pasillaOwnPriceCopKg: "pasillaOwnPriceCopKg",
+  "formula.differential": "differential",
+  "formula.kc.value": "kcValue",
+  "formula.kc.fixedOn": "kcFixedOn",
+  "formula.trm.value": "trmValue",
+  "formula.trm.fixedOn": "trmFixedOn",
+  "formula.adjustment.value": "adjustmentValue",
+  "formula.fixedPrice": "fixedPrice",
+};
+
+function validate({ value }: { value: Draft }) {
+  const issues = saleContractSchema.safeParse(toContract(value)).error?.issues;
+  if (!issues) return undefined;
+  return { fields: Object.fromEntries(issues.map((i) => [FIELD_OF_PATH[i.path.join(".")] ?? i.path.join("."), { message: i.message }])) };
+}
+
 export function ContractForm({ contracts }: { contracts: Contracts["contracts"] }) {
   const queryClient = useQueryClient();
   const options = useQuery({ queryKey: ["pricing.options"], queryFn: fetchBandOptions });
   const [contractId, setContractId] = useState<string>();
-  const [draft, setDraft] = useState(NEW);
-  const [issues, setIssues] = useState<string[]>([]);
   const preview = useMutation({ mutationFn: postPreview });
   const save = useMutation({
     mutationFn: (contract: SaleContract) => postContract(contract, contractId),
@@ -91,63 +110,69 @@ export function ContractForm({ contracts }: { contracts: Contracts["contracts"] 
       void queryClient.invalidateQueries({ queryKey: ["pricing.admin"] });
     },
   });
-
-  function reset(next: Draft, id?: string) {
-    setContractId(id);
-    setDraft(next);
-    setIssues([]);
-    preview.reset();
-    save.reset();
-  }
-  const set = (changes: Partial<Draft>) => {
-    setDraft((current) => ({ ...current, ...changes }));
+  const clearResults = () => {
     preview.reset();
     save.reset();
   };
-  function run(action: (contract: SaleContract) => void) {
-    const parsed = saleContractSchema.safeParse(toContract(draft));
-    setIssues(parsed.success ? [] : parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`));
-    if (parsed.success) action(parsed.data);
+
+  const form = useForm({
+    defaultValues: NEW,
+    validationLogic: revalidateLogic(),
+    validators: { onDynamic: validate },
+    listeners: { onChange: clearResults },
+    onSubmitMeta: { action: "preview" as "preview" | "save" },
+    onSubmit: ({ value, meta }) => {
+      const contract = saleContractSchema.parse(toContract(value));
+      if (meta.action === "save") save.mutate(contract);
+      else preview.mutate(contract);
+    },
+  });
+  const draft = useStore(form.store, (state) => state.values);
+
+  function load(next: Draft, id?: string) {
+    setContractId(id);
+    form.reset(next, { keepDefaultValues: true });
+    clearResults();
   }
 
-  const text = (name: keyof typeof EMPTY, label: string, type = "text") => (
-    <Field>
-      <FieldLabel htmlFor={`contract-${name}`}>{label}</FieldLabel>
-      <Input id={`contract-${name}`} type={type} value={draft[name]} onChange={(event) => set({ [name]: event.target.value })} />
-    </Field>
+  const text = (name: TextName, label: string, required = true) => (
+    <form.Field name={name}>{(field) => <TextField field={field} label={label} required={required} />}</form.Field>
   );
-  const radio = (name: keyof typeof EMPTY, label: string, choices: [string, string][]) => (
-    <fieldset>
-      <legend className="mb-2 text-sm font-medium">{label}</legend>
-      <RadioGroup aria-label={label} value={draft[name]} onValueChange={(value) => set({ [name]: String(value) })}>
-        {choices.map(([value, choice]) => (
-          <label key={value} className="flex items-center gap-2 text-sm">
-            <RadioGroupItem value={value} />
-            {choice}
-          </label>
-        ))}
-      </RadioGroup>
-    </fieldset>
+  const number = (name: TextName, label: string, rules: NumericRules) => (
+    <form.Field name={name}>{(field) => <DecimalField field={field} label={label} required {...rules} />}</form.Field>
+  );
+  const date = (name: TextName, label: string) => (
+    <form.Field name={name}>{(field) => <DateField field={field} label={label} required />}</form.Field>
+  );
+  const radio = (name: TextName, label: string, choices: [string, string][]) => (
+    <form.Field name={name}>
+      {(field) => <RadioField field={field} label={label} items={choices.map(([value, choice]) => ({ value, label: choice }))} />}
+    </form.Field>
   );
   const check = (name: "active" | "isReference", label: string) => (
-    <label className="flex items-center gap-2 text-sm">
-      <Checkbox checked={draft[name]} onCheckedChange={(checked) => set({ [name]: checked })} />
-      {label}
-    </label>
+    <form.Field name={name}>{(field) => <CheckboxField field={field} label={label} />}</form.Field>
   );
   const error = save.error ?? preview.error;
 
   return (
-    <section aria-label="Contratos de venta" className="flex max-w-xl flex-col gap-3">
+    <form
+      noValidate
+      aria-label="Contratos de venta"
+      className="flex max-w-xl flex-col gap-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit({ action: "preview" });
+      }}
+    >
       <h2 className="text-lg font-semibold">Contratos de venta</h2>
       <div className="flex flex-wrap gap-2">
         {contracts.map((c) => (
-          <Button key={c.contractId} type="button" size="sm" variant={c.contractId === contractId ? "default" : "outline"} onClick={() => reset(toDraft(c.value), c.contractId)}>
+          <Button key={c.contractId} type="button" size="sm" variant={c.contractId === contractId ? "default" : "outline"} onClick={() => load(toDraft(c.value), c.contractId)}>
             {c.value.name} (v{c.version}
             {c.value.active ? ", activo" : ""})
           </Button>
         ))}
-        <Button type="button" size="sm" variant="outline" onClick={() => reset(NEW)}>
+        <Button type="button" size="sm" variant="outline" onClick={() => load(NEW)}>
           Nuevo contrato
         </Button>
       </div>
@@ -160,46 +185,39 @@ export function ContractForm({ contracts }: { contracts: Contracts["contracts"] 
       ])}
       {draft.variant === "INTL_EXCHANGE_PLUS_DIFF" && (
         <>
-          {text("differential", "Diferencial (USc/lb)")}
+          {number("differential", "Diferencial (USc/lb)", { decimals: 4, negative: true })}
           {radio("reference", "Referencia", [["FOB", "FOB"], ["FOT", "FOT"]])}
           {radio("kcSource", "Contrato C", [["CLOSE_OF_DAY", "Cierre del día"], ["FIXED", "Valor fijado"]])}
-          {draft.kcSource === "FIXED" && text("kcValue", "Valor fijado (USc/lb)")}
-          {draft.kcSource === "FIXED" && text("kcFixedOn", "Fecha de fijación del contrato C", "date")}
+          {draft.kcSource === "FIXED" && number("kcValue", "Valor fijado (USc/lb)", { decimals: 4 })}
+          {draft.kcSource === "FIXED" && date("kcFixedOn", "Fecha de fijación del contrato C")}
           {radio("trmSource", "TRM", [["OF_DAY", "TRM del día"], ["FIXED", "TRM fijada"]])}
-          {draft.trmSource === "FIXED" && text("trmValue", "TRM fijada")}
-          {draft.trmSource === "FIXED" && text("trmFixedOn", "Fecha de fijación de la TRM", "date")}
+          {draft.trmSource === "FIXED" && number("trmValue", "TRM fijada", { decimals: 2 })}
+          {draft.trmSource === "FIXED" && date("trmFixedOn", "Fecha de fijación de la TRM")}
         </>
       )}
       {draft.variant === "NAT_FNC_DAY" && (
         <>
           {radio("adjustmentMode", "Ajuste", [["COP_CARGA", "Pesos por carga"], ["PCT", "Porcentaje del precio FNC"]])}
-          {text("adjustmentValue", "Valor del ajuste")}
+          {number("adjustmentValue", "Valor del ajuste", draft.adjustmentMode === "PCT" ? { decimals: 4, negative: true } : { integer: true, negative: true })}
         </>
       )}
-      {draft.variant === "NAT_FIXED_PRICE" && text("fixedPrice", "Precio pactado (pesos por carga)")}
+      {draft.variant === "NAT_FIXED_PRICE" && number("fixedPrice", "Precio pactado (pesos por carga)", { integer: true })}
       {radio("pasilla", "Pasilla", [["FNC_PRICE", "Precio FNC"], ["OWN_PRICE", "Precio propio"], ["ZERO", "No se valora"]])}
-      {draft.pasilla === "OWN_PRICE" && text("pasillaOwnPriceCopKg", "Precio propio de la pasilla (pesos por kg)")}
+      {draft.pasilla === "OWN_PRICE" && number("pasillaOwnPriceCopKg", "Precio propio de la pasilla (pesos por kg)", { integer: true })}
       {check("active", "Activo")}
       {check("isReference", "Contrato de referencia de la banda")}
 
-      {issues.length > 0 && (
-        <ul role="alert" className="text-sm text-destructive">
-          {issues.map((issue) => (
-            <li key={issue}>{issue}</li>
-          ))}
-        </ul>
-      )}
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error.message}
         </p>
       )}
       <div className="flex gap-2">
-        <Button type="button" variant="outline" disabled={preview.isPending} onClick={() => run((c) => preview.mutate(c))}>
+        <Button type="submit" variant="outline" disabled={preview.isPending}>
           Calcular ejemplo
         </Button>
         {/* DEC-02: the example with the day's data comes before saving. */}
-        <Button type="button" disabled={!preview.data || save.isPending} onClick={() => run((c) => save.mutate(c))}>
+        <Button type="button" disabled={!preview.data || save.isPending} onClick={() => void form.handleSubmit({ action: "save" })}>
           Guardar contrato
         </Button>
       </div>
@@ -215,6 +233,6 @@ export function ContractForm({ contracts }: { contracts: Contracts["contracts"] 
           ))}
         </div>
       )}
-    </section>
+    </form>
   );
 }

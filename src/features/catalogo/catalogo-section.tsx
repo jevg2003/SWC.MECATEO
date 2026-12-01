@@ -1,11 +1,12 @@
 "use client";
 
+import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
-import { z } from "zod";
+import type { z } from "zod";
 import { SettingsContent, SettingsDescription, SettingsHeader, SettingsSection, SettingsTitle } from "@/components/layouts/settings-section";
+import { DecimalField, NumberField, SelectField, TextField, type Choice } from "@/components/reui/form-fields";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { FieldError } from "@/components/ui/field";
 import { createCoffeeTypeInput, createUnitInput, saveYieldTableInput, type Catalog } from "@/contracts/catalog";
 import { fetchCatalog, postYieldTable, writeCatalog } from "@/features/configuracion/api";
 
@@ -55,11 +56,15 @@ export function CatalogoSection() {
         fields={[
           { name: "code", label: "Código" },
           { name: "name", label: "Nombre" },
-          { name: "kgPerUnit", label: "Kilogramos por unidad" },
-          { name: "onlyCoffeeType", label: "Solo para el tipo (opcional)" },
+          { name: "kgPerUnit", label: "Kilogramos por unidad", kind: "decimal" },
+          {
+            name: "onlyCoffeeType",
+            label: "Solo para el tipo",
+            kind: "select",
+            items: coffeeTypes.map((type) => ({ value: type.code, label: type.name })),
+          },
         ]}
         schema={createUnitInput}
-        prepare={(form) => ({ ...form, onlyCoffeeType: form.onlyCoffeeType || null })}
         onCreate={(input) => mutation.mutateAsync(() => writeCatalog("units", "POST", input))}
       />
       <YieldTable key={yieldTable?.version ?? 0} table={yieldTable} />
@@ -74,35 +79,25 @@ interface Entry {
   detail: string;
 }
 
+interface EntryField {
+  name: string;
+  label: string;
+  kind?: "decimal" | "select";
+  items?: Choice[];
+}
+
 interface EntryListProps {
   title: string;
   description: string;
   entries: Entry[];
   onToggle: (entry: Entry) => void;
   onDelete: (entry: Entry) => void;
-  fields: { name: string; label: string }[];
+  fields: EntryField[];
   schema: z.ZodType;
-  prepare?: (form: Record<string, string>) => unknown;
   onCreate: (input: unknown) => Promise<unknown>;
 }
 
-function EntryList({ title, description, entries, onToggle, onDelete, fields, schema, prepare, onCreate }: EntryListProps) {
-  const [errors, setErrors] = useState<string[]>([]);
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const element = event.currentTarget;
-    const form = Object.fromEntries(new FormData(element)) as Record<string, string>;
-    const parsed = schema.safeParse(prepare ? prepare(form) : form);
-    if (!parsed.success) return setErrors(parsed.error.issues.map((i) => `${fields.find((f) => f.name === i.path[0])?.label ?? ""}: ${i.message}`));
-    setErrors([]);
-    // A rejected save keeps what was typed; its message shows above the lists.
-    void onCreate(parsed.data).then(
-      () => element.reset(),
-      () => {},
-    );
-  }
-
+function EntryList({ title, description, entries, onToggle, onDelete, ...entryForm }: EntryListProps) {
   return (
     <SettingsSection>
       <SettingsHeader>
@@ -131,55 +126,81 @@ function EntryList({ title, description, entries, onToggle, onDelete, fields, sc
             </li>
           ))}
         </ul>
-        <form onSubmit={submit} noValidate aria-label={`Agregar a ${title}`} className="flex flex-wrap items-end gap-2">
-          {fields.map((field) => (
-            <label key={field.name} className="flex min-w-0 flex-col gap-1 text-sm">
-              {field.label}
-              <Input name={field.name} />
-            </label>
-          ))}
-          <Button type="submit" size="sm">
-            Agregar
-          </Button>
-        </form>
-        {errors.length > 0 && (
-          <ul role="alert" className="text-sm text-destructive">
-            {errors.map((error) => (
-              <li key={error}>{error}</li>
-            ))}
-          </ul>
-        )}
+        <AddEntryForm title={title} {...entryForm} />
       </SettingsContent>
     </SettingsSection>
   );
 }
 
-const decimalComma = (value: string) => value.trim().replace(",", ".");
+type EntryValues = Record<string, string | null>;
+
+function AddEntryForm({ title, fields, schema, onCreate }: Pick<EntryListProps, "title" | "fields" | "schema" | "onCreate">) {
+  const form = useForm({
+    defaultValues: Object.fromEntries(fields.map((f) => [f.name, f.kind === "select" ? null : ""])) as EntryValues,
+    validationLogic: revalidateLogic(),
+    // The field names are the keys of the contract schema.
+    validators: { onDynamic: schema as z.ZodType<unknown, EntryValues> },
+    onSubmit: async ({ value, formApi }) => {
+      // A rejected save keeps what was typed; its message shows above the lists.
+      await onCreate(schema.parse(value)).then(
+        () => formApi.reset(),
+        () => {},
+      );
+    },
+  });
+
+  return (
+    <form
+      noValidate
+      aria-label={`Agregar a ${title}`}
+      className="grid items-start gap-3 sm:grid-cols-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      {fields.map(({ name, label, kind, items }) => (
+        <form.Field key={name} name={name}>
+          {(field) =>
+            kind === "select" ? (
+              <SelectField field={field} label={label} items={items ?? []} emptyLabel="Todos los tipos" />
+            ) : kind === "decimal" ? (
+              <DecimalField field={field} label={label} />
+            ) : (
+              <TextField field={field} label={label} />
+            )
+          }
+        </form.Field>
+      ))}
+      <form.Subscribe selector={(state) => state.isSubmitting}>
+        {(submitting) => (
+          <Button type="submit" size="sm" className="justify-self-start sm:col-span-2" disabled={submitting}>
+            Agregar
+          </Button>
+        )}
+      </form.Subscribe>
+    </form>
+  );
+}
+
+const COLUMNS = [
+  { key: "kgExcelso", label: "kg excelso por carga" },
+  { key: "kgPasilla", label: "kg pasilla por carga" },
+] as const;
 
 function YieldTable({ table }: { table: Catalog["yieldTable"] }) {
   const queryClient = useQueryClient();
-  const [rows, setRows] = useState(() => (table?.rows ?? []).map((r) => ({ fr: String(r.fr), kgExcelso: r.kgExcelso, kgPasilla: r.kgPasilla })));
-  const [errors, setErrors] = useState<string[]>([]);
   const mutation = useMutation({
     mutationFn: postYieldTable,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["catalog.list"] }),
   });
-  const columns = [
-    { key: "fr", label: "FR" },
-    { key: "kgExcelso", label: "kg excelso por carga" },
-    { key: "kgPasilla", label: "kg pasilla por carga" },
-  ] as const;
-
-  function save(event: FormEvent) {
-    event.preventDefault();
-    const candidate = rows.map((r) => ({ fr: r.fr.trim() ? Number(r.fr) : NaN, kgExcelso: decimalComma(r.kgExcelso), kgPasilla: decimalComma(r.kgPasilla) }));
-    const parsed = saveYieldTableInput.safeParse({ rows: candidate });
-    if (!parsed.success) {
-      return setErrors(parsed.error.issues.map((i) => (typeof i.path[1] === "number" ? `Fila ${i.path[1] + 1}: ${i.message}` : i.message)));
-    }
-    setErrors([]);
-    mutation.mutate(parsed.data.rows);
-  }
+  const form = useForm({
+    defaultValues: { rows: (table?.rows ?? []) as { fr: number | undefined; kgExcelso: string; kgPasilla: string }[] },
+    validationLogic: revalidateLogic(),
+    // An empty factor is undefined, which the schema answers with its own message.
+    validators: { onDynamic: saveYieldTableInput as z.ZodType<unknown, { rows: { fr: number | undefined; kgExcelso: string; kgPasilla: string }[] }> },
+    onSubmit: ({ value }) => mutation.mutate(saveYieldTableInput.parse(value).rows),
+  });
 
   return (
     <SettingsSection>
@@ -191,41 +212,53 @@ function YieldTable({ table }: { table: Catalog["yieldTable"] }) {
         </SettingsDescription>
       </SettingsHeader>
       <SettingsContent>
-        <form onSubmit={save} noValidate aria-label="Tabla de factor de rendimiento" className="flex flex-col gap-2">
-          {rows.map((row, index) => (
-            // Rows have no identity of their own and are only appended or removed.
-            <div key={index} className="flex items-end gap-2">
-              {columns.map((column) => (
-                <label key={column.key} className="flex min-w-0 flex-1 flex-col gap-1 text-xs">
-                  {column.label}
-                  <Input
-                    inputMode="decimal"
-                    value={row[column.key]}
-                    onChange={(event) => setRows(rows.map((r, i) => (i === index ? { ...r, [column.key]: event.target.value } : r)))}
-                  />
-                </label>
-              ))}
-              <Button type="button" variant="ghost" size="sm" aria-label={`Quitar fila ${index + 1}`} onClick={() => setRows(rows.filter((_, i) => i !== index))}>
-                Quitar
-              </Button>
-            </div>
-          ))}
-          <div className="flex gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={() => setRows([...rows, { fr: "", kgExcelso: "", kgPasilla: "" }])}>
-              Agregar fila
-            </Button>
-            <Button type="submit" size="sm" disabled={mutation.isPending}>
-              Guardar versión nueva
-            </Button>
-          </div>
+        <form
+          noValidate
+          aria-label="Tabla de factor de rendimiento"
+          className="flex flex-col gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void form.handleSubmit();
+          }}
+        >
+          <form.Field name="rows" mode="array">
+            {(rows) => (
+              <>
+                {rows.state.value.map((_, index) => (
+                  // Rows have no identity of their own and are only appended or removed.
+                  <div key={index} className="flex items-start gap-2">
+                    <div className="grid min-w-0 flex-1 grid-cols-3 items-start gap-2">
+                      <form.Field name={`rows[${index}].fr`}>
+                        {(field) => <NumberField field={field} schema={saveYieldTableInput} label="FR" required={null} />}
+                      </form.Field>
+                      {COLUMNS.map((column) => (
+                        <form.Field key={column.key} name={`rows[${index}].${column.key}`}>
+                          {(field) => <DecimalField field={field} label={column.label} required={null} decimals={4} />}
+                        </form.Field>
+                      ))}
+                    </div>
+                    <Button type="button" variant="ghost" size="sm" aria-label={`Quitar fila ${index + 1}`} onClick={() => rows.removeValue(index)}>
+                      Quitar
+                    </Button>
+                  </div>
+                ))}
+                {!rows.state.meta.isValid && <FieldError errors={rows.state.meta.errors} />}
+                <div className="flex gap-2">
+                  <Button type="button" variant="outline" size="sm" onClick={() => rows.pushValue({ fr: undefined, kgExcelso: "", kgPasilla: "" })}>
+                    Agregar fila
+                  </Button>
+                  <Button type="submit" size="sm" disabled={mutation.isPending}>
+                    Guardar versión nueva
+                  </Button>
+                </div>
+              </>
+            )}
+          </form.Field>
         </form>
-        {(errors.length > 0 || mutation.error) && (
-          <ul role="alert" className="text-sm text-destructive">
-            {mutation.error && <li>{mutation.error.message}</li>}
-            {errors.map((error) => (
-              <li key={error}>{error}</li>
-            ))}
-          </ul>
+        {mutation.error && (
+          <p role="alert" className="text-sm text-destructive">
+            {mutation.error.message}
+          </p>
         )}
       </SettingsContent>
     </SettingsSection>
