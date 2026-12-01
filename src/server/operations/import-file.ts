@@ -3,6 +3,7 @@ import readXlsxFile from "read-excel-file/node";
 import type { RowNote } from "@/contracts/operations";
 import { AppError } from "@/contracts/shared/errors";
 import { COLUMNS, NUMERIC_COLUMNS, REQUIRED_COLUMNS, fromCommaDecimal, type Column } from "@/core/operations/import-row";
+import { guardXlsx } from "./xlsx-guard";
 
 export interface ImportedRow {
   /** Spreadsheet row number: the header is row 1. */
@@ -36,8 +37,15 @@ function cellText(cell: unknown): string {
 }
 
 async function readXlsx(bytes: Buffer): Promise<string[][]> {
-  const sheets = await readXlsxFile(bytes, { parseNumber: (number): NumberCell => ({ number }) }).catch(() => {
-    throw refuse("No se pudo leer el archivo .xlsx");
+  const unreadable = () => refuse("No se pudo leer el archivo .xlsx");
+  let checked: Buffer;
+  try {
+    checked = guardXlsx(bytes);
+  } catch (error) {
+    throw error instanceof AppError ? error : unreadable();
+  }
+  const sheets = await readXlsxFile(checked, { parseNumber: (number): NumberCell => ({ number }) }).catch(() => {
+    throw unreadable();
   });
   const sheet = sheets.find((s) => s.sheet === "operaciones") ?? (sheets.length === 1 ? sheets[0] : undefined);
   if (!sheet) throw refuse("Falta la hoja «operaciones»");
