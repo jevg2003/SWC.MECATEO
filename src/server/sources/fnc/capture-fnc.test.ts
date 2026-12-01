@@ -75,28 +75,12 @@ describe("FNC sheet parser: the real wording", () => {
   });
 });
 
-describe("FNC capture flag", () => {
-  it("is manual by default and needs the written authorization to turn on", () => {
-    expect(fncSourceSchema.parse({}).mode).toBe("manual");
-    expect(fncSourceSchema.safeParse({ mode: "pdf_auto" }).success).toBe(false);
-  });
-});
-
 describe.skipIf(!hasTestDb)("FNC capture (Postgres)", () => {
   const { rollback } = useTestDb();
   const boss = { send: vi.fn(async () => "job") };
   const authorized = { mode: "pdf_auto" as const, writtenAuthorization: { date: "2026-11-01", reference: "FNC-1" }, variationWarningPct: 100_000 };
   const stored = (db: Parameters<typeof saveQuoteVersion>[0]) =>
     db.select({ indicator: quote.indicator, value: quote.value, source: quote.source }).from(quote).where(eq(quote.valueDate, "2099-11-30"));
-
-  it("does not even download while the mode is manual", () =>
-    rollback(async (tx) => {
-      const company = await createTestCompany(tx.db);
-      await saveSetting(tx.db, company, { key: "market.sources", value: fncSourceSchema.parse({}) }, "op@x.co");
-      const download = vi.fn();
-      expect(await captureFnc(tx, boss, company, download)).toEqual({ status: "off" });
-      expect(download).not.toHaveBeenCalled();
-    }));
 
   it("when authorized, stores the PDF and the three quotes once, never over a manual one", () =>
     rollback(async (tx) => {
@@ -106,8 +90,8 @@ describe.skipIf(!hasTestDb)("FNC capture (Postgres)", () => {
       const bytes = pdfOf(SHEET);
       const download = async () => bytes;
 
-      expect(await captureFnc(tx, boss, company, download)).toEqual({ status: "saved", valueDate: "2099-11-30", created: 2 });
-      expect(await captureFnc(tx, boss, company, download)).toEqual({ status: "saved", valueDate: "2099-11-30", created: 0 });
+      expect(await captureFnc(tx, boss, company, download)).toEqual({ status: "saved", valueDate: "2099-11-30", created: 2, almacafe: 0 });
+      expect(await captureFnc(tx, boss, company, download)).toEqual({ status: "saved", valueDate: "2099-11-30", created: 0, almacafe: 0 });
       expect((await stored(tx.db)).sort((a, b) => a.indicator.localeCompare(b.indicator))).toEqual([
         { indicator: "FNC_FR94", value: "2130000", source: "pdf_auto" },
         { indicator: "FNC_PASILLA", value: "12000", source: "pdf_auto" },

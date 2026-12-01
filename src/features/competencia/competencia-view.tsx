@@ -85,7 +85,7 @@ export function CompetitorList({
       <section className="flex min-w-0 flex-col gap-3">
         <div className="flex flex-col gap-1 rounded-[10px] border bg-card p-[18px]">
           <p className="font-semibold">Todavía no hay precios de competidores</p>
-          <p className="text-sm text-muted-foreground">Aún no se capturan solos. Registre uno en el formulario de la derecha: el competidor, el precio por carga, la fecha y de dónde sacó el dato (por ejemplo, la pizarra de precios que publica esa compradora).</p>
+          <p className="text-sm text-muted-foreground">Los precios de Almacafé (FNC) por ciudad se capturan solos cada día hábil, a partir de hoy. Los de otras compradoras no tienen fuente pública: regístrelos en el formulario de la derecha con el competidor, el precio por carga, la fecha y de dónde sacó el dato.</p>
         </div>
         <details className="text-sm text-muted-foreground">
           <summary className="cursor-pointer">{data.competitors.length} competidores registrados</summary>

@@ -8,6 +8,7 @@ import { auditLog, quote, rawCapture } from "../../db/schema";
 import { enqueueSnapshot } from "../../market/enqueue-snapshot";
 import { extractText } from "../../rag/extract";
 import { readSetting } from "../../settings/settings";
+import { parseAlmacafeBranches, saveAlmacafe } from "./almacafe";
 import { currentLink, fetchFncBytes } from "./links";
 import { parseFncSheet, type FncSheet } from "./parse-fnc";
 
@@ -25,7 +26,7 @@ const LINES: { indicator: Indicator; field: Exclude<keyof FncSheet, "valueDate">
   { indicator: "FNC_PASILLA", field: "pasilla", unit: "COP/kg" },
 ];
 
-export type FncCapture = { status: "off" } | { status: "saved"; valueDate: string; created: number };
+export type FncCapture = { status: "saved"; valueDate: string; created: number; /** Almacafé branch prices stored for the companies (0 when the table is missing or already stored). */ almacafe: number };
 
 /**
  * Whether it runs is decided by the server environment (`FEATURE_FNC_PDF`, checked by the job), not by a setting.
@@ -37,7 +38,9 @@ export async function captureFnc(tx: TxContext, boss: Pick<PgBoss, "send">, comp
   const settings = await readSetting(tx.db, companyId, "market.sources");
 
   const bytes = await download();
-  const sheet = parseFncSheet(await extractText("application/pdf", bytes));
+  const text = await extractText("application/pdf", bytes);
+  const sheet = parseFncSheet(text);
+  const branches = parseAlmacafeBranches(text);
   for (const line of LINES) {
     const previous = await previousQuote(tx.db, line.indicator, sheet.valueDate);
     if (!previous) continue;
@@ -76,5 +79,7 @@ export async function captureFnc(tx: TxContext, boss: Pick<PgBoss, "send">, comp
     await tx.db.insert(auditLog).values({ actor: "system:fnc", action: "quote.capture_fnc", entity: `quote:${sheet.valueDate}`, after: versions });
     await enqueueSnapshot(tx, boss, sheet.valueDate, versions);
   }
-  return { status: "saved", valueDate: sheet.valueDate, created };
+  // The branch table is a bonus of the same sheet: a missing or changed table stores nothing and never fails the main capture.
+  const almacafe = await saveAlmacafe(tx.db, sheet.valueDate, branches);
+  return { status: "saved", valueDate: sheet.valueDate, created, almacafe: almacafe.inserted };
 }
