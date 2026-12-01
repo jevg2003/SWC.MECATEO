@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import type { PgBoss } from "pg-boss";
 import type { CompanyId } from "@/contracts/shared/company";
 import type { TxContext } from "../../db/client";
-import { previousQuote, saveQuoteVersion, type Indicator } from "../../db/quote-repository";
+import { previousQuote, lockQuote, saveQuoteVersion, type Indicator } from "../../db/quote-repository";
 import { auditLog, quote, rawCapture } from "../../db/schema";
 import { enqueueSnapshot } from "../../market/enqueue-snapshot";
 import { extractText } from "../../rag/extract";
@@ -59,7 +59,8 @@ export async function captureFnc(tx: TxContext, boss: Pick<PgBoss, "send">, comp
 
   const versions = [];
   for (const line of LINES) {
-    // A value a person loaded wins: the manual form is the correction path.
+    // A value a person loaded wins: the manual form is the correction path. Locked first, or a save in between is missed.
+    await lockQuote(tx.db, line.indicator, sheet.valueDate);
     const [manual] = await tx.db
       .select({ id: quote.id })
       .from(quote)

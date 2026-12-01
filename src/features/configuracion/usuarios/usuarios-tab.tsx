@@ -62,7 +62,7 @@ export function UsuariosTab() {
         <ul aria-label="Usuarios" className="flex flex-col divide-y">
           {query.data.members.map((member) => (
             <li key={member.email} className="flex flex-wrap items-center gap-2 py-3">
-              <span className="min-w-0 flex-1 text-sm font-medium break-words">{member.email}</span>
+              <span className="w-full min-w-0 text-sm font-medium break-words sm:w-auto sm:flex-1">{member.email}</span>
               <Badge variant="invert-light">{member.role === "ADMIN" ? "Administrador" : "Usuario"}</Badge>
               <Badge variant={member.active ? "success-light" : "warning-light"}>{member.active ? "Activo" : "Desactivado"}</Badge>
               <Button

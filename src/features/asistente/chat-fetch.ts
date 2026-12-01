@@ -1,4 +1,19 @@
+import type { UIMessage } from "ai";
+import { MAX_MESSAGES } from "@/contracts/shared/chat";
 import { companyHeaders } from "@/lib/company-header";
+
+/** Under the 400 KB the server accepts, leaving room for the screen context. */
+const HISTORY_BYTES = 300 * 1024;
+
+/** The server reads only the text of the latest turns: sending the rest ends a long chat in a 413. */
+export function historyToSend(messages: UIMessage[]): UIMessage[] {
+  const sent = messages
+    .map(({ id, role, parts }) => ({ id, role, parts: parts.filter((part) => part.type === "text") }))
+    .filter((message) => message.parts.length > 0)
+    .slice(-MAX_MESSAGES);
+  while (sent.length > 1 && new TextEncoder().encode(JSON.stringify(sent)).length > HISTORY_BYTES) sent.shift();
+  return sent;
+}
 
 /** Thrown when `/api/chat` answers 401/403: the Cloudflare Access session expired. */
 export class SessionExpiredError extends Error {

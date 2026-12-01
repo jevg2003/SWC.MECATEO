@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { parseEnv } from "../env";
 import { testUser } from "../test-users";
 import type { Db } from "../db/client";
@@ -29,5 +29,25 @@ describe("POST /api/chat guards", () => {
   ] as const)("answers %s with %s", async (_name, headers, status) => {
     const response = await route(post(headers));
     expect(response.status).toBe(status);
+  });
+});
+
+describe("POST /api/chat limits", () => {
+  it("answers 429 after 20 questions in 5 minutes, per person, and recovers", async () => {
+    vi.useFakeTimers();
+    const limited = chatRoute({
+      env,
+      findUserByEmail: async (email) => testUser(email, "USER"),
+      db: {} as Db,
+      resolve: () => ({ ok: false, message: "sin clave" }),
+    });
+    const ask = async (email: string) => (await limited(post({ ...session, "x-access-email": email }))).status;
+    for (let i = 0; i < 20; i++) expect(await ask("u@x.co")).toBe(503);
+    expect(await ask("u@x.co")).toBe(429);
+    expect(await ask("U@x.co")).toBe(429);
+    expect(await ask("other@x.co")).toBe(503);
+    vi.advanceTimersByTime(5 * 60_000 + 1);
+    expect(await ask("u@x.co")).toBe(503);
+    vi.useRealTimers();
   });
 });

@@ -9,6 +9,7 @@ import type { Db } from "../db/client";
 import { catalogOptions, companiesOf, createCompany } from "../db/company-profile-repository";
 import { requireAccount, type Account, type AccountDeps } from "../http/account";
 import { fail, NO_STORE, readInput } from "../http/define-endpoint";
+import { loggable } from "../log-error";
 
 export interface CompaniesDeps extends AccountDeps {
   transaction: <T>(work: (db: Db) => Promise<T>) => Promise<T>;
@@ -53,7 +54,7 @@ function accountRoute(name: string, work: (request: Request, account: Account, d
       return Response.json(reply.body, { headers });
     } catch (error) {
       if (error instanceof AppError) return fail(error.code === "FORBIDDEN" ? 403 : 409, error.code, error.message);
-      console.error(`[endpoint ${name}]`, error);
+      console.error(`[endpoint ${name}]`, loggable(error));
       return fail(500, "INTERNAL", "Error interno");
     }
   };

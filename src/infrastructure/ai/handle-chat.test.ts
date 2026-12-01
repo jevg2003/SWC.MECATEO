@@ -51,6 +51,11 @@ function makeDeps(model = textModel()): ChatDeps & { model: MockLanguageModelV4 
 const lastPrompt = (model: MockLanguageModelV4) => JSON.stringify(model.doStreamCalls[0].prompt);
 
 describe("handleChat", () => {
+  it("refuses a question longer than the box accepts", async () => {
+    const response = await handleChat(post({ messages: [userMessage("a".repeat(2001))], mode: "page" }), makeDeps());
+    expect(response.status).toBe(413);
+  });
+
   it("streams the model answer", async () => {
     const deps = makeDeps();
     const response = await handleChat(post({ messages: [userMessage("hola")], mode: "page" }), deps);

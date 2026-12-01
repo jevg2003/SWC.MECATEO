@@ -178,11 +178,11 @@ function calibrationGap(items: readonly Forecast[]): number {
 }
 
 /** The four criteria of DEC-01.5. "Sell today" is worth 0, so the rule's gain must not be negative. */
-export function judge(forecasts: readonly Forecast[]) {
+export function judge(forecasts: readonly Forecast[], neutralHigh: number = NEUTRAL_ZONE[1]) {
   const brierSkill = skillOf(forecasts);
   const ciLow = skillLowerBound(forecasts);
   const maxCalibrationGap = calibrationGap(forecasts);
-  const economicCopCarga = Math.round(forecasts.reduce((sum, f) => sum + (f.p > NEUTRAL_ZONE[1] ? f.gain : 0), 0));
+  const economicCopCarga = Math.round(forecasts.reduce((sum, f) => sum + (f.p > neutralHigh ? f.gain : 0), 0));
   const checks = {
     skill: brierSkill > 0 && ciLow > 0,
     events: forecasts.length >= ACCEPTANCE.minEvents,

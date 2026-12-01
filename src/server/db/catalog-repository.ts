@@ -3,8 +3,9 @@ import type { Catalog } from "@/contracts/catalog";
 import type { CompanyId } from "@/contracts/shared/company";
 import { AppError } from "@/contracts/shared/errors";
 import type { YieldRow } from "@/core/catalog/yield-table";
+import { UNIT_CATALOG_CODE, UNITS } from "@/core/operations/import-row";
 import type { Db } from "./client";
-import { coffeeType, unit, yieldTableRow } from "./schema";
+import { coffeeType, operation, unit, yieldTableRow } from "./schema";
 import { authorFor } from "./settings-repository";
 
 /** Turns the expected Postgres constraint errors into a business error; anything else is rethrown. */
@@ -46,6 +47,8 @@ export async function getCompanyCatalog(db: Db, companyId: CompanyId) {
   return { ...catalog, yieldTable: catalog.yieldTable && { ...catalog.yieldTable, editedBy: author(catalog.yieldTable.editedBy) } };
 }
 
+const UNIT_IN_USE = "La unidad está en uso: desactívela en lugar de eliminarla";
+
 export async function createCoffeeType(db: Db, input: { code: string; name: string; cupScore?: string | null }): Promise<void> {
   await translate(db.insert(coffeeType).values(input), { "23505": "Ya existe un tipo de café con ese código" });
 }
@@ -73,7 +76,12 @@ export async function updateUnit(db: Db, input: { code: string; name: string; ac
 }
 
 export async function deleteUnit(db: Db, code: string): Promise<void> {
-  found(await translate(db.delete(unit).where(eq(unit.code, code)).returning(), { "23503": "La unidad está en uso: desactívela en lugar de eliminarla" }));
+  // Operations store the unit as KG, CARGA..., not the catalog code, so no foreign key protects it.
+  const used = UNITS.find((name) => UNIT_CATALOG_CODE[name] === code);
+  if (used && (await db.select({ id: operation.id }).from(operation).where(eq(operation.unit, used)).limit(1)).length > 0) {
+    throw new AppError("CONFLICT", UNIT_IN_USE);
+  }
+  found(await translate(db.delete(unit).where(eq(unit.code, code)).returning(), { "23503": UNIT_IN_USE }));
 }
 
 /** Inserts a whole new version. Must run inside a transaction: the lock serialises concurrent saves. */

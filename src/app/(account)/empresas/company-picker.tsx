@@ -87,7 +87,7 @@ export function CompanyPicker() {
                     aria-label={`Abrir ${company.displayName}`}
                     disabled={open.isPending}
                     onClick={() => open.mutate(company.id)}
-                    className="outline-none after:absolute after:inset-0 after:content-['']"
+                    className="text-left outline-none after:absolute after:inset-0 after:content-['']"
                   >
                     {company.displayName}
                   </button>

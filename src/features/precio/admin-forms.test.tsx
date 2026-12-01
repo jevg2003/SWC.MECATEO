@@ -4,7 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_COST_STRUCTURE } from "@/core/pricing/cost-structure";
+import { DEFAULT_COST_STRUCTURE } from "@/core/pricing/default-cost-structure";
 
 const postPreview = vi.fn();
 const postCosts = vi.fn();

@@ -12,13 +12,16 @@ export async function insertQuote(db: Db, values: NewQuote): Promise<Quote> {
   return row;
 }
 
+/** Serialises writers of one quote until commit; take it before deciding from what is already stored. */
+export const lockQuote = (db: Db, indicator: Indicator, valueDate: string) => db.execute(sql`select pg_advisory_xact_lock(hashtext(${`quote:${indicator}:${valueDate}`}))`);
+
 /**
  * Saves a quote for (indicator, value_date): the same value as the latest version adds nothing;
  * a different value adds the next version (version 1 is never modified). Call it inside a
  * transaction: the advisory lock serialises concurrent saves of the same key until commit.
  */
 export async function saveQuoteVersion(db: Db, values: Omit<NewQuote, "version">): Promise<{ quote: Quote; created: boolean }> {
-  await db.execute(sql`select pg_advisory_xact_lock(hashtext(${`quote:${values.indicator}:${values.valueDate}`}))`);
+  await lockQuote(db, values.indicator, values.valueDate);
   const [latest] = await db
     .select({ row: quote, same: sql<boolean>`${quote.value} = ${values.value}::numeric` })
     .from(quote)

@@ -5,7 +5,7 @@ import { DefaultChatTransport, type UIMessage } from "ai";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import type { PageContext } from "@/infrastructure/ai/page-context";
 import { useChatStore, type ChatMode } from "@/stores/chat.store";
-import { createChatFetch } from "./chat-fetch";
+import { createChatFetch, historyToSend } from "./chat-fetch";
 
 /** What the screen currently showing a conversation tells the runtime at send time. */
 export interface ChatBinding {
@@ -45,13 +45,19 @@ export function createChatRuntime(): ChatRuntime {
         api: API,
         fetch: chatFetch,
         // Read at send time, so the current screen is always used. The company and the role come from the server.
-        body: () => {
+        prepareSendMessagesRequest: ({ id: chatId, messages, trigger, messageId }) => {
           const binding = bindings.get(id);
           const mode = binding?.mode ?? "page";
           return {
-            mode,
-            pageContext: mode === "sheet" ? (binding?.getPageContext() ?? undefined) : undefined,
-            webSearch: useChatStore.getState().webSearch,
+            body: {
+              id: chatId,
+              trigger,
+              messageId,
+              messages: historyToSend(messages),
+              mode,
+              pageContext: mode === "sheet" ? (binding?.getPageContext() ?? undefined) : undefined,
+              webSearch: useChatStore.getState().webSearch,
+            },
           };
         },
       }),

@@ -13,6 +13,7 @@ describe("AnswerText", () => {
     expect(link).toHaveAttribute("href", "https://www.datos.gov.co/resource/jbjy-vk9h");
     expect(link).toHaveAttribute("rel", "noopener noreferrer nofollow");
     expect(link).toHaveAttribute("target", "_blank");
+    expect(screen.getByText("(www.datos.gov.co)")).toBeInTheDocument();
   });
 
   it("never turns a javascript: link into a link", () => {

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { AppError, type ErrorCode } from "@/contracts/shared/errors";
 import { resolveActor, type Actor, type FindUserByEmail, type Role } from "../context";
 import { getEnv, type Env } from "../env";
+import { loggable } from "../log-error";
 import { isAllowedOrigin } from "./origin";
 
 export interface EndpointSpec<I extends z.ZodType, O extends Partial<Record<Role, z.ZodType>>> {
@@ -70,7 +71,7 @@ export function defineEndpoint<I extends z.ZodType, O extends Partial<Record<Rol
         const detail = error.detail && role === "ADMIN" ? { detail: error.detail } : undefined;
         return fail(ERROR_STATUS[error.code], error.code, error.message, detail);
       }
-      console.error(`[endpoint ${spec.name}]`, error);
+      console.error(`[endpoint ${spec.name}]`, loggable(error));
       return fail(500, "INTERNAL", "Error interno");
     }
   };

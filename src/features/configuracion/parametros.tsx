@@ -98,23 +98,14 @@ export function SettingsForms({ snapshot, persist }: { snapshot: SettingsSnapsho
       <SettingForm
         settingKey="alerts.thresholds"
         title={TITLES["alerts.thresholds"]!}
-        description="Horizonte por defecto y zona neutra de las probabilidades."
+        description="Zona neutra: entre estos dos valores no se da señal."
         persist={persist}
-        saved={{ horizon: String(alerts.defaultHorizonDays), low: String(alerts.neutralZoneLow), high: String(alerts.neutralZoneHigh) }}
+        saved={{ low: String(alerts.neutralZoneLow), high: String(alerts.neutralZoneHigh) }}
         fields={[
-          {
-            name: "horizon",
-            path: "defaultHorizonDays",
-            label: "Horizonte por defecto",
-            options: [
-              { value: "30", label: "30 días" },
-              { value: "60", label: "60 días" },
-            ],
-          },
           { name: "low", path: "neutralZoneLow", label: "Zona neutra desde (0 a 1)", numeric: { decimals: 2 } },
           { name: "high", path: "neutralZoneHigh", label: "Zona neutra hasta (0 a 1)", numeric: { decimals: 2 } },
         ]}
-        toValue={(v) => ({ defaultHorizonDays: number(v.horizon!), neutralZoneLow: number(v.low!), neutralZoneHigh: number(v.high!) })}
+        toValue={(v) => ({ neutralZoneLow: number(v.low!), neutralZoneHigh: number(v.high!) })}
       />
       <SettingForm
         settingKey="yield.base"

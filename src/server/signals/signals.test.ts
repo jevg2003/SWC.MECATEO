@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { alertsOutput } from "@/contracts/alerts";
 import { addDaysToKey } from "@/core/time/bogota";
 import { company, quote } from "../db/schema";
+import { insertSetting } from "../db/settings-repository";
 import type { Db } from "../db/client";
 import { hasTestDb, initialCompanyId, useTestDb } from "../db/test-db";
 import { listAlerts, markSeen } from "./alerts";
@@ -76,6 +77,12 @@ describe.skipIf(!hasTestDb)("signals (Postgres, fixed clock)", () => {
       expect(month).toMatchObject({ horizonDays: 30, outcome: "KEEP", noSignalReason: null });
       expect(month!.statement).toMatch(/^Históricamente, en \d+ de cada \d+ casos parecidos \(del .+ al .+\) el precio subió a 30 días\.$/);
       expect(month!.backtestText).toMatch(/^Backtest .+ \(\d+ casos\): siguiendo esta regla habría ganado .+ COP\/carga/);
+
+      // The company's own neutral zone decides whether the same probability may speak.
+      await db.delete(alert);
+      await insertSetting(db, own, "alerts.thresholds", { neutralZoneLow: 0, neutralZoneHigh: 1 }, "a@x.co");
+      await evaluateSignals(db, monday);
+      expect((await db.select().from(alert).orderBy(alert.horizonDays))[0]).toMatchObject({ horizonDays: 30, noSignalReason: "NEUTRAL_ZONE" });
     }));
 
   it("splits current and expired, and 'seen' lowers the count only for that user", () =>

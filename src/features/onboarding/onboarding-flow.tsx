@@ -147,7 +147,18 @@ export function OnboardingFlow({ askAboutDraft }: { askAboutDraft: boolean }) {
           )}
         </div>
 
-        {draft.stage === "seed" && <SeedForm key="seed" seed={draft.seed} busy={thinking} onSubmit={flow.submitSeed} />}
+        {draft.stage === "seed" && (
+          <SeedForm
+            key="seed"
+            seed={draft.seed}
+            busy={thinking}
+            // What is typed now is not "a draft left from before": without this, ?nueva=1 asks about it right after.
+            onSubmit={(seed) => {
+              setResolved(true);
+              flow.submitSeed(seed);
+            }}
+          />
+        )}
 
         {waitingForAi && <FormSkeleton phases={THINKING_PHASES} />}
 

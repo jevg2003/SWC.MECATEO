@@ -84,6 +84,8 @@ export async function importPreview(db: Db, file: File, actor: Actor): Promise<I
     reported.push({ row: source.row, status: "valid", issues: [], warnings: resolution.warnings });
   }
 
+  // Each upload sweeps the old ones: no cron for a table only uploads grow.
+  await repo.purgeExpiredBatches(db, actor.companyId);
   const expiresAt = new Date(Date.now() + PREVIEW_TTL_MS);
   const batchId = await repo.insertImportBatch(db, actor.companyId, {
     createdBy: actor.email,

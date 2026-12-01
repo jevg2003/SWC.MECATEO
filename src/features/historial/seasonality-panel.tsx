@@ -9,8 +9,8 @@ export function HarvestLegend({ seasons }: { seasons: HarvestSeason[] }) {
   return (
     <ul className="flex flex-col gap-1 text-xs text-muted-foreground">
       {seasons.map((row) => (
-        <li key={`${row.calendar}:${row.season}`} className="flex flex-wrap items-center gap-1">
-          <span aria-hidden className="inline-block size-3 rounded-sm" style={{ background: SEASON_COLORS[row.season], opacity: 0.4 }} />
+        <li key={`${row.calendar}:${row.season}`}>
+          <span aria-hidden className="mr-1 inline-block size-3 rounded-sm align-middle" style={{ background: SEASON_COLORS[row.season], opacity: 0.4 }} />
           {CALENDARS[row.calendar]}, {SEASONS[row.season].toLowerCase()}: {monthName(row.monthStart)} a {monthName(row.monthEnd)}
           {row.toValidate && " (a validar)"}. Fuente:{" "}
           <a href={row.sourceUrl} target="_blank" rel="noreferrer" className="underline">

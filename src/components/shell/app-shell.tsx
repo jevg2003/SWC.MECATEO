@@ -156,7 +156,8 @@ export function AppShell({ children, role }: Props) {
         </header>
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto px-4 pt-4 pb-3 md:px-6 lg:overflow-y-hidden print:overflow-visible">
-          <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+          {/* Below lg the wrapper grows with the page, or the footer lies on top of it; the chat keeps its own scroll. */}
+          <div className={`flex flex-1 flex-col ${pathname === "/asistente" ? "min-h-0" : "lg:min-h-0"}`}>{children}</div>
           <footer className="shrink-0 text-xs text-muted-foreground print:hidden">
             <p>
               {APP_NAME}: herramienta independiente, sin aval de las entidades que publican los datos.{" "}

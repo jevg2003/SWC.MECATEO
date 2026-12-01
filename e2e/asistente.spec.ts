@@ -33,3 +33,13 @@ test("streams the answer, sends no company and keeps the chat in the history", a
   await history.getByText(QUESTION).click();
   await expect(log.getByText(ANSWER)).toBeVisible();
 });
+
+test("without an AI key it says it is not configured", async ({ page }) => {
+  // Calls the real /api/chat: only with a server that has no key, so no provider is ever reached.
+  test.skip(!process.env.E2E_NO_AI_KEY, "Set E2E_NO_AI_KEY with a dev server without an AI key");
+  await page.goto("/asistente");
+  await page.getByRole("button", { name: QUESTION }).click();
+  const alert = page.getByRole("log", { name: "Conversación con el asistente" }).getByRole("alert");
+  await expect(alert).toContainText("Asistente no disponible");
+  await expect(alert).toContainText("no está configurado");
+});

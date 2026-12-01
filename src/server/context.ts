@@ -30,8 +30,8 @@ export interface Actor extends Membership {
 }
 
 export interface Denial {
-  status: 401 | 403 | 409;
-  code: "UNAUTHENTICATED" | "PENDING_REGISTRATION" | "FORBIDDEN" | "COMPANY_REQUIRED" | "COMPANY_CHANGED";
+  status: 401 | 403 | 409 | 429;
+  code: "UNAUTHENTICATED" | "PENDING_REGISTRATION" | "FORBIDDEN" | "COMPANY_REQUIRED" | "COMPANY_CHANGED" | "RATE_LIMITED";
   message: string;
 }
 export type ActorResult = { type: "denied"; denial: Denial } | { type: "actor"; actor: Actor };

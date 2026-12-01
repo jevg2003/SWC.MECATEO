@@ -10,13 +10,13 @@ import {
   type UIMessage,
 } from "ai";
 import { z } from "zod";
+import { MAX_MESSAGES, MESSAGE_MAX } from "@/contracts/shared/chat";
 import { bogotaDateKey } from "@/core/time/bogota";
 import type { Actor, ActorResult } from "@/server/context";
 import { fitsPageContextBudget, pageContextSchema, type PageContext } from "./page-context";
 import { buildSystemPrompt, type PromptCompany } from "./system-prompt";
 
-/** Messages sent to the model: older turns are dropped. */
-export const MAX_MESSAGES = 40;
+export { MAX_MESSAGES };
 /** Tool-call rounds per answer. */
 export const MAX_STEPS = 6;
 /** Whole request body budget (bytes). */
@@ -162,6 +162,9 @@ export async function handleChat(request: Request, deps: ChatDeps): Promise<Resp
   let recent = textOnly(messages).slice(-MAX_MESSAGES);
   while (recent.length > 0 && recent[0].role !== "user") recent = recent.slice(1);
   if (recent.length === 0) return json(400, "La solicitud no es válida.");
+
+  const question = recent.findLast((message) => message.role === "user")!;
+  if (question.parts.reduce((length, part) => length + part.text.length, 0) > MESSAGE_MAX) return json(413, "El mensaje es demasiado largo.");
 
   const company = await deps.company(actor);
   const today = bogotaDateKey(new Date());

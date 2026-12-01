@@ -12,7 +12,7 @@ import type { Db } from "../db/client";
 import { auditLog } from "../db/schema";
 import { insertContract, insertCosts, latestContracts, latestCosts, latestQuoteDay } from "./repository";
 import { pmpResult } from "./schema";
-import { computeFor, computeSnapshot, loadPricingData, lowestOf, referenceCandidates } from "./snapshot";
+import { computeFor, computeSnapshot, loadPricingData, lowestOf, publishBands, referenceCandidates } from "./snapshot";
 
 const LABELS: Record<MissingInput, string> = {
   fncFr94: "precio FNC",
@@ -42,7 +42,10 @@ export async function previewContract(db: Db, companyId: CompanyId, contract: Sa
 
 async function recompute(db: Db, companyId: CompanyId, now: Date) {
   const day = await latestQuoteDay(db, bogotaDateKey(now));
-  if (day) await computeSnapshot(db, companyId, day);
+  if (!day) return;
+  await computeSnapshot(db, companyId, day);
+  // A contract or cost completed after 17:00 would otherwise wait for a job nobody sends; no-op earlier in the day.
+  await publishBands(db, companyId, day, now);
 }
 
 /** Must run inside a transaction. A contract with a missing input is never activated (F4-2). */

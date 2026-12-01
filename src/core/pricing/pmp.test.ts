@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { CoffeeUnitConverter, UnitError } from "../catalog/converter";
 import { SEED_YIELD_ROWS } from "../catalog/yield-table";
 import { bandLow, toBand, trafficLight } from "./band";
-import { costStructureSchema, DEFAULT_COST_STRUCTURE } from "./cost-structure";
+import { costStructureSchema } from "./cost-structure";
+import { DEFAULT_COST_STRUCTURE } from "./default-cost-structure";
 import { computeMaxPayablePrice, type PriceInput } from "./pmp";
 import { saleContractSchema } from "./sale-contract";
 

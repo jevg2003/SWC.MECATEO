@@ -41,7 +41,8 @@ export default function AdminView() {
       {setup.data && (
         <>
           <ContractForm contracts={setup.data.contracts} companyCosts={setup.data.costs.value} />
-          <CostsForm key={setup.data.costs.version} costs={setup.data.costs} />
+          {/* No key by version: remounting would erase the "Costos guardados" answer. */}
+          <CostsForm costs={setup.data.costs} />
         </>
       )}
     </div>

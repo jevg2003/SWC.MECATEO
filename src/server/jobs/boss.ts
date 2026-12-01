@@ -1,6 +1,7 @@
 import { PgBoss } from "pg-boss";
 import { getEnv } from "../env";
 import { JOBS_TZ, registerJobs } from "./queues";
+import { loggable } from "../log-error";
 
 export { JOBS_TZ };
 
@@ -17,7 +18,7 @@ export const HEARTBEAT_QUEUE = "probe.heartbeat";
  */
 export async function startBoss(connectionString: string): Promise<PgBoss> {
   const boss = new PgBoss(connectionString);
-  boss.on("error", (error) => console.error("[jobs] pg-boss error", error));
+  boss.on("error", (error) => console.error("[jobs] pg-boss error", loggable(error)));
   await boss.start();
   console.log("[jobs] pg-boss started");
   await registerJobs(boss);

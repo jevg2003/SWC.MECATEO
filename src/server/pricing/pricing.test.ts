@@ -89,6 +89,16 @@ describe.skipIf(!hasTestDb)("pricing (Postgres, fixed clock)", () => {
       expect((stored.find((r) => r.contractVersion === 1)!.result as { pmp: string }).pmp).toBe("1920819");
     }));
 
+  it("publishes the day's band when a contract is activated after 17:00, and not before", () =>
+    rollback(async (tx) => {
+      await setup(tx, { contracts: [] });
+      expect(await runBandJob(tx.db, null, at("17:00"))).toEqual({ published: 0 });
+      await saveContract(tx.db, company, { contract: nationalContract }, ACTOR, at("16:00"));
+      expect(await bands(tx)).toEqual([]);
+      await saveContract(tx.db, company, { contract: intlContract }, ACTOR, at("17:30"));
+      expect((await bands(tx)).map((b) => [b.fr, b.status])).toEqual([[94, "OK"]]);
+    }));
+
   it("does not activate a contract with a missing input; the Administrator sees what is missing", () =>
     rollback(async (tx) => {
       await setup(tx, { trm: null });

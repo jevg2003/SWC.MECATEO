@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import type { CompanyId } from "@/contracts/shared/company";
 import type { Db } from "./client";
 import { auditLog, importBatch, operation } from "./schema";
@@ -75,6 +75,11 @@ export async function insertOperationAudit(
 export async function insertImportBatch(db: Db, companyId: CompanyId, batch: Omit<typeof importBatch.$inferInsert, "companyId">): Promise<string> {
   const [row] = await db.insert(importBatch).values({ ...batch, companyId }).returning({ id: importBatch.id });
   return row.id;
+}
+
+/** Previews nobody confirmed, a day after they expired. Confirmed ones stay: their operations point at them. */
+export async function purgeExpiredBatches(db: Db, companyId: CompanyId): Promise<void> {
+  await db.delete(importBatch).where(and(eq(importBatch.companyId, companyId), isNull(importBatch.confirmedAt), lt(importBatch.expiresAt, sql`now() - interval '1 day'`)));
 }
 
 /** Locks the batch so two confirmations run one after the other. */

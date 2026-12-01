@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { safeHttpUrl } from "@/lib/safe-url";
 
 const INLINE = /\[([^\]\n]{1,200})\]\(([^)\s]{1,500})\)|\*\*([^*\n]{1,200})\*\*|(https?:\/\/[^\s<>()]{1,500})/g;
@@ -27,7 +27,16 @@ function inline(text: string): ReactNode[] {
     const [whole, label, target, bold, bare] = match;
     if (label !== undefined) {
       const href = safeHttpUrl(target);
-      nodes.push(href ? <ExternalLink key={index} href={href}>{label}</ExternalLink> : whole);
+      // The label is the model's own text: the host says where the link really goes.
+      nodes.push(
+        href ? (
+          <Fragment key={index}>
+            <ExternalLink href={href}>{label}</ExternalLink> <span className="text-muted-foreground">({new URL(href).hostname})</span>
+          </Fragment>
+        ) : (
+          whole
+        ),
+      );
     } else if (bold !== undefined) {
       nodes.push(<strong key={index}>{bold}</strong>);
     } else if (bare !== undefined) {
