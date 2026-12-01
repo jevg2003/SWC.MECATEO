@@ -57,6 +57,8 @@ export function evidenceNumbers(evidence: readonly string[]): number[] {
     for (const match of piece.replace(LINK, " ").matchAll(/-?\d[\d.,]*\d|\d/g)) {
       const parsed = parseNumber(match[0]);
       if (parsed) numbers.push(parsed.value);
+      // JSON writes decimals with a point: "0.125" is a decimal there, not 125, so keep both readings.
+      if (/^\d{1,3}\.\d{3}$/.test(match[0])) numbers.push(Number(match[0]));
     }
   }
   return numbers;

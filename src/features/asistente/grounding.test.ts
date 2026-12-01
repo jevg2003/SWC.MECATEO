@@ -48,6 +48,11 @@ describe("checkGrounding", () => {
     expect(checkGrounding("El FNC ronda los 2,5 millones.", [tool]).ungrounded).toEqual(["2,5 millones"]);
   });
 
+  it("reads a three-decimal JSON value as a decimal as well as a thousands number", () => {
+    const json = JSON.stringify({ data: { rate: "0.125", trm: 3.912 } });
+    expect(checkGrounding("La tasa es 0,125 y la TRM 3,912.", [json]).ungrounded).toEqual([]);
+  });
+
   it("counts what the person wrote or attached as evidence", () => {
     expect(checkGrounding("Su contrato fija 26,5 USc/lb.", ["Diferencial pactado: 26,5 USc/lb"]).ungrounded).toEqual([]);
   });

@@ -114,11 +114,11 @@ export function ChatMessage({ message, canRegenerate, streaming, feedback, evide
         <AssistantParts message={message} />
         {check && check.ungrounded.length > 0 && (
           <p role="note" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-[13px] text-warning-foreground">
-            <strong className="font-semibold">Verifique estas cifras:</strong> {check.ungrounded.join(", ")}. No salen de ninguna consulta de esta respuesta; pueden ser cálculos del asistente.
+            <strong className="font-semibold">Verifique estas cifras:</strong> {check.ungrounded.join(", ")}. No aparecen en las consultas ni en los archivos de esta conversación; pueden ser cálculos del asistente o datos de la pantalla.
           </p>
         )}
         {check && check.checked > 0 && check.ungrounded.length === 0 && (
-          <p className="text-xs text-muted-foreground">Cifras verificadas con las consultas de esta respuesta.</p>
+          <p className="text-xs text-muted-foreground">Cada cifra aparece en las consultas o archivos de esta conversación. Verifique que sea la que corresponde.</p>
         )}
         {text && !streaming && usedBackupProvider(message) && (
           <p className="text-xs text-muted-foreground">Respondió con OpenRouter (respaldo): sin búsqueda en internet.</p>
