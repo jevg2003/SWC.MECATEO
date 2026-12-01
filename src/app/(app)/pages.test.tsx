@@ -21,8 +21,7 @@ vi.mock("@/features/configuracion/usuarios/usuarios-tab", () => ({ UsuariosTab: 
 vi.mock("@/features/acerca/acerca-view", () => ({ AcercaView: stub("acerca") }));
 
 import { ConfiguracionTabs as ConfiguracionPage } from "./configuracion/configuracion-tabs";
-import NoticiasPage from "./noticias/page";
-import ResumenPage from "./resumen/page";
+import EntornoPage from "./entorno/page";
 
 const tabNames = () => screen.getAllByRole("tab").map((tab) => tab.textContent);
 
@@ -32,16 +31,10 @@ describe("pages with tabs", () => {
   });
   afterEach(cleanup);
 
-  it("Resumen: Radar, Avisos, Línea de tiempo", () => {
-    render(<ResumenPage />);
-    expect(tabNames()).toEqual(["Radar", "Avisos", "Línea de tiempo"]);
+  it("Avisos y noticias: Sin revisar, Avisos, Noticias, Línea de tiempo", () => {
+    render(<EntornoPage />);
+    expect(tabNames()).toEqual(["Sin revisar", "Avisos", "Noticias", "Línea de tiempo"]);
     expect(screen.getByText("vista radar")).toBeInTheDocument();
-  });
-
-  it("Noticias: a single section shows no tab bar, only its content", () => {
-    render(<NoticiasPage />);
-    expect(screen.queryAllByRole("tab")).toHaveLength(0);
-    expect(screen.getByText("vista noticias")).toBeInTheDocument();
   });
 
   it("Configuración: Reglas y preferencias, Usuarios, Documentos, Fuentes, Acerca", () => {

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import type { CSSProperties, ReactNode } from "react";
 import type { Role } from "@/core/access/role";
 import { APP_NAME, BRAND_HREF, HOME_HREF, isNavActive, navFor, navTitle } from "./nav";
+import { useAlertsStore } from "@/stores/alerts.store";
 import { SwcSymbol } from "@/components/brand/swc-logo";
 import { useActiveCompany } from "./company-context";
 import { CompanySwitcher } from "./company-switcher";
@@ -29,6 +30,7 @@ import {
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
@@ -50,6 +52,8 @@ function Logo() {
     </Link>
   );
 }
+
+const ENTORNO_HREF = "/entorno";
 
 const ROLE_LABEL: Record<Role, string> = { ADMIN: "Administrador", USER: "Usuario" };
 
@@ -84,6 +88,7 @@ export function AppShell({ children, role }: Props) {
   const title = navTitle(pathname);
   const menu = navFor(role);
   const company = useActiveCompany();
+  const newAvisos = useAlertsStore((state) => state.alerts.filter((alert) => alert.state === "new").length);
 
   return (
     <PageContextProvider>
@@ -100,20 +105,28 @@ export function AppShell({ children, role }: Props) {
         </SidebarHeader>
 
         <SidebarContent>
-          <SidebarGroup>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {menu.main.map(({ href, label, icon: Icon }) => (
-                  <SidebarMenuItem key={href}>
-                    <SidebarMenuButton isActive={isNavActive(pathname, href)} tooltip={label} aria-label={label} className={NAV_ITEM} render={<Link href={href} />}>
-                      <Icon aria-hidden="true" />
-                      <span className="group-data-[collapsible=icon]:sr-only">{label}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
+          {menu.groups.map((group) => (
+            <SidebarGroup key={group.label} className="py-1">
+              <SidebarGroupLabel className="h-6 text-xs font-medium tracking-[0.04em] uppercase">{group.label}</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {group.items.map(({ href, label, icon: Icon }) => (
+                    <SidebarMenuItem key={href}>
+                      <SidebarMenuButton isActive={isNavActive(pathname, href)} tooltip={label} aria-label={href === ENTORNO_HREF && newAvisos > 0 ? `${label}, ${newAvisos} avisos nuevos` : label} className={NAV_ITEM} render={<Link href={href} />}>
+                        <Icon aria-hidden="true" />
+                        <span className="group-data-[collapsible=icon]:sr-only">{label}</span>
+                        {href === ENTORNO_HREF && newAvisos > 0 && (
+                          <span aria-hidden="true" className="ml-auto min-w-5 rounded-full bg-destructive px-1.5 text-center text-xs font-medium text-solid-foreground group-data-[collapsible=icon]:hidden">
+                            {newAvisos}
+                          </span>
+                        )}
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          ))}
         </SidebarContent>
 
         <SidebarFooter className="gap-1 border-t border-sidebar-border px-3 py-2.5">

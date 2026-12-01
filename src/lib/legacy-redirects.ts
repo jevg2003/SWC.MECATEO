@@ -11,8 +11,13 @@ export interface LegacyRedirect {
 const redirect = (source: string, destination: string): LegacyRedirect => ({ source, destination, permanent: true });
 
 export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
-  redirect("/senales", "/resumen?tab=avisos"),
-  redirect("/linea-de-tiempo", "/resumen?tab=linea-de-tiempo"),
+  // Routes of the 17-item navigation, one hop to where they live now.
+  redirect("/senales", "/entorno?tab=avisos"),
+  redirect("/linea-de-tiempo", "/entorno?tab=linea-de-tiempo"),
+  // Pages merged by the redesign. A `?tab=` of the request is passed through by Next, and the tab names did not change.
+  redirect("/resumen", "/entorno"),
+  redirect("/noticias", "/entorno?tab=noticias"),
+  redirect("/historial", "/mercado?tab=historico"),
   redirect("/seguimiento", "/configuracion?tab=reglas"),
   redirect("/preferencias", "/configuracion?tab=reglas"),
   redirect("/fuentes", "/configuracion?tab=fuentes"),

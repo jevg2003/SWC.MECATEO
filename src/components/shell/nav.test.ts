@@ -1,20 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { APP_NAME, BRAND_HREF, CONFIG_ITEM, HOME_HREF, NAV, isNavActive, navFor, navTitle } from "./nav";
+import { APP_NAME, BRAND_HREF, CONFIG_ITEM, HOME_HREF, NAV, NAV_GROUPS, isNavActive, navFor, navTitle } from "./nav";
 
 const labels = (items: readonly { label: string }[]) => items.map((item) => item.label);
 
 describe("shell navigation", () => {
-  it("has the main items in order, Mercado first", () => {
-    expect(NAV.map((item) => [item.label, item.href])).toEqual([
-      ["Mercado", "/mercado"],
-      ["Historial", "/historial"],
-      ["Operaciones", "/operaciones"],
-      ["Precio máximo", "/precio"],
-      ["Competencia", "/competencia"],
-      ["Resumen", "/resumen"],
-      ["Noticias", "/noticias"],
-      ["Asistente", "/asistente"],
+  it("has five destinations in three groups, Mercado first", () => {
+    expect(NAV_GROUPS.map((group) => [group.label, labels(group.items)])).toEqual([
+      ["Decidir", ["Mercado", "Precio máximo"]],
+      ["Registrar", ["Operaciones", "Competencia"]],
+      ["Entorno", ["Avisos y noticias"]],
     ]);
+    expect(NAV.map((item) => item.href)).toEqual(["/mercado", "/precio", "/operaciones", "/competencia", "/entorno"]);
   });
 
   it("puts Configuración apart, in the footer", () => {
@@ -22,18 +18,17 @@ describe("shell navigation", () => {
     expect(NAV.some((item) => item.href === CONFIG_ITEM.href)).toBe(false);
   });
 
-  it("shows Configuración and every main item to the Administrator", () => {
+  it("shows Configuración and every group to the Administrator", () => {
     const menu = navFor("ADMIN");
-    expect(labels(menu.main)).toEqual(["Mercado", "Historial", "Operaciones", "Precio máximo", "Competencia", "Resumen", "Noticias", "Asistente"]);
+    expect(menu.groups).toHaveLength(3);
     expect(labels(menu.footer)).toEqual(["Configuración"]);
   });
 
-  it("hides Configuración and Costos from the User", () => {
+  it("hides Configuración from the User", () => {
     const menu = navFor("USER");
-    const all = labels([...menu.main, ...menu.footer]);
-    expect(all).toEqual(["Mercado", "Historial", "Operaciones", "Precio máximo", "Competencia", "Resumen", "Noticias", "Asistente"]);
+    const all = labels([...menu.groups.flatMap((group) => group.items), ...menu.footer]);
+    expect(all).toEqual(["Mercado", "Precio máximo", "Operaciones", "Competencia", "Avisos y noticias"]);
     expect(all).not.toContain("Configuración");
-    expect(all).not.toContain("Costos");
   });
 
   it("marks an item active on its path only", () => {
@@ -48,6 +43,7 @@ describe("shell navigation", () => {
 
   it("derives the page title from the pathname", () => {
     expect(navTitle("/mercado")).toBe("Mercado");
+    expect(navTitle("/entorno")).toBe("Avisos y noticias");
     expect(navTitle("/configuracion")).toBe("Configuración");
     expect(navTitle("/unknown")).toBe(APP_NAME);
   });
