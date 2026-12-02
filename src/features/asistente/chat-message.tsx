@@ -10,6 +10,7 @@ import type { Feedback } from "@/stores/chat.store";
 import { AnswerText } from "./answer-text";
 import { checkGrounding } from "./grounding";
 import { ProposalCard, proposalOf } from "./proposal-card";
+import { visualOf } from "./visuals";
 import { isToolPart, ToolTrace, type ToolPart } from "./tool-trace";
 
 /** Set by `/api/chat` on each answer: which provider wrote it, and whether it was the backup one. */
@@ -77,6 +78,10 @@ function AssistantParts({ message }: { message: UIMessage }) {
     if (isToolPart(part) && part.state === "output-available" && getToolName(part).startsWith("propose_")) {
       const proposal = proposalOf(part.output);
       if (proposal) blocks.push(<ProposalCard key={`proposal-${part.toolCallId}`} proposal={proposal} />);
+    } else if (isToolPart(part) && part.state === "output-available") {
+      // Data the assistant queried is drawn as a component (chart, band, prices, table) from the tool result itself.
+      const visual = visualOf(getToolName(part), part.output, part.input);
+      if (visual) blocks.push(<div key={`visual-${part.toolCallId}`}>{visual}</div>);
     } else if (part.type === "text" && part.text.trim()) {
       blocks.push(
         <Bubble key={`text-${index}`} variant="ghost">
