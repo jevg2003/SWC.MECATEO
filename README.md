@@ -1,9 +1,13 @@
 # Smart Work Core: comercializadora de café
 
+[English](./README.en.md) | Español
+
 Herramienta interna para comprar y vender café con datos. Responde primero una pregunta: **¿cuánto le pago hoy al caficultor?**
 Junta el precio interno de la FNC, el cierre del contrato C de Nueva York, la TRM y las noticias del sector, y los convierte en
 un precio máximo pagable y en avisos con reglas visibles. Es multiempresa y tiene dos roles (Administrador y Usuario).
 **Herramienta independiente:** no tiene relación con las entidades que publican los datos.
+
+Nació como un encargo universitario. Jorge Velásquez ([@jevg2003](https://github.com/jevg2003)) creó el repositorio inicial y Nicolas Arbelaez diseñó y desarrolló la aplicación. La arquitectura está en [docs/architecture.md](docs/architecture.md).
 
 ## Qué hace hoy
 
