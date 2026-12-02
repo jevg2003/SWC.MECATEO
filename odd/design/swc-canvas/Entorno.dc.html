@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Avisos y noticias</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+body{margin:0;font-family:'Geist',system-ui,sans-serif;background:#f6f1e7;color:#231a14;font-size:14px;line-height:1.45}
+*{box-sizing:border-box}
+a{color:#1f5a44}a:hover{color:#143f2f}
+.app{display:flex;min-height:100vh}
+.sbw{flex:none;display:flex}
+.col{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 28px;border-bottom:1px solid #e3d9c8;background:#fbf8f1;font-size:13px;color:#6b5f55}
+.top b{color:#231a14;font-weight:500}
+.mn{display:none;width:44px;height:44px;border:0;background:none;align-items:center;justify-content:center;color:#231a14}
+.btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:8px;border:1px solid #d3c7b3;background:#fbf8f1;color:#231a14;font:inherit;font-size:13.5px;font-weight:500;text-decoration:none;cursor:pointer}
+.pg{padding:24px 28px 40px;display:flex;flex-direction:column;gap:18px}
+h1{margin:0;font-size:22px;font-weight:600;letter-spacing:-.01em}
+.d{margin:4px 0 0;color:#6b5f55;font-size:14px;max-width:62ch}
+.tabs{display:flex;gap:4px;border-bottom:1px solid #e3d9c8;overflow-x:auto}
+.tab{padding:9px 12px;font-size:13.5px;color:#6b5f55;text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tab.on{color:#231a14;font-weight:600;border-bottom-color:#1f5a44}
+.st{font-size:15px;font-weight:600;margin:0}
+.sd{font-size:13px;color:#6b5f55;margin:2px 0 0}
+.bd{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:500;background:#eee6d6;color:#3d322a;white-space:nowrap}
+.bd.ok{background:#e8f0d4;color:#44601a}.bd.wa{background:#f7e4bf;color:#6b4210}.bd.if{background:#dcebe0;color:#174634}.bd.er{background:#f8dcd6;color:#8a2620}
+.fl{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:500}
+.in{height:36px;border:1px solid #d3c7b3;border-radius:8px;background:#fbf8f1;padding:0 10px;font:inherit;font-size:14px;color:#231a14}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
+.fb{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:6px}
+.it{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:12px;padding:13px 0;border-top:1px solid #ece3d3;align-items:start}
+.it.sel{background:#eef3e8;margin:0 -10px;padding-left:10px;padding-right:10px}
+.it strong{font-weight:600;font-size:14px}
+.pn{border:1px solid #e3d9c8;border-radius:10px;background:#fbf8f1;padding:18px;display:flex;flex-direction:column;gap:12px}
+.ln{display:flex;justify-content:space-between;font-size:13.5px;padding:6px 0;border-bottom:1px solid #ece3d3}
+@media(max-width:900px){.sbw{display:none}.mn{display:inline-flex}.two{grid-template-columns:minmax(0,1fr)}.pg{padding:16px}.top{padding:0 8px}.it{grid-template-columns:1fr}}
+</style>
+</helmet>
+<div class="app">
+<div class="sbw"><dc-import name="Sidebar" active="entorno" hint-size="240px,100%"></dc-import></div>
+<div class="col">
+<header class="top">
+<div style="display:flex;align-items:center;gap:6px"><button type="button" class="mn" aria-label="Abrir navegación"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span>Smart Work Core</span><span>/</span><span>Su empresa S.A.S.</span><span>/</span><b>Avisos y noticias</b></div>
+<a class="btn" href="#">Asistente</a>
+</header>
+<main class="pg">
+<div><h1>Avisos y noticias</h1><p class="d">Lo que cambió en el entorno del café y que puede afectar sus precios: avisos generados con sus reglas y titulares de medios colombianos.</p></div>
+<div class="tabs" role="tablist"><a class="tab on" href="#" role="tab" aria-selected="true">Avisos <span class="bd if">3 nuevos</span></a><a class="tab" href="#" role="tab">Noticias</a><a class="tab" href="#" role="tab">Línea de tiempo</a></div>
+<div class="two">
+<section>
+<div class="fb">
+<label class="fl">Estado<select class="in" style="width:170px"><option>Nuevos y revisados</option></select></label>
+<label class="fl">Gravedad<select class="in" style="width:130px"><option>Todas</option></select></label>
+<label class="fl">Tema<select class="in" style="width:150px"><option>Todos</option></select></label>
+<label class="fl">Periodo<select class="in" style="width:130px"><option>7 días</option></select></label>
+</div>
+<div class="it sel"><div><span class="bd er">Alta</span><div class="sd" style="margin-top:4px">01 dic</div></div><div><strong>TRM por encima del umbral de su regla</strong><div class="sd">Tema: TRM · Regla “Umbrales de las reglas”</div></div><span class="bd if">Nuevo</span></div>
+<div class="it"><div><span class="bd wa">Media</span><div class="sd" style="margin-top:4px">30 nov</div></div><div><strong>Cierre del contrato C desactualizado</strong><div class="sd">Tema: Bolsa · Último dato del 28 nov</div></div><span class="bd if">Nuevo</span></div>
+<div class="it"><div><span class="bd">Baja</span><div class="sd" style="margin-top:4px">29 nov</div></div><div><strong>Competidor C sin dato en más de 7 días</strong><div class="sd">Tema: Competencia</div></div><span class="bd if">Nuevo</span></div>
+<div class="it"><div><span class="bd">Baja</span><div class="sd" style="margin-top:4px">27 nov</div></div><div><strong>Cambio en el precio interno FNC</strong><div class="sd">Tema: Precio FNC</div></div><span class="sd">Revisado</span></div>
+</section>
+<aside class="pn" aria-label="Resumen de avisos">
+<div><h2 class="st">Detalle del aviso</h2><p class="sd">TRM por encima del umbral de su regla</p></div>
+<div class="ln"><span>Valor observado</span><strong>3.912,40</strong></div>
+<div class="ln"><span>Umbral de la regla</span><strong>3.900,00</strong></div>
+<div class="ln"><span>Fuente</span><a href="#">Superfinanciera</a></div>
+<div class="sd">Puede ajustar el umbral o apagar esta regla en Configuración.</div>
+<div style="display:flex;gap:8px"><a class="btn" href="#">Marcar como revisado</a><a class="btn" href="#">Ajustar regla</a></div>
+<div style="border-top:1px solid #ece3d3;padding-top:12px"><div class="st" style="font-size:13.5px;margin-bottom:6px">Resumen por tema</div><div class="ln"><span>TRM</span><strong>1</strong></div><div class="ln"><span>Bolsa</span><strong>1</strong></div><div class="ln"><span>Competencia</span><strong>1</strong></div></div>
+</aside>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

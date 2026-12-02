@@ -1,417 +1,307 @@
 import { tool, type ToolSet } from "ai";
+import Decimal from "decimal.js";
 import { z } from "zod";
-import type { CompanyContext } from "@/core/company/context";
-import { DEFAULT_THRESHOLDS } from "@/core/company/defaults";
-import type { CompanyFinancials } from "@/core/domain/company";
-import type { PublicContract } from "@/core/domain/contract";
-import type { Observation } from "@/core/domain/observation";
-import type { Provenance } from "@/core/domain/provenance";
-import type { Result } from "@/core/domain/result";
-import type { RegulationEntry } from "@/core/domain/regulation";
-import type { Clock } from "@/core/ports/clock";
-import type { SourceAdapter } from "@/core/ports/source-adapter";
-import { DEFAULT_SIGNAL_RULES } from "@/core/rules/default-rules";
-import { detectSignals } from "@/core/usecases/detect-signals";
-import type { WorldBankQuery } from "@/infrastructure/sources/world-bank/adapter";
-import { contractExpiry, type ExpiryThresholds } from "@/core/rules/contract-expiry";
-import type { RegulationResponse } from "@/infrastructure/sources/regulation/types";
+import { alertsOutput } from "@/contracts/alerts";
+import { addPriceInput, competitionOutput } from "@/contracts/competition";
+import { historyOutput } from "@/contracts/history";
+import { listOperationsOutput, operationInputSchema, type Operation } from "@/contracts/operations";
+import { bandInput, bandUserOutput } from "@/contracts/pricing";
+import { contractsOutput, pricingDetailOutput } from "@/contracts/pricing-admin";
+import { evidenceSchema, type ProposalKind } from "@/contracts/proposals";
+import { AppError } from "@/contracts/shared/errors";
+import { seasonalityOutput } from "@/contracts/seasonality";
+import { marketIndicatorIdSchema, marketSnapshotOutput, type MarketIndicator, type MarketIndicatorId } from "@/contracts/shared/market";
+import { costStructureSchema } from "@/core/pricing/cost-structure";
+import { saleContractSchema } from "@/core/pricing/sale-contract";
+import { addDaysToKey, bogotaDateKey } from "@/core/time/bogota";
 import type { NewsResponse } from "@/infrastructure/sources/rss/service";
-import type { XmQuery } from "@/infrastructure/sources/xm/adapter";
-import { wrapUntrusted } from "./system-prompt";
-
-export const TRM_SOURCE_URL = "https://www.datos.gov.co/resource/mcec-87by.json";
-
-export interface TrmRow {
-  valor: string;
-  unidad: string;
-  vigenciadesde: string;
-  vigenciahasta: string;
-}
+import type { Actor } from "@/server/context";
+import type { Db } from "@/server/db/client";
+import { getCompetition } from "@/server/competition/competition";
+import { getHistory } from "@/server/history/history";
+import { getSeasonality } from "@/server/history/seasonality";
+import { getMarketSnapshot } from "@/server/market/snapshot";
+import { listOperations } from "@/server/operations/operations";
+import { listContracts, pricingDetail } from "@/server/pricing/admin";
+import { createProposal } from "@/server/proposals/proposals";
+import { bandOptions, readUserBand } from "@/server/pricing/user-band";
+import { searchDocuments } from "@/server/rag/documents";
+import type { Embed } from "@/server/rag/embed";
+import { listAlerts } from "@/server/signals/alerts";
+import { wrapUntrusted } from "./untrusted";
 
 /** Everything the tools read. Injected so tests never touch the network. */
-export interface AssistantToolDeps {
-  clock: Clock;
-  fetchTrm(days: number): Promise<TrmRow[]>;
-  secop: SourceAdapter<{ nits: string[] }, PublicContract[]>;
-  worldBank: SourceAdapter<WorldBankQuery, Observation[]>;
-  exports: SourceAdapter<Record<string, never>, Observation[]>;
-  supersociedades: SourceAdapter<{ nits: string[] }, CompanyFinancials[]>;
-  xm: SourceAdapter<XmQuery, Observation[]>;
+export interface CoffeeToolDeps {
+  db: Db;
+  now(): Date;
   news(limit: number): Promise<NewsResponse>;
-  regulation(): Promise<RegulationResponse>;
-  curatedNorms(): RegulationEntry[];
-  /** The user's contract-expiry windows (Configuración). "Soon" means within `watchDays`. */
-  thresholds: ExpiryThresholds;
-  /** The active company, sent by the browser. Its NIT and its competitors' NITs are the only ones the tools look up. */
-  company: CompanyContext;
-}
-
-export type ExpiryStatus = "alerta" | "vigilar" | "fuera de ventana" | "vencido" | "terminado" | "sin fecha de fin";
-
-/** Same rule as the Contratación screen (`contractExpiry`), named for the model. */
-function expiryStatus(contract: PublicContract, now: Date, thresholds: ExpiryThresholds): { status: ExpiryStatus; days: number | null } {
-  const expiry = contractExpiry(contract, now, thresholds);
-  const days = expiry.days ?? null;
-  if (expiry.label === "Terminado") return { status: "terminado", days };
-  if (expiry.label === "Sin fecha de fin") return { status: "sin fecha de fin", days };
-  if (days !== null && days < 0) return { status: "vencido", days };
-  if (expiry.level === "alert") return { status: "alerta", days };
-  if (expiry.level === "watch") return { status: "vigilar", days };
-  return { status: "fuera de ventana", days };
-}
-
-export interface ToolProvenance {
-  sourceId: Provenance["sourceId"];
-  url: string;
-  license: string;
-  attribution: string;
-  fetchedAt: string;
+  embed: Embed;
 }
 
 export type ToolOutput =
-  | { status: "ok"; data: unknown; provenance?: ToolProvenance | ToolProvenance[] }
-  | { status: "empty"; message: string }
-  | { status: "error"; message: string };
+  | { status: "ok"; data: unknown; provenance?: Array<{ sourceId: string; attribution: string; url: string; fetchedAt: string }> }
+  | { status: "empty" | "error"; message: string };
 
-const NO_NIT_MESSAGE = "La empresa no tiene NIT en su perfil: no hay contratos públicos ni cifras financieras para consultar.";
-
-const toProvenance = (p: Provenance): ToolProvenance => ({
-  sourceId: p.sourceId,
-  url: p.url,
-  license: p.license,
-  attribution: p.attribution,
-  fetchedAt: p.fetchedAt,
-});
-
-const day = (iso: string) => iso.slice(0, 10);
-const DAY_MS = 86_400_000;
-
-function failure(error: unknown): ToolOutput {
-  return { status: "error", message: error instanceof Error ? error.message : String(error) };
-}
-
-function fromResult<T>(
-  result: Result<{ data: T; provenance: Provenance }>,
-  pick: (data: T, provenance: Provenance) => unknown,
-): ToolOutput {
-  if (result.ok) {
-    return { status: "ok", data: pick(result.value.data, result.value.provenance), provenance: toProvenance(result.value.provenance) };
-  }
-  if (result.error.kind === "empty") return { status: "empty", message: "La fuente respondió sin datos." };
-  return { status: "error", message: result.error.message };
-}
+const GENERIC_FAILURE = "No pude consultar estos datos.";
+/** shortcut: the summary reads at most this many pages of 50 operations; aggregate in SQL when a company passes it. */
+const MAX_OPERATION_PAGES = 20;
+const RECENT_OPERATIONS = 10;
 
 /** Marks the output of every tool as untrusted data before it reaches the model. */
-const modelOutput = ({ output }: { output: unknown }) => ({
+const toModelOutput = ({ output }: { output: unknown }) => ({
   type: "text" as const,
   value: wrapUntrusted("tool_result", JSON.stringify(output)),
 });
 
 /**
- * Read-only tools of the assistant. They reuse the same adapters and the same pure rules as the
- * screens, so the assistant can never show data the app cannot show.
+ * One read-only tool. A failure never carries its message to the model or the browser: it may quote stored
+ * values (a validation error of the cost structure, for example). `AppError` messages are written for the person.
  */
-export function createAssistantTools(deps: AssistantToolDeps) {
-  const competitors = deps.company.competitors.flatMap((competitor) => (competitor.nit ? [{ nit: competitor.nit, name: competitor.name }] : []));
-  const watchedNits = [...(deps.company.nit ? [deps.company.nit] : []), ...competitors.map((competitor) => competitor.nit)];
-  const names = new Map<string, string>([...(deps.company.nit ? [[deps.company.nit, deps.company.name] as const] : []), ...competitors.map((competitor) => [competitor.nit, competitor.name] as const)]);
-  const nitSchema = z
-    .string()
-    .refine((value) => watchedNits.includes(value), "Debe ser el NIT de la empresa o de un competidor vigilado")
-    .describe("NIT of the company or of a watched competitor");
-  const now = () => deps.clock.now();
-  const options = () => ({ now: now() });
+function readTool<I extends z.ZodType>(name: string, description: string, inputSchema: I, read: (input: z.infer<I>) => Promise<ToolOutput>) {
+  return tool({
+    description,
+    inputSchema: inputSchema as z.ZodType<z.infer<I>>,
+    execute: async (input): Promise<ToolOutput> => {
+      try {
+        return await read(input);
+      } catch (error) {
+        if (error instanceof AppError) return { status: "error", message: error.message };
+        console.error(`[ai tool ${name}] ${error instanceof Error ? error.name : "unknown error"}`);
+        return { status: "error", message: GENERIC_FAILURE };
+      }
+    },
+    toModelOutput,
+  });
+}
 
-  const trmProvenance = (): ToolProvenance => ({
-    sourceId: "trm",
-    url: TRM_SOURCE_URL,
-    license: "CC BY-SA 4.0",
-    attribution: "Superintendencia Financiera de Colombia vía datos.gov.co",
+const empty = (message: string): ToolOutput => ({ status: "empty", message });
+
+/**
+ * Coffee tools of one person: lookups, and `propose_*` tools that only store a pending proposal for the person to
+ * confirm (they never write business data). The company and the role come from the server's actor, never from the
+ * model or the browser. Costs, contracts and the exact PMP are not registered at all for a User.
+ */
+export function createCoffeeTools(actor: Actor, deps: CoffeeToolDeps): ToolSet {
+  const { db, now } = deps;
+  const { companyId } = actor;
+
+  const snapshot = async () => marketSnapshotOutput.parse(await getMarketSnapshot(db, now(), actor));
+  const sourceOf = (indicator: MarketIndicator) => ({
+    sourceId: indicator.id,
+    attribution: indicator.source,
+    url: indicator.sourceUrl,
     fetchedAt: now().toISOString(),
   });
+  /** `enteredBy` is a person's email: it stays here. */
+  const publicIndicator = ({ enteredBy: _enteredBy, ...indicator }: MarketIndicator) => indicator;
+
+  const history = async (indicator: MarketIndicatorId, days: number): Promise<ToolOutput> => {
+    const to = bogotaDateKey(now());
+    const result = historyOutput.parse(await getHistory(db, { indicator, from: addDaysToKey(to, 1 - days), to, view: "range" }, now()));
+    const points = result.series.flatMap((series) => series.points);
+    if (!points.some((point) => point.value !== null)) return empty("No hay datos en ese periodo.");
+    return { status: "ok", data: { indicator, unit: result.unit, points: points.map(({ date, value }) => ({ date, value })) } };
+  };
+  const days = z.number().int().min(1).max(365);
+
+  const allOperations = async () => {
+    const items: Operation[] = [];
+    let total = 0;
+    for (let page = 1; page <= MAX_OPERATION_PAGES; page++) {
+      const result = listOperationsOutput.parse(await listOperations(db, page, actor));
+      items.push(...result.items);
+      total = result.total;
+      if (items.length >= total || result.items.length === 0) break;
+    }
+    return { items, truncated: items.length < total };
+  };
+
+  /** Stores a pending proposal; the person applies or discards it in the chat. Nothing of the business changes here. */
+  const proposeTool = <I extends z.ZodType<{ evidence: unknown }>>(name: string, description: string, schema: I, kind: ProposalKind, payloadOf: (input: z.infer<I>) => unknown) =>
+    readTool(name, description, schema, async (input) => {
+      const { id, rows } = await createProposal(db, actor, { kind, payload: payloadOf(input), evidence: input.evidence }, now());
+      return {
+        status: "ok",
+        data: { proposalId: id, kind, status: "pending", rows, evidence: input.evidence, note: "Nada se ha guardado todavía: la persona debe confirmar con el botón Aplicar." },
+      };
+    });
+  const EVIDENCE = "evidence: what backs it, a literal quote of the person's message, or the attachment name and the quoted span of its text. Never invent it.";
+
+  const shared = {
+    propose_operation: proposeTool(
+      "propose_operation",
+      `Prepares a coffee purchase or sale for the person to confirm. Use it when the person dictates one ("compré 40 cargas a 2.140.000 a Juan") or attaches a file with one. It does NOT save it: tell the person it still needs their confirmation. Ask for any required field you do not have; never guess it. ${EVIDENCE}`,
+      z.object({ operation: operationInputSchema, evidence: evidenceSchema }),
+      "operation",
+      ({ operation }) => operation,
+    ),
+
+    propose_competitor_price: proposeTool(
+      "propose_competitor_price",
+      `Prepares the price another buyer pays, for the person to confirm. Use it when the person reports one or attaches a file with it. Get competitorId from get_competition. It does NOT save it: tell the person it still needs their confirmation. ${EVIDENCE}`,
+      z.object({ price: addPriceInput, evidence: evidenceSchema }),
+      "competitor_price",
+      ({ price }) => price,
+    ),
+
+    get_market_snapshot: readTool(
+      "get_market_snapshot",
+      "Latest TRM, FNC internal price (FR 94, COP per carga) and contract C close published by the FNC, each with its date, source and whether it is stale. The app has no pasilla price here.",
+      z.object({}),
+      async () => {
+        const { indicators } = await snapshot();
+        if (indicators.every((indicator) => indicator.value === null)) return empty("Todavía no hay precios cargados.");
+        return { status: "ok", data: { indicators: indicators.map(publicIndicator) }, provenance: indicators.map(sourceOf) };
+      },
+    ),
+
+    get_trm: readTool(
+      "get_trm",
+      "Colombian pesos per US dollar (TRM): the value in force and the daily values of the last days.",
+      z.object({ days: days.default(30) }),
+      async ({ days: window }) => {
+        const current = (await snapshot()).indicators.find((indicator) => indicator.id === "TRM")!;
+        const past = await history("TRM", window);
+        if (current.value === null && past.status !== "ok") return empty("No hay datos de TRM.");
+        return { status: "ok", data: { current: publicIndicator(current), history: past.status === "ok" ? past.data : null }, provenance: [sourceOf(current)] };
+      },
+    ),
+
+    get_price_history: readTool(
+      "get_price_history",
+      "Daily history of TRM, FNC internal price FR 94 (FNC_FR94) or contract C close (KC_CLOSE). A null value is a missing day: never fill it in.",
+      z.object({ indicator: marketIndicatorIdSchema, days: days.default(90) }),
+      ({ indicator, days: window }) => history(indicator, window),
+    ),
+
+    get_seasonality: readTool(
+      "get_seasonality",
+      "Seasonality of FNC_FR94, TRM or KC_CLOSE by calendar month (average and change against the previous month, with the number of years), and the coffee harvest calendars of Colombia and Brazil with their source. A null average or change means the sample is too small (muestra insuficiente): never state a trend then. The calendars are not validated yet.",
+      z.object({ indicator: marketIndicatorIdSchema.default("FNC_FR94") }),
+      // The calendars stand on their own, so this is never empty.
+      async ({ indicator }) => ({ status: "ok", data: seasonalityOutput.parse(await getSeasonality(db, indicator, now())) }),
+    ),
+
+    get_alerts: readTool("get_alerts", "Alerts of the company: current ones and the latest past ones, with the reason when there is no signal, the historical frequency (N of M cases, never a certainty) and the backtest.", z.object({}), async () => {
+      const alerts = alertsOutput.parse(await listAlerts(db, companyId, actor.email, now()));
+      if (alerts.current.length + alerts.history.length === 0) return empty("No hay alertas registradas.");
+      return { status: "ok", data: { current: alerts.current, history: alerts.history.slice(0, 20) } };
+    }),
+
+    get_operations_summary: readTool(
+      "get_operations_summary",
+      "Coffee purchases and sales registered by the company: totals in kg per operation and coffee type, and the latest operations with their unit price.",
+      z.object({}),
+      async () => {
+        const { items, truncated } = await allOperations();
+        const active = items.filter((item) => !item.voidedAt);
+        if (active.length === 0) return empty("No hay operaciones registradas.");
+        const totals = [...Map.groupBy(active, (item) => `${item.operationType}|${item.coffeeType}`).values()].map((group) => ({
+          operationType: group[0]!.operationType,
+          coffeeType: group[0]!.coffeeType,
+          count: group.length,
+          kg: group.reduce((sum, item) => sum.plus(item.kg), new Decimal(0)).toString(),
+        }));
+        // Field by field: no counterparty, no email, no free text.
+        const latest = active
+          .slice(0, RECENT_OPERATIONS)
+          .map(({ date, operationType, coffeeType, kg, fr, unitPrice, currency, priceUnit }) => ({ date, operationType, coffeeType, kg, fr, unitPrice, currency, priceUnit }));
+        return { status: "ok", data: { totals, latest, truncated } };
+      },
+    ),
+
+    get_price_band: readTool(
+      "get_price_band",
+      "Published purchase price band for a coffee type and yield factor (FR), in COP per carga and per kg, with the traffic light for an intended price. Call it without arguments to learn the valid coffee types and factors.",
+      z.object({
+        coffeeType: z.string().max(40).optional(),
+        fr: z.number().int().min(80).max(130).optional(),
+        price: z.string().max(20).optional().describe("Intended price, COP per carga, digits only"),
+      }),
+      async (input) => {
+        if (input.coffeeType === undefined || input.fr === undefined) return { status: "ok", data: await bandOptions(db, companyId) };
+        const query = bandInput.safeParse(input);
+        if (!query.success) return { status: "error", message: "Datos de consulta no válidos." };
+        return { status: "ok", data: bandUserOutput.parse(await readUserBand(db, companyId, query.data, now())) };
+      },
+    ),
+
+    search_documents: readTool(
+      "search_documents",
+      "Passages of the documents the company uploaded (contracts, policies, minutes, manuals) closest to the question. Text only: prices and figures come from the other tools. Cite the title and upload date of every passage you use.",
+      z.object({ query: z.string().trim().min(2).max(500), k: z.number().int().min(1).max(6).default(4) }),
+      async ({ query, k }) => {
+        const found = await searchDocuments(db, actor, query, k, deps.embed);
+        if (found.length === 0) return empty("No hay documentos disponibles para consultar.");
+        return { status: "ok", data: { passages: found.map(({ title, uploadedAt, text }) => ({ title, uploadedOn: bogotaDateKey(uploadedAt), text })) } };
+      },
+    ),
+
+    get_competition: readTool(
+      "get_competition",
+      "Prices that other buyers pay (competitors of the company): last price per coffee type and point with its date, origin, confidence and whether it is stale, and how many competitors have current data.",
+      z.object({}),
+      async () => {
+        const { competitors, coverage } = competitionOutput.parse(await getCompetition(db, actor, now()));
+        if (competitors.length === 0) return empty("La empresa todavía no tiene competidores registrados.");
+        return {
+          status: "ok",
+          data: {
+            coverage,
+            competitors: competitors.map(({ prices, ...competitor }) => ({
+              ...competitor,
+              prices: prices.map(({ enteredBy: _enteredBy, ...price }) => price),
+            })),
+          },
+          provenance: competitors.flatMap((competitor) =>
+            competitor.prices.flatMap((price) => (price.sourceUrl ? [{ sourceId: "competition", attribution: competitor.name, url: price.sourceUrl, fetchedAt: now().toISOString() }] : [])),
+          ),
+        };
+      },
+    ),
+
+    get_news: readTool("get_news", "Recent coffee headlines (Colombia and international market). Titles and links only.", z.object({ limit: z.number().int().min(1).max(30).default(10) }), async ({ limit }) => {
+      const response = await deps.news(150);
+      if (response.items.length === 0) return empty("No hay titulares disponibles ahora.");
+      const items = response.items.slice(0, limit).map(({ title, outlet, publishedAt, url }) => ({ title, outlet, publishedAt, url }));
+      return {
+        status: "ok",
+        data: { items, sourcesMissing: response.feeds.filter((feed) => feed.status === "error").map((feed) => feed.outlet) },
+        provenance: items.map(({ outlet, url }) => ({ sourceId: "news", attribution: outlet, url, fetchedAt: response.fetchedAt })),
+      };
+    }),
+  } satisfies ToolSet;
+
+  if (actor.role !== "ADMIN") return shared;
 
   return {
-    get_trm: tool({
-      description: "Colombian peso per US dollar exchange rate (TRM), newest first, with the change versus the previous day.",
-      inputSchema: z.object({ days: z.number().int().min(1).max(365).default(30).describe("How many daily values to return") }),
-      execute: async ({ days }): Promise<ToolOutput> => {
-        try {
-          const rows = await deps.fetchTrm(Math.min(days + 1, 366));
-          if (rows.length === 0) return { status: "empty", message: "La fuente respondió sin datos." };
-          const values = rows.map((row) => ({ date: day(row.vigenciadesde), value: Number(row.valor) }));
-          const [latest, previous] = values;
-          return {
-            status: "ok",
-            data: {
-              unit: "COP por USD",
-              latest,
-              previousChangePct: previous && previous.value ? ((latest.value - previous.value) / previous.value) * 100 : null,
-              values: values.slice(0, days),
-            },
-            provenance: trmProvenance(),
-          };
-        } catch (error) {
-          return failure(error);
-        }
+    ...shared,
+    propose_contract: proposeTool(
+      "propose_contract",
+      `Administrator only. Prepares a sale contract (new, or a new version when contractId is given) for the person to confirm. It does NOT save it: tell the person it still needs their confirmation. ${EVIDENCE}`,
+      z.object({ contractId: z.uuid().optional(), contract: saleContractSchema, evidence: evidenceSchema }),
+      "contract",
+      ({ contractId, contract }) => ({ ...(contractId && { contractId }), contract }),
+    ),
+    propose_costs: proposeTool(
+      "propose_costs",
+      `Administrator only. Prepares the company cost structure and minimum margin for the person to confirm. It does NOT save it: tell the person it still needs their confirmation. ${EVIDENCE}`,
+      z.object({ costs: costStructureSchema, evidence: evidenceSchema }),
+      "costs",
+      ({ costs }) => ({ costs }),
+    ),
+    get_pmp_breakdown: readTool(
+      "get_pmp_breakdown",
+      "Administrator only. Maximum producer price (PMP) of the latest calculation per contract and factor, with its full breakdown.",
+      z.object({}),
+      async () => {
+        const detail = pricingDetailOutput.parse(await pricingDetail(db, companyId));
+        return detail.rows.length === 0 ? empty("Todavía no hay cálculos de precio.") : { status: "ok", data: detail };
       },
-      toModelOutput: modelOutput,
-    }),
-
-    get_secop_contracts: tool({
-      description: `Public contracts (SECOP II) of the company and its watched competitors. Each contract has daysToEnd, expiryStatus (alerta, vigilar, fuera de ventana, vencido, terminado), processUrl (link to the record) and provenance. "Soon" means inside the user's watch window (${deps.thresholds.watchDays} days; alert ${deps.thresholds.alertDays} days): use onlyExpiringSoon for questions like "which contracts expire soon". Optionally one NIT.`,
-      inputSchema: z.object({
-        nit: nitSchema.optional(),
-        onlyExpiringSoon: z.boolean().optional().describe("Keep only contracts inside the watch window (status alerta or vigilar), soonest end first"),
-        endsWithinDays: z.number().int().min(1).max(730).optional().describe("Keep only contracts ending within this many days"),
-        limit: z.number().int().min(1).max(40).default(15),
-      }),
-      execute: async ({ nit, onlyExpiringSoon, endsWithinDays, limit }): Promise<ToolOutput> => {
-        try {
-          if (watchedNits.length === 0) return { status: "empty", message: NO_NIT_MESSAGE };
-          const result = await deps.secop.fetch({ nits: nit ? [nit] : watchedNits }, options());
-          return fromResult(result, (contracts) => {
-            const from = now().getTime();
-            const horizon = endsWithinDays === undefined ? undefined : from + endsWithinDays * DAY_MS;
-            const enriched = contracts.map((contract) => ({ contract, expiry: expiryStatus(contract, now(), deps.thresholds) }));
-            const byEnd = Boolean(onlyExpiringSoon) || endsWithinDays !== undefined;
-            const kept = enriched
-              .filter(({ contract, expiry }) => {
-                if (onlyExpiringSoon && expiry.status !== "alerta" && expiry.status !== "vigilar") return false;
-                if (horizon === undefined) return true;
-                const ends = contract.endsAt ? Date.parse(contract.endsAt) : Number.NaN;
-                return ends >= from && ends <= horizon;
-              })
-              .sort((a, b) =>
-                byEnd
-                  ? Date.parse(a.contract.endsAt ?? "") - Date.parse(b.contract.endsAt ?? "")
-                  : Date.parse(b.contract.signedAt) - Date.parse(a.contract.signedAt),
-              );
-            return {
-              total: kept.length,
-              watchDays: deps.thresholds.watchDays,
-              alertDays: deps.thresholds.alertDays,
-              contracts: kept.slice(0, limit).map(({ contract, expiry }) => ({
-                id: contract.id,
-                supplier: contract.supplierName,
-                supplierNit: contract.supplierNit,
-                entity: contract.entity,
-                value: contract.value,
-                currency: "COP",
-                signedAt: day(contract.signedAt),
-                endsAt: contract.endsAt ? day(contract.endsAt) : null,
-                daysToEnd: expiry.days,
-                expiryStatus: expiry.status,
-                status: contract.status,
-                processUrl: contract.processUrl ?? null,
-                provenance: toProvenance(contract.provenance),
-              })),
-            };
-          });
-        } catch (error) {
-          return failure(error);
-        }
-      },
-      toModelOutput: modelOutput,
-    }),
-
-    get_competitor_financials: tool({
-      description: "Annual financial figures (revenue, net income, assets) of the company and its competitors from Supersociedades.",
-      inputSchema: z.object({ nit: nitSchema.optional() }),
-      execute: async ({ nit }): Promise<ToolOutput> => {
-        try {
-          if (watchedNits.length === 0) return { status: "empty", message: NO_NIT_MESSAGE };
-          const result = await deps.supersociedades.fetch({ nits: nit ? [nit] : watchedNits }, options());
-          return fromResult(result, (rows) => ({
-            financials: rows
-              .filter((row) => !nit || row.nit === nit)
-              .map((row) => ({
-                nit: row.nit,
-                name: names.get(row.nit) ?? row.name,
-                cutoffYear: row.cutoffYear,
-                revenue: row.revenue,
-                netIncome: row.netIncome,
-                totalAssets: row.totalAssets ?? null,
-                unitNote: row.unitNote,
-              })),
-          }));
-        } catch (error) {
-          return failure(error);
-        }
-      },
-      toModelOutput: modelOutput,
-    }),
-
-    get_macro_series: tool({
-      description:
-        "Colombian macro series: annual GDP growth (pib) and annual inflation (ipc_anual) from the World Bank, or non-mining-energy exports (exportaciones).",
-      inputSchema: z.object({
-        indicator: z.enum(["pib", "ipc_anual", "exportaciones"]),
-        last: z.number().int().min(1).max(40).default(10).describe("How many latest observations to return"),
-      }),
-      execute: async ({ indicator, last }): Promise<ToolOutput> => {
-        try {
-          const result =
-            indicator === "exportaciones"
-              ? await deps.exports.fetch({}, options())
-              : await deps.worldBank.fetch({ indicator }, options());
-          return fromResult(result, (observations) => ({
-            indicator,
-            observations: [...observations]
-              .sort((a, b) => a.date.localeCompare(b.date))
-              .slice(-last)
-              .map((observation) => ({ date: observation.date, value: observation.value, unit: observation.unit })),
-          }));
-        } catch (error) {
-          return failure(error);
-        }
-      },
-      toModelOutput: modelOutput,
-    }),
-
-    get_news: tool({
-      description: "Recent Colombian news headlines (media RSS and Google News) about the company, the sector, regulation and operations. Titles and links only.",
-      inputSchema: z.object({ limit: z.number().int().min(1).max(30).default(10) }),
-      execute: async ({ limit }): Promise<ToolOutput> => {
-        try {
-          const response = await deps.news(150);
-          if (response.items.length === 0) return { status: "empty", message: "No hay titulares disponibles ahora." };
-          return {
-            status: "ok",
-            data: {
-              items: response.items.slice(0, limit).map((item) => ({
-                title: item.title,
-                outlet: item.outlet,
-                publishedAt: item.publishedAt,
-                url: item.url,
-              })),
-              sourcesMissing: response.feeds.filter((feed) => feed.status === "error").map((feed) => feed.outlet),
-            },
-            provenance: {
-              sourceId: "news-rss",
-              url: "https://news.google.com/",
-              license: "Solo titulares y enlaces; el contenido pertenece a cada medio",
-              attribution: "Medios colombianos vía RSS y Google News",
-              fetchedAt: response.fetchedAt,
-            },
-          };
-        } catch (error) {
-          return failure(error);
-        }
-      },
-      toModelOutput: modelOutput,
-    }),
-
-    get_regulation: tool({
-      description: "Regulation that matters to the company: hand-picked norms (curated, with the date they were reviewed) and recent Minambiente posts and Presidencia decrees.",
-      inputSchema: z.object({ limit: z.number().int().min(1).max(30).default(10) }),
-      execute: async ({ limit }): Promise<ToolOutput> => {
-        try {
-          const response = await deps.regulation();
-          const blocks = { minambiente: response.minambiente, presidencia: response.presidencia };
-          const publications = [...response.minambiente.items, ...response.presidencia.items]
-            .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
-            .slice(0, limit)
-            .map((item) => ({ kind: item.kind, title: item.title, summary: item.summary ?? null, publishedAt: item.publishedAt, url: item.url }));
-          return {
-            status: "ok",
-            data: {
-              curated: deps.curatedNorms().map((norm) => ({
-                name: norm.name,
-                date: norm.date,
-                topic: norm.topic,
-                whyItMatters: norm.whyItMatters,
-                url: norm.url,
-                reviewedAt: norm.reviewedAt,
-              })),
-              publications,
-              sourcesMissing: Object.entries(blocks)
-                .filter(([, block]) => block.status === "error")
-                .map(([id]) => id),
-            },
-            provenance: {
-              sourceId: "curated",
-              url: "https://www.minambiente.gov.co/",
-              license: "Normas elegidas a mano; el texto oficial está en cada enlace",
-              attribution: "Minambiente, Presidencia (datos.gov.co) y normas curadas",
-              fetchedAt: response.fetchedAt,
-            },
-          };
-        } catch (error) {
-          return failure(error);
-        }
-      },
-      toModelOutput: modelOutput,
-    }),
-
-    get_energy_price: tool({
-      description: "National spot electricity price in Colombia (XM, daily mean, COP/kWh), oldest to newest.",
-      inputSchema: z.object({ last: z.number().int().min(1).max(31).default(7).describe("How many latest days to return") }),
-      execute: async ({ last }): Promise<ToolOutput> => {
-        try {
-          const result = await deps.xm.fetch({}, options());
-          return fromResult(result, (observations) => ({
-            unit: "COP/kWh",
-            observations: [...observations]
-              .sort((a, b) => a.date.localeCompare(b.date))
-              .slice(-last)
-              .map((observation) => ({ date: observation.date, value: observation.value })),
-          }));
-        } catch (error) {
-          return failure(error);
-        }
-      },
-      toModelOutput: modelOutput,
-    }),
-
-    detect_signals: tool({
-      description:
-        "Runs the app's written rules (TRM moves, expiring contracts, new competitor contracts) with the default thresholds and returns the signals that fire.",
-      inputSchema: z.object({}),
-      execute: async (): Promise<ToolOutput> => {
-        try {
-          const [trm, secop] = await Promise.all([
-            deps.fetchTrm(365),
-            watchedNits.length > 0 ? deps.secop.fetch({ nits: watchedNits }, options()) : Promise.resolve(undefined),
-          ]);
-          const contracts = secop?.ok ? secop.value.data : [];
-          const signalThresholds = { ...DEFAULT_THRESHOLDS, contractExpiryWatchDays: deps.thresholds.watchDays, contractExpiryAlertDays: deps.thresholds.alertDays };
-          const signals = detectSignals(
-            {
-              contracts,
-              trmRecords: trm.map((row) => ({ validFrom: row.vigenciadesde, value: row.valor })),
-              trmFetchedAt: now().toISOString(),
-              ...(deps.company.nit ? { companyNit: deps.company.nit } : {}),
-              competitors,
-            },
-            DEFAULT_SIGNAL_RULES,
-            deps.clock,
-            signalThresholds,
-          );
-          return {
-            status: "ok",
-            data: {
-              thresholds: signalThresholds,
-              total: signals.length,
-              sourcesMissing: secop && !secop.ok ? ["secop"] : [],
-              signals: signals.slice(0, 20).map((signal) => ({
-                id: signal.id,
-                ruleId: signal.ruleId,
-                rule: signal.ruleText,
-                severity: signal.severity,
-                title: signal.title,
-                detail: signal.detail,
-                occurredAt: signal.occurredAt,
-                provenance: signal.provenance.map(toProvenance),
-              })),
-            },
-          };
-        } catch (error) {
-          return failure(error);
-        }
-      },
-      toModelOutput: modelOutput,
+    ),
+    get_costs_and_contracts: readTool("get_costs_and_contracts", "Administrator only. Current cost structure, margin and sale contracts of the company.", z.object({}), async () => {
+      const { contracts, costs } = contractsOutput.parse(await listContracts(db, companyId));
+      return { status: "ok", data: { costs, contracts: contracts.map(({ editedBy: _editedBy, ...contract }) => contract) } };
     }),
   } satisfies ToolSet;
 }
-
-export type AssistantTools = ReturnType<typeof createAssistantTools>;

@@ -1,19 +1,14 @@
 import "@/lib/zod-config";
 import { z } from "zod";
-import { termList } from "@/core/company/fields";
-import type { Thresholds } from "@/core/company/defaults";
+import { termList } from "@/core/news/settings";
+import type { Thresholds } from "@/core/rules/thresholds";
 
 export type ThresholdKey = keyof Thresholds;
 
-/** What each threshold accepts: whole numbers only (days) and the largest value. */
+/** What each threshold accepts: whole numbers only and the largest value. */
 const RULES: Record<ThresholdKey, { integer: boolean; max: number }> = {
   trmDailyMovePct: { integer: false, max: 50 },
   trmDailyAlertPct: { integer: false, max: 50 },
-  contractExpiryWatchDays: { integer: true, max: 730 },
-  contractExpiryAlertDays: { integer: true, max: 730 },
-  competitorContractWindowDays: { integer: true, max: 365 },
-  energySpotWeeklyMovePct: { integer: false, max: 200 },
-  energySpotWeeklyAlertPct: { integer: false, max: 200 },
 };
 
 function thresholdField({ integer, max }: { integer: boolean; max: number }) {
@@ -35,13 +30,9 @@ export const thresholdsSchema = z.object(shape).superRefine((values, ctx) => {
     if (values[alert] < values[watch]) ctx.addIssue({ code: "custom", path: [alert], message: "El umbral de alerta debe ser igual o mayor que el de vigilar." });
   };
   alertAbove("trmDailyMovePct", "trmDailyAlertPct");
-  alertAbove("energySpotWeeklyMovePct", "energySpotWeeklyAlertPct");
-  if (values.contractExpiryAlertDays > values.contractExpiryWatchDays) {
-    ctx.addIssue({ code: "custom", path: ["contractExpiryAlertDays"], message: "Los días de alerta deben ser igual o menores que los de vigilar." });
-  }
 });
 
-/** One term list per news group, with the same limits as the company profile. */
+/** One term list per news group, with the same limits as the news settings. */
 export function termsSchema<Id extends string>(groupIds: readonly Id[]) {
   return z.object(Object.fromEntries(groupIds.map((id) => [id, termList()])) as Record<Id, ReturnType<typeof termList>>);
 }

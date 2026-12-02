@@ -1,28 +1,33 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { buildProfile, updateProfile, type ConfirmValues } from "@/core/onboarding/confirm";
+import { buildCompanyInput, type ConfirmValues } from "@/core/onboarding/confirm";
 import { buildRequest, nextAction } from "@/core/onboarding/flow";
-import { buildPreviousProfile } from "@/core/onboarding/previous";
 import { canSkip } from "@/core/onboarding/skip";
 import type { Answer, OnboardingNotice, OnboardingRequest, OnboardingSeed } from "@/core/onboarding/schemas";
-import { useCompaniesStore } from "@/stores/companies.store";
 import { useOnboardingDraftStore } from "@/stores/onboarding-draft.store";
 import { OnboardingRequestError, requestOnboardingStep, type OnboardingErrorKind } from "./api";
+import { createCompanyRequest, openApp } from "./companies-api";
 
 const draftState = () => useOnboardingDraftStore.getState();
 
 /** The conversation with the AI and the draft: every user action lands in the persisted draft first. */
 export function useOnboardingFlow() {
-  const router = useRouter();
   const draft = useOnboardingDraftStore((state) => state.draft);
   const [error, setError] = useState<OnboardingErrorKind | null>(null);
   const [notice, setNotice] = useState<OnboardingNotice | null>(null);
   // Raised once the company exists: the cleared draft must not start a new one while the app opens.
   const [finished, setFinished] = useState(false);
   const { mutateAsync, isPending } = useMutation({ mutationFn: (request: OnboardingRequest) => requestOnboardingStep(request) });
+  const creation = useMutation({
+    mutationFn: (values: ConfirmValues) => createCompanyRequest(buildCompanyInput(values)),
+    onSuccess: () => {
+      setFinished(true);
+      draftState().clear();
+      openApp();
+    },
+  });
   const running = useRef(false);
 
   /** Moves on from the current position: shows a stored question, asks the AI, or goes to the confirm step. */
@@ -37,9 +42,7 @@ export function useOnboardingFlow() {
         if (action.type === "show") return draftState().goTo(action.cursor);
         if (action.type === "confirm") return draftState().toConfirm();
 
-        // A round that re-answers a company starts from what it already had instead of blind.
-        const existing = current.companyId ? useCompaniesStore.getState().companies.find((company) => company.id === current.companyId) : undefined;
-        const response = await mutateAsync(buildRequest(current, action.block, existing ? buildPreviousProfile(existing) : undefined));
+        const response = await mutateAsync(buildRequest(current, action.block));
         draftState().applyPatch(response.profilePatch);
         setNotice(response.notice ?? null);
         if (response.nextQuestion) return draftState().addQuestion(response.nextQuestion);
@@ -73,21 +76,6 @@ export function useOnboardingFlow() {
     void advance();
   };
 
-  const createCompany = (values: ConfirmValues) => {
-    const current = draftState().draft;
-    if (!current) return;
-    const companies = useCompaniesStore.getState();
-    const now = new Date();
-    // A round that re-answers a company updates it; if that company is gone meanwhile, it becomes a new one.
-    const existing = current.companyId ? companies.companies.find((company) => company.id === current.companyId) : undefined;
-    const profile = existing ? updateProfile(existing, values, { patch: current.patch, now }) : buildProfile(values, current.patch, { id: crypto.randomUUID(), now });
-    companies.add(profile);
-    companies.setActive(profile.id);
-    setFinished(true);
-    draftState().clear();
-    router.push(existing ? "/configuracion?tab=empresa" : "/resumen");
-  };
-
   return {
     draft,
     thinking: isPending,
@@ -102,6 +90,7 @@ export function useOnboardingFlow() {
     },
     goBack: () => {
       setError(null);
+      creation.reset();
       draftState().goBack();
     },
     goToBlock: (block: "empresa" | "objetivos") => {
@@ -111,6 +100,8 @@ export function useOnboardingFlow() {
       if (index >= 0) draftState().goTo(index);
       else if (block === "empresa") draftState().goBack();
     },
-    createCompany,
+    createCompany: creation.mutate,
+    creating: creation.isPending || finished,
+    createError: creation.error?.message,
   };
 }

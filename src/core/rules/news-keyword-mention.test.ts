@@ -5,9 +5,9 @@ import { fixedClock } from "./test-fixtures";
 
 const NOW = "2026-10-20T15:00:00.000Z";
 const GROUPS = [
-  { id: "company", label: "Empresa y competidores", terms: ["Empresa Ejemplo", "Competidora Uno"] },
-  { id: "sector", label: "Sector", terms: ["papel"] },
-  { id: "regulation", label: "Regulación y sostenibilidad", terms: ["REP envases", "reciclaje"] },
+  { id: "coffee", label: "Café en Colombia", terms: ["Empresa Ejemplo", "Competidora Uno"] },
+  { id: "other", label: "Otro", terms: ["papel"] },
+  { id: "market", label: "Mercado internacional", terms: ["REP envases", "reciclaje"] },
 ];
 
 function makeNews(id: string, title: string, publishedAt: string, overrides: Partial<NewsItem> = {}): NewsItem {
@@ -34,26 +34,26 @@ function makeNews(id: string, title: string, publishedAt: string, overrides: Par
 const run = (news: NewsItem[]) => detectNewsKeywordMentions({ news, groups: GROUPS, clock: fixedClock(NOW) });
 
 describe("news.keyword-mention.v1", () => {
-  it("signals a company mention as info in the market dimension and shows group and term", () => {
+  it("signals a mention of a coffee term as info in the news dimension and shows group and term", () => {
     const [signal] = run([makeNews("a", "Empresa Ejemplo abre planta", "2026-10-19T10:00:00.000Z")]);
     expect(signal).toMatchObject({
       ruleId: NEWS_KEYWORD_MENTION_RULE_ID,
-      dimension: "market",
+      dimension: "news",
       severity: "info",
-      pestel: "social",
       evidence: [{ kind: "news", ref: "a" }],
     });
-    expect(signal.ruleText).toContain("Empresa y competidores");
+    expect(signal.ruleText).toContain("Café en Colombia");
     expect(signal.ruleText).toContain("Empresa Ejemplo");
     expect(signal.ruleText).toContain("7 días");
   });
 
-  it("tags regulation terms as the regulation dimension", () => {
+  it("signals the international market group too", () => {
     const [signal] = run([makeNews("r", "Nuevas metas de REP envases", "2026-10-19T10:00:00.000Z")]);
-    expect(signal).toMatchObject({ dimension: "regulation", severity: "info", pestel: "legal" });
+    expect(signal).toMatchObject({ dimension: "news", severity: "info" });
+    expect(signal.ruleText).toContain("Mercado internacional");
   });
 
-  it("does not signal sector-only matches", () => {
+  it("does not signal matches of a group outside the signal groups", () => {
     expect(run([makeNews("s", "Sube el papel", "2026-10-19T10:00:00.000Z")])).toEqual([]);
   });
 
@@ -63,24 +63,24 @@ describe("news.keyword-mention.v1", () => {
     expect(run([makeNews("a", "Empresa Ejemplo", "2026-10-21T15:00:00.000Z")])).toEqual([]);
   });
 
-  it("emits one signal per matching group and labels Google News items", () => {
+  it("emits one signal per headline, for the first matching group, and labels Google News items", () => {
     const signals = run([
       makeNews("g", "Empresa Ejemplo y el reciclaje", "2026-10-19T10:00:00.000Z", { via: "google-news" }),
     ]);
-    expect(signals.map((s) => s.dimension).sort()).toEqual(["market", "regulation"]);
+    expect(signals).toHaveLength(1);
+    expect(signals[0].ruleText).toContain("Café en Colombia");
     expect(signals[0].detail).toContain("vía Google News");
-    expect(new Set(signals.map((s) => s.id)).size).toBe(2);
   });
 
   it("uses the term group of the preferences (an emptied group never matches)", () => {
-    const groups = GROUPS.map((g) => (g.id === "company" ? { ...g, terms: [] } : g));
+    const groups = GROUPS.map((g) => (g.id === "coffee" ? { ...g, terms: [] } : g));
     expect(detectNewsKeywordMentions({ news: [makeNews("a", "Empresa Ejemplo", "2026-10-19T10:00:00.000Z")], groups, clock: fixedClock(NOW) })).toEqual([]);
   });
 
   it("raises nothing for a headline that only shares a generic word with the specific phrases", () => {
     const groups = [
-      { id: "company", label: "Empresa y competidores", terms: ["Empresa Ejemplo"] },
-      { id: "regulation", label: "Regulación y sostenibilidad", terms: ["economía circular", "aprovechamiento de residuos"] },
+      { id: "coffee", label: "Café en Colombia", terms: ["Empresa Ejemplo"] },
+      { id: "market", label: "Mercado internacional", terms: ["economía circular", "aprovechamiento de residuos"] },
     ];
     const news = [
       makeNews("n1", "Vietnam asume el papel de anfitrión de la APEC 2027", "2026-10-19T10:00:00.000Z"),
@@ -90,9 +90,9 @@ describe("news.keyword-mention.v1", () => {
     expect(detectNewsKeywordMentions({ news, groups, clock: fixedClock(NOW) })).toEqual([]);
   });
 
-  it("raises no signal for a company mention without Colombian context or with an excluded word", () => {
+  it("raises no signal for a mention without Colombian context or with an excluded word", () => {
     const groups = [
-      { id: "company", label: "Empresa", terms: [{ term: "Empresa Ejemplo", requireAny: ["Colombia"] }], excludeAny: ["fútbol"] },
+      { id: "coffee", label: "Café", terms: [{ term: "Empresa Ejemplo", requireAny: ["Colombia"] }], excludeAny: ["fútbol"] },
     ];
     const news = [
       makeNews("es", "Empresa Ejemplo cierra planta en Málaga", "2026-10-19T10:00:00.000Z"),

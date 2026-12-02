@@ -3,12 +3,10 @@
 import { Chat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { buildCompanyContext } from "@/core/company/context";
 import type { PageContext } from "@/infrastructure/ai/page-context";
-import { selectActiveCompany, useCompaniesStore } from "@/stores/companies.store";
+import { useAssistantUi } from "@/stores/assistant-ui.store";
 import { useChatStore, type ChatMode } from "@/stores/chat.store";
-import { usePreferencesStore } from "@/stores/preferences.store";
-import { createChatFetch } from "./chat-fetch";
+import { createChatFetch, historyToSend } from "./chat-fetch";
 
 /** What the screen currently showing a conversation tells the runtime at send time. */
 export interface ChatBinding {
@@ -47,18 +45,24 @@ export function createChatRuntime(): ChatRuntime {
       transport: new DefaultChatTransport({
         api: API,
         fetch: chatFetch,
-        // Read at send time, so the latest preferences, the active company and the current screen are always used.
-        body: () => {
+        // Read at send time, so the current screen is always used. The company and the role come from the server.
+        prepareSendMessagesRequest: ({ id: chatId, messages, trigger, messageId }) => {
           const binding = bindings.get(id);
           const mode = binding?.mode ?? "page";
-          const { thresholds } = usePreferencesStore.getState();
-          const company = selectActiveCompany(useCompaniesStore.getState());
           return {
-            company: company ? buildCompanyContext(company) : undefined,
-            mode,
-            pageContext: mode === "sheet" ? (binding?.getPageContext() ?? undefined) : undefined,
-            thresholds: { watchDays: thresholds.contractExpiryWatchDays, alertDays: thresholds.contractExpiryAlertDays },
-            webSearch: useChatStore.getState().webSearch,
+            body: {
+              id: chatId,
+              trigger,
+              messageId,
+              messages: historyToSend(messages),
+              mode,
+              pageContext: mode === "sheet" ? (binding?.getPageContext() ?? undefined) : undefined,
+              webSearch: useChatStore.getState().webSearch,
+              scope: useChatStore.getState().scope,
+              attachments: useAssistantUi
+                .getState()
+                .attachments.flatMap((file) => (file.status === "ready" && file.text ? [{ name: file.name, text: file.text }] : [])),
+            },
           };
         },
       }),
@@ -87,7 +91,7 @@ export function createChatRuntime(): ChatRuntime {
 
 const RuntimeContext = createContext<ChatRuntime | null>(null);
 
-/** Mounted once in `providers.tsx`, so conversations outlive any single screen. */
+/** Mounted once in `app-providers.tsx`, so conversations outlive any single screen. */
 export function ChatRuntimeProvider({ children }: { children: ReactNode }) {
   const [runtime] = useState(createChatRuntime);
   return <RuntimeContext.Provider value={runtime}>{children}</RuntimeContext.Provider>;

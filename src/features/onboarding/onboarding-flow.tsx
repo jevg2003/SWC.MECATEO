@@ -11,6 +11,7 @@ import { blockOf, progressOf, stepNumberOf } from "@/core/onboarding/draft";
 import { useHydrationStore } from "@/stores/hydration.store";
 import { useOnboardingDraftStore } from "@/stores/onboarding-draft.store";
 import type { OnboardingErrorKind } from "./api";
+import { useMyCompanies } from "./companies-api";
 import { ConfirmForm } from "./confirm-form";
 import { FormSkeleton, THINKING_PHASES } from "./form-skeleton";
 import { OnboardingShell } from "./onboarding-shell";
@@ -53,6 +54,7 @@ export function OnboardingFlow({ askAboutDraft }: { askAboutDraft: boolean }) {
   const start = useOnboardingDraftStore((state) => state.start);
   const flow = useOnboardingFlow();
   const { draft, thinking, error, notice, finished } = flow;
+  const companies = useMyCompanies();
   const [resolved, setResolved] = useState(!askAboutDraft);
 
   const mustAsk = askAboutDraft && !resolved && draft?.seed != null;
@@ -60,7 +62,26 @@ export function OnboardingFlow({ askAboutDraft }: { askAboutDraft: boolean }) {
     if (hasHydrated && !draft && !mustAsk && !finished) start();
   }, [hasHydrated, draft, mustAsk, finished, start]);
 
-  if (!hasHydrated || !draft) {
+  const failure = companies.error?.message ?? (companies.data && !companies.data.canCreate ? "Solo el operador de la plataforma puede crear empresas." : null);
+  if (failure) {
+    return (
+      <main className="mx-auto flex min-h-dvh w-full max-w-md items-center px-4 py-10">
+        <Card className="w-full">
+          <CardHeader>
+            <CardTitle>No puede crear empresas</CardTitle>
+            <CardDescription>{failure}</CardDescription>
+          </CardHeader>
+          <CardFooter>
+            <Button variant="outline" onClick={() => router.push("/empresas")}>
+              Ver sus empresas
+            </Button>
+          </CardFooter>
+        </Card>
+      </main>
+    );
+  }
+
+  if (!hasHydrated || !draft || !companies.data) {
     return (
       <main className="mx-auto flex min-h-dvh w-full max-w-xl items-center px-4 py-6">
         <Card className="w-full gap-0 py-0">
@@ -103,6 +124,11 @@ export function OnboardingFlow({ askAboutDraft }: { askAboutDraft: boolean }) {
     >
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="flex shrink-0 flex-col gap-3 px-4 pt-4 empty:hidden">
+          {flow.createError && (
+            <Alert variant="destructive" role="alert">
+              <AlertDescription>{flow.createError}</AlertDescription>
+            </Alert>
+          )}
           {error && (
             <Alert variant="destructive">
               {error === "offline" && <WifiOffIcon aria-hidden="true" />}
@@ -121,7 +147,18 @@ export function OnboardingFlow({ askAboutDraft }: { askAboutDraft: boolean }) {
           )}
         </div>
 
-        {draft.stage === "seed" && <SeedForm key="seed" seed={draft.seed} busy={thinking} onSubmit={flow.submitSeed} />}
+        {draft.stage === "seed" && (
+          <SeedForm
+            key="seed"
+            seed={draft.seed}
+            busy={thinking}
+            // What is typed now is not "a draft left from before": without this, ?nueva=1 asks about it right after.
+            onSubmit={(seed) => {
+              setResolved(true);
+              flow.submitSeed(seed);
+            }}
+          />
+        )}
 
         {waitingForAi && <FormSkeleton phases={THINKING_PHASES} />}
 
@@ -131,9 +168,9 @@ export function OnboardingFlow({ askAboutDraft }: { askAboutDraft: boolean }) {
         {draft.stage === "confirm" && draft.seed && (
           <ConfirmForm
             defaultValues={buildConfirmValues(draft.seed, draft.patch)}
-            busy={thinking}
-            submitLabel={draft.companyId ? "Guardar cambios" : "Crear empresa"}
-            intro={{ title: draft.companyId ? "Confirme los cambios" : "Confirme su empresa", description: "Revise lo que preparamos. Puede cambiarlo ahora o después en Configuración." }}
+            coffeeTypes={companies.data.coffeeTypes}
+            units={companies.data.units}
+            busy={thinking || flow.creating}
             onBack={flow.goBack}
             onSubmit={flow.createCompany}
           />

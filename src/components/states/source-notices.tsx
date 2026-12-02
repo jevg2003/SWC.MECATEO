@@ -3,7 +3,7 @@ import { ErrorState } from "./error-state";
 import { StaleNotice } from "./stale-notice";
 
 export interface SourceNotice {
-  /** Name as it reads after "consultar", for example "SECOP II" or "la TRM". */
+  /** Name as it reads after "consultar", for example "la TRM" or "las noticias". */
   name: string;
   status: "pending" | "ready" | "error";
   errorMessage?: string;

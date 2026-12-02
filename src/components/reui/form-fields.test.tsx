@@ -4,22 +4,20 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { optionalNitInputSchema } from "@/core/company/nit";
-import { AutoTextareaField, ChipListField, NitField, NumberField, TextField } from "./form-fields";
+import { AutoTextareaField, ChipListField, NumberField, TextField } from "./form-fields";
 
 afterEach(cleanup);
 
 const schema = z.object({
   name: z.string().trim().min(1, "Escriba el nombre.").max(20, "Muy largo."),
   city: z.string().trim().max(10),
-  nit: optionalNitInputSchema,
   about: z.string().trim().max(50),
   tags: z.array(z.string()).max(3, "Hasta 3."),
 });
 
 function Harness({ onSubmit = () => {} }: { onSubmit?: (value: z.infer<typeof schema>) => void }) {
   const form = useForm({
-    defaultValues: { name: "", city: "", nit: "", about: "", tags: [] as string[] },
+    defaultValues: { name: "", city: "", about: "", tags: [] as string[] },
     validationLogic: revalidateLogic(),
     validators: { onDynamic: schema },
     onSubmit: ({ value }) => onSubmit(value),
@@ -34,7 +32,6 @@ function Harness({ onSubmit = () => {} }: { onSubmit?: (value: z.infer<typeof sc
     >
       <form.Field name="name">{(field) => <TextField field={field} label="Nombre" />}</form.Field>
       <form.Field name="city">{(field) => <TextField field={field} label="Ciudad" />}</form.Field>
-      <form.Field name="nit">{(field) => <NitField field={field} label="NIT" />}</form.Field>
       <form.Field name="about">{(field) => <AutoTextareaField field={field} label="Acerca" />}</form.Field>
       <form.Field name="tags">{(field) => <ChipListField field={field} label="Etiquetas" />}</form.Field>
       <button type="submit">Enviar</button>
@@ -69,64 +66,6 @@ describe("schema-driven fields", () => {
     render(<Harness />);
     await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
     expect(await screen.findByText("Escriba el nombre.")).toBeInTheDocument();
-  });
-});
-
-describe("NitField", () => {
-  it("ignores letters and groups the digits with dots", async () => {
-    render(<Harness />);
-    await userEvent.type(screen.getByLabelText("NIT"), "abc900x123456");
-    expect(screen.getByLabelText("NIT")).toHaveValue("900.123.456");
-  });
-
-  it("shows the computed verification digit as a read-only suffix", async () => {
-    render(<Harness />);
-    await userEvent.type(screen.getByLabelText("NIT"), "900123456");
-    expect(screen.getByText("-8")).toBeInTheDocument();
-  });
-
-  it("shows no suffix before the number is long enough", async () => {
-    render(<Harness />);
-    await userEvent.type(screen.getByLabelText("NIT"), "90");
-    expect(screen.queryByText(/^-\d$/)).not.toBeInTheDocument();
-  });
-
-  it("normalizes a pasted NIT with dots and a matching verification digit", async () => {
-    const onSubmit = vi.fn();
-    render(<Harness onSubmit={onSubmit} />);
-    await userEvent.type(screen.getByLabelText("Nombre"), "Acme");
-    await userEvent.click(screen.getByLabelText("NIT"));
-    await userEvent.paste("900.123.456-8");
-    expect(screen.getByLabelText("NIT")).toHaveValue("900.123.456");
-    await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
-    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
-  });
-
-  it("reports a pasted verification digit that does not match", async () => {
-    const onSubmit = vi.fn();
-    render(<Harness onSubmit={onSubmit} />);
-    await userEvent.type(screen.getByLabelText("Nombre"), "Acme");
-    await userEvent.click(screen.getByLabelText("NIT"));
-    await userEvent.paste("900.123.456-7");
-    await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
-    expect(await screen.findByText(/no coincide/)).toBeInTheDocument();
-    expect(onSubmit).not.toHaveBeenCalled();
-  });
-
-  it("drops a pasted verification digit as soon as the user edits the number", async () => {
-    render(<Harness />);
-    await userEvent.click(screen.getByLabelText("NIT"));
-    await userEvent.paste("900.123.456-7");
-    await userEvent.type(screen.getByLabelText("NIT"), "{Backspace}");
-    await userEvent.type(screen.getByLabelText("NIT"), "6");
-    await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
-    expect(screen.queryByText(/no coincide/)).not.toBeInTheDocument();
-  });
-
-  it("limits the digits to ten", async () => {
-    render(<Harness />);
-    await userEvent.type(screen.getByLabelText("NIT"), "123456789012345");
-    expect(screen.getByLabelText("NIT")).toHaveValue("1.234.567.890");
   });
 });
 
@@ -166,7 +105,8 @@ describe("NumberField", () => {
   it("does not allow decimals where the schema asks for whole numbers", async () => {
     render(<NumberHarness onSubmit={() => {}} />);
     await userEvent.type(screen.getByLabelText("Días"), "4,5");
-    expect(screen.getByLabelText("Días")).toHaveValue("45");
+    expect(screen.getByLabelText("Días")).toHaveValue("4,5");
+    expect(screen.getByRole("alert")).toHaveTextContent("Solo números enteros");
   });
 
   it("shows the message of the schema for a value out of range or empty", async () => {

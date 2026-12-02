@@ -1,15 +1,13 @@
 import { z } from "zod";
 
-/** Shape of `GET /api/fuentes`: booleans and the provider name only. */
+/** Shape of `GET /api/fuentes`: booleans only. */
 export const fuentesStatusSchema = z.object({
   flags: z.object({
     newsRss: z.boolean(),
     googleNews: z.boolean(),
-    minambiente: z.boolean(),
-    presidencia: z.boolean(),
-    xm: z.boolean(),
+    fncPdf: z.boolean(),
+    nyCoffee: z.boolean(),
   }),
-  ai: z.object({ configured: z.boolean(), provider: z.string(), webSearch: z.boolean() }),
   access: z.object({ enforced: z.boolean() }),
 });
 

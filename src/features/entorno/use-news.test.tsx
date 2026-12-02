@@ -2,12 +2,12 @@
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { NewsItem } from "@/core/domain/news";
-import { fakeAdapter, fakeContainer, renderWithQuery, resetStores, secopOk, TEST_NOW } from "./test-utils";
+import { fakeAdapter, fakeContainer, renderWithQuery, resetStores, TEST_NOW } from "./test-utils";
 
 const newsFetch = vi.fn();
 
 vi.mock("@/features/entorno/container", () => ({
-  getContainer: () => fakeContainer(vi.fn().mockResolvedValue(secopOk([])), { news: fakeAdapter("news-rss", newsFetch) }),
+  getContainer: () => fakeContainer({ news: fakeAdapter("news-rss", newsFetch) }),
 }));
 
 import { useNews } from "./use-news";
@@ -44,8 +44,8 @@ describe("useNews relevance", () => {
         data: {
           items: [
             item("noise", "Vietnam asume el papel de anfitrión de la APEC 2027", "2026-10-20T10:00:00.000Z"),
-            item("ops", "Paro camionero en el Valle", "2026-10-19T10:00:00.000Z"),
-            item("co", "Empresa Ejemplo presenta resultados", "2026-10-10T10:00:00.000Z"),
+            item("ops", "Helada en Brasil golpea el arabica", "2026-10-19T10:00:00.000Z"),
+            item("co", "El café colombiano presenta resultados", "2026-10-10T10:00:00.000Z"),
           ],
           feeds: [],
         },
@@ -71,10 +71,10 @@ describe("useNews geographic relevance", () => {
       value: {
         data: {
           items: [
-            item("malaga", "Empresa Ejemplo obtiene luz verde ambiental para su nave en Málaga", "2026-10-20T10:00:00.000Z", "boletinbien.com"),
-            item("futsal", "Victoria del Empresa Ejemplo en la Tercera División de fútbol sala", "2026-10-19T10:00:00.000Z", "Huelva Buenas Noticias"),
-            item("chile", "Empresa Ejemplo ganará mayor músculo en Chile y la región", "2026-10-18T10:00:00.000Z", "El Tiempo"),
-            item("antioquia", "Empresa Ejemplo refuerza la prevención de incendios en Antioquia", "2026-10-17T10:00:00.000Z", "Radio 1040 AM"),
+            item("malaga", "El precio interno del aceite sube en Málaga", "2026-10-20T10:00:00.000Z", "boletinbien.com"),
+            item("futsal", "Café y fútbol sala: victoria en la Tercera División", "2026-10-19T10:00:00.000Z", "Huelva Buenas Noticias"),
+            item("chile", "El precio interno gana músculo frente a Chile y la región", "2026-10-18T10:00:00.000Z", "El Tiempo"),
+            item("antioquia", "El precio interno sube en Medellín", "2026-10-17T10:00:00.000Z", "Radio 1040 AM"),
           ],
           feeds: [],
         },
@@ -87,7 +87,7 @@ describe("useNews geographic relevance", () => {
   it("drops foreign and sports headlines, keeps Colombian-outlet coverage and titles that name Colombia", async () => {
     renderWithQuery(<Probe />);
 
-    // "chile" has no Colombian word in the title but comes from a Colombian outlet; "cauca" names Antioquia itself.
+    // "chile" has no Colombian word in the title but comes from a Colombian outlet; "antioquia" names Medellín.
     expect((await screen.findByTestId("relevant")).textContent).toBe("chile,antioquia");
   });
 });

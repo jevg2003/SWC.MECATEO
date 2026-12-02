@@ -3,17 +3,13 @@ import { LEGACY_REDIRECTS, legacyDestination } from "./legacy-redirects";
 
 describe("legacy redirects", () => {
   it.each([
-    ["/senales", "/resumen?tab=avisos"],
-    ["/alertas", "/resumen?tab=avisos"],
-    ["/linea-de-tiempo", "/resumen?tab=linea-de-tiempo"],
+    ["/senales", "/entorno?tab=avisos"],
+    ["/linea-de-tiempo", "/entorno?tab=linea-de-tiempo"],
+    ["/resumen", "/entorno"],
+    ["/noticias", "/entorno?tab=noticias"],
+    ["/historial", "/mercado?tab=historico"],
+    ["/asistente", "/mercado"],
     ["/seguimiento", "/configuracion?tab=reglas"],
-    ["/macro", "/economia?tab=macro"],
-    ["/dias", "/economia?tab=trm"],
-    ["/contratacion", "/economia?tab=contratacion"],
-    ["/competidores", "/economia?tab=competidores"],
-    ["/regulacion", "/noticias?tab=regulacion"],
-    ["/pestel", "/analisis?tab=pestel"],
-    ["/briefing", "/analisis?tab=briefing"],
     ["/preferencias", "/configuracion?tab=reglas"],
     ["/fuentes", "/configuracion?tab=fuentes"],
     ["/acerca", "/configuracion?tab=acerca"],
@@ -21,19 +17,20 @@ describe("legacy redirects", () => {
     expect(legacyDestination(source)).toBe(destination);
   });
 
-  it("does not redirect /home: the landing links straight to /resumen", () => {
+  it("does not redirect /home nor /alertas, which the plan turns into its own page", () => {
     expect(legacyDestination("/home")).toBeUndefined();
+    expect(legacyDestination("/alertas")).toBeUndefined();
   });
 
   it("keeps the routes that still exist out of the map", () => {
-    for (const path of ["/noticias", "/asistente", "/resumen", "/economia", "/analisis", "/configuracion"]) {
+    for (const path of ["/mercado", "/entorno", "/precio", "/configuracion"]) {
       expect(legacyDestination(path)).toBeUndefined();
     }
   });
 
-  it("is permanent and has one entry per old route", () => {
-    expect(LEGACY_REDIRECTS).toHaveLength(14);
-    expect(new Set(LEGACY_REDIRECTS.map((redirect) => redirect.source)).size).toBe(14);
+  it("is permanent and has one entry per old route, none of them chained through another", () => {
+    expect(LEGACY_REDIRECTS).toHaveLength(10);
+    expect(new Set(LEGACY_REDIRECTS.map((redirect) => redirect.source)).size).toBe(10);
     expect(LEGACY_REDIRECTS.every((redirect) => redirect.permanent)).toBe(true);
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { BellRingIcon, CircleDollarSignIcon, FileClockIcon, UsersIcon, type LucideIcon } from "lucide-react";
+import { BellRingIcon, CalculatorIcon, CircleDollarSignIcon, CoffeeIcon, type LucideIcon } from "lucide-react";
 import { Badge } from "@/components/reui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { DIMENSION_LABELS } from "@/core/labels";
@@ -11,9 +11,9 @@ import { SAMPLE_ALERTS, SAMPLE_STATS } from "./sample-data";
 
 const ICONS: Record<(typeof SAMPLE_STATS)[number]["id"], LucideIcon> = {
   trm: CircleDollarSignIcon,
+  fnc: CoffeeIcon,
   alertas: BellRingIcon,
-  vencer: FileClockIcon,
-  competidores: UsersIcon,
+  maximo: CalculatorIcon,
 };
 
 /**
@@ -30,7 +30,7 @@ export function RadarMockup() {
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="flex min-w-0 flex-col">
           <span className="text-sm font-semibold">Radar</span>
-          <span className="truncate text-xs text-muted-foreground">Lo que cambió en el entorno y todavía no has revisado</span>
+          <span className="truncate text-xs text-muted-foreground">Lo que cambió en el mercado y todavía no has revisado</span>
         </div>
         <Badge variant="warning-light" size="lg" className="shrink-0">
           Datos de ejemplo

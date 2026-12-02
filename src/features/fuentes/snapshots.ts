@@ -1,5 +1,4 @@
 import type { SourceView } from "@/features/entorno/source-view";
-import type { RegulationBlock } from "@/infrastructure/sources/regulation/client-adapter";
 import type { FeedHealth } from "@/infrastructure/sources/rss/service";
 import { errorKindOf } from "@/features/entorno/source-failure";
 import { kindFromHttpStatus, type ErrorKind } from "./source-state";
@@ -12,7 +11,7 @@ export interface Snapshot {
   /** Epoch milliseconds of the last successful answer. */
   lastSuccess?: number;
   error?: { kind: ErrorKind; message: string };
-  /** Extra fact shown under the state, for example the AI provider. */
+  /** Extra fact shown under the state, for example how the source is loaded. */
   detail?: string;
   retry?: () => void;
 }
@@ -48,10 +47,6 @@ function fromStatus(status: "ok" | "error" | "disabled", count: number, message:
 
 export function fromFeed(feed: FeedHealth, lastSuccess: number | undefined, retry: () => void): Snapshot {
   return fromStatus(feed.status, feed.count, feed.message, feed.httpStatus, lastSuccess, retry);
-}
-
-export function fromBlock(block: RegulationBlock, lastSuccess: number | undefined, retry: () => void): Snapshot {
-  return fromStatus(block.status, block.items.length, block.message, block.httpStatus, lastSuccess, retry);
 }
 
 /** The server flag wins: a source switched off is "disabled" whatever the cache says. */

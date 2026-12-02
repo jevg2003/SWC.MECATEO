@@ -9,13 +9,13 @@ import { cn } from "@/lib/utils";
 
 const ROW_HEADINGS: Record<PreviewRowId, string> = {
   activity: "Actividad",
-  competitors: "Competidores",
-  news: "Noticias del sector",
-  regulation: "Regulación",
+  coffee: "Café",
+  parties: "Compra y venta",
+  news: "Noticias del café",
   goals: "Objetivos",
 };
 
-const FILTERS = ["Todo", "Competidores", "Noticias", "Regulación", "Objetivos"] as const;
+const FILTERS = ["Todo", "Café", "Compra y venta", "Noticias", "Objetivos"] as const;
 const RAIL_ICONS: readonly LucideIcon[] = [InboxIcon, StarIcon, SendIcon, FileTextIcon, ArchiveIcon, ShieldIcon];
 
 /** The value arrives with a short fade; reduced motion shows it at once. */
@@ -78,9 +78,9 @@ function MockWindow({ preview }: { preview: Preview }) {
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="flex items-center justify-between gap-2 border-b px-3 py-2.5">
             <Slot value={preview.name} barClassName="h-2.5 w-28" className="text-sm font-semibold text-foreground" />
-            {preview.sector ? (
+            {preview.city ? (
               <Badge variant="info-light" size="sm" radius="full" className={REVEAL}>
-                {preview.sector}
+                {preview.city}
               </Badge>
             ) : (
               <Bar className="h-4 w-16" />
@@ -124,14 +124,14 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 /** The simple version for small screens: only what is known, as a list. */
 function SummaryList({ preview }: { preview: Preview }) {
   const known = preview.rows.filter((row) => row.known);
-  const place = [preview.sector, preview.city].filter(Boolean).join(", ");
+  const place = preview.city;
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
         <CompanyAvatar name={preview.name ?? "Su empresa"} />
         <div className="flex min-w-0 flex-col">
           <p className="truncate text-sm font-semibold">{preview.name ?? "Su empresa"}</p>
-          <p className="truncate text-xs text-muted-foreground">{place || "Sector y ciudad por definir"}</p>
+          <p className="truncate text-xs text-muted-foreground">{place || "Ciudad por definir"}</p>
         </div>
       </div>
       {known.length === 0 && <p className="text-sm text-muted-foreground">A medida que responda, aquí verá cómo queda su empresa.</p>}

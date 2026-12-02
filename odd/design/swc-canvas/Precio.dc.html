@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Precio máximo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+body{margin:0;font-family:'Geist',system-ui,sans-serif;background:#f6f1e7;color:#231a14;font-size:14px;line-height:1.45}
+*{box-sizing:border-box}
+a{color:#1f5a44}a:hover{color:#143f2f}
+.app{display:flex;min-height:100vh}
+.sbw{flex:none;display:flex}
+.col{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 28px;border-bottom:1px solid #e3d9c8;background:#fbf8f1;font-size:13px;color:#6b5f55}
+.top b{color:#231a14;font-weight:500}
+.mn{display:none;width:44px;height:44px;border:0;background:none;align-items:center;justify-content:center;color:#231a14}
+.btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:8px;border:1px solid #d3c7b3;background:#fbf8f1;color:#231a14;font:inherit;font-size:13.5px;font-weight:500;text-decoration:none;cursor:pointer}
+.btn.p{background:#1f5a44;border-color:#1f5a44;color:#fff}
+.pg{padding:24px 28px 40px;display:flex;flex-direction:column;gap:20px}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+h1{margin:0;font-size:22px;font-weight:600;letter-spacing:-.01em}
+.d{margin:4px 0 0;color:#6b5f55;font-size:14px;max-width:62ch}
+.tabs{display:flex;gap:4px;border-bottom:1px solid #e3d9c8;overflow-x:auto}
+.tab{padding:9px 12px;font-size:13.5px;color:#6b5f55;text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tab.on{color:#231a14;font-weight:600;border-bottom-color:#1f5a44}
+.st{font-size:15px;font-weight:600;margin:0}
+.sd{font-size:13px;color:#6b5f55;margin:2px 0 0}
+.bd{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:500;background:#eee6d6;color:#3d322a;white-space:nowrap}
+.bd.ok{background:#e8f0d4;color:#44601a}.bd.wa{background:#f7e4bf;color:#6b4210}.bd.if{background:#dcebe0;color:#174634}
+.fl{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:500}
+.fl small{font-weight:400;color:#6b5f55;font-size:12px}
+.in{height:36px;border:1px solid #d3c7b3;border-radius:8px;background:#fbf8f1;padding:0 10px;font:inherit;font-size:14px;color:#231a14;width:100%}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:32px;align-items:start}
+.step{display:grid;grid-template-columns:32px minmax(0,1fr);gap:0 14px;padding:18px 0;border-top:1px solid #e3d9c8}
+.num{width:26px;height:26px;border-radius:50%;background:#dcebe0;color:#174634;font-weight:600;font-size:13px;display:flex;align-items:center;justify-content:center}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;margin-top:14px}
+.ck{display:flex;align-items:center;gap:8px;font-size:13.5px;min-height:36px}
+.rs{border:1px solid #e3d9c8;border-radius:10px;background:#fbf8f1;padding:18px;display:flex;flex-direction:column;gap:6px;position:sticky;top:16px}
+.ln{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #ece3d3;font-size:13.5px;font-variant-numeric:tabular-nums}
+.ln span:first-child{color:#6b5f55}
+@media(max-width:900px){.sbw{display:none}.mn{display:inline-flex}.two{grid-template-columns:minmax(0,1fr)}.pg{padding:16px}.top{padding:0 8px}.grid{grid-template-columns:1fr}.rs{position:static}}
+</style>
+</helmet>
+<div class="app">
+<div class="sbw"><dc-import name="Sidebar" active="precio" hint-size="240px,100%"></dc-import></div>
+<div class="col">
+<header class="top">
+<div style="display:flex;align-items:center;gap:6px"><button type="button" class="mn" aria-label="Abrir navegación"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span>Smart Work Core</span><span>/</span><span>Su empresa S.A.S.</span><span>/</span><b>Precio máximo</b></div>
+<a class="btn" href="#">Asistente</a>
+</header>
+<main class="pg">
+<div class="hd">
+<div><h1>Precio máximo pagable</h1><p class="d">Lo más que se puede pagar por una carga de café sin perder el margen, según el contrato de venta, los costos y el mercado de hoy.</p></div>
+</div>
+<div class="tabs" role="tablist"><a class="tab" href="#" role="tab">Consulta</a><a class="tab" href="#" role="tab">Cálculo</a><a class="tab on" href="#" role="tab" aria-selected="true">Contratos</a><a class="tab" href="#" role="tab">Costos</a></div>
+<div class="two">
+<form>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:14px">
+<div><h2 class="st">Nuevo contrato de venta</h2><p class="sd">Cuatro pasos. El resultado de la derecha se actualiza al escribir.</p></div>
+<label class="fl" style="flex-direction:row;align-items:center;gap:8px">Editar existente<select class="in" style="width:200px"><option>Elegir contrato…</option></select></label>
+</div>
+<section class="step"><div class="num">1</div><div><h3 class="st">Quién compra</h3><p class="sd">Identifica el contrato en la lista.</p>
+<div class="grid"><label class="fl">Nombre<input class="in" readonly value="Exportación excelso"></label><label class="fl">Cliente o contraparte<input class="in" readonly value=""></label><label class="fl">Tipo de café del contrato<select class="in"><option>Pergamino seco</option></select></label></div></div></section>
+<section class="step"><div class="num">2</div><div><h3 class="st">Cómo se fija el precio de venta</h3><p class="sd">Elija la fórmula; solo se muestran los campos que aplican.</p>
+<div class="grid"><label class="fl" style="grid-column:1/-1">Fórmula de venta<select class="in"><option>Internacional: bolsa más diferencial</option></select></label>
+<label class="fl">Diferencial<small>USc/lb, puede ser negativo</small><input class="in" readonly value="+25,00"></label>
+<label class="fl">Referencia<select class="in"><option>FOB</option></select></label>
+<label class="fl">Contrato C<select class="in"><option>Cierre del día</option></select></label>
+<label class="fl">Fuente de la TRM<select class="in"><option>Superfinanciera</option></select></label></div></div></section>
+<section class="step"><div class="num">3</div><div><h3 class="st">Pasilla</h3><p class="sd">El subproducto que también se vende.</p>
+<div class="grid"><label class="fl">Cómo se valora<select class="in"><option>Precio FNC</option></select></label></div></div></section>
+<section class="step"><div class="num">4</div><div><h3 class="st">Reglas del contrato</h3>
+<div style="display:flex;flex-direction:column;gap:2px;margin-top:10px"><label class="ck"><input type="checkbox" checked> Activo</label><label class="ck"><input type="checkbox" checked> Contrato de referencia de la banda <span class="sd" style="margin:0">· define el precio que ve el equipo</span></label><label class="ck"><input type="checkbox"> Costos y margen propios de este contrato</label></div></div></section>
+<div style="display:flex;gap:10px;border-top:1px solid #e3d9c8;padding-top:16px"><button class="btn p" type="button">Guardar contrato</button><button class="btn" type="button">Cancelar</button></div>
+</form>
+<aside class="rs" aria-label="Resultado en vivo">
+<div><h2 class="st">Resultado con estos datos</h2><p class="sd">Vista previa, aún sin guardar · 01 dic 2026</p></div>
+<div class="ln"><span>Precio de venta</span><span>2.480.000</span></div>
+<div class="ln"><span>Pasilla</span><span>38.000</span></div>
+<div class="ln"><span>Ingreso bruto</span><span>2.518.000</span></div>
+<div class="ln"><span>Costos (11 conceptos)</span><span>− 214.000</span></div>
+<div class="ln"><span>Porcentajes sobre ingreso</span><span>− 126.000</span></div>
+<div class="ln"><span>Margen mínimo</span><span>− 252.000</span></div>
+<div style="margin-top:8px"><div class="sd">Precio máximo pagable</div><div style="font-size:28px;font-weight:600;letter-spacing:-.01em">$1.926.000</div><div class="sd">por carga · ≈ $15.408 por kg</div></div>
+<div class="bd wa" style="align-self:flex-start;white-space:normal;margin-top:6px">Fórmula aún no validada con un caso real</div>
+</aside>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

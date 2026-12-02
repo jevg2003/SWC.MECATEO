@@ -5,9 +5,9 @@ import { LandingPage } from "@/features/landing/landing-page";
 export const dynamic = "force-static";
 
 export const metadata: Metadata = {
-  title: "Smart Work Core · Contexto de Colombia para decidir",
+  title: "Smart Work Core · Café: comprar y vender con datos",
   description:
-    "Herramienta independiente que lee el dólar, la contratación pública, los competidores, las noticias y la regulación de Colombia para que una empresa decida con datos.",
+    "Herramienta independiente que reúne el precio interno FNC, el contrato C, la TRM y las noticias del café, y calcula el precio máximo al productor.",
 };
 
 export default function Page() {

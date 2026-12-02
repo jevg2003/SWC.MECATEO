@@ -3,13 +3,12 @@
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { ExternalLinkIcon } from "lucide-react";
 import { useId, useState } from "react";
-import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
 import { AutoTextareaField } from "@/components/reui/form-fields";
 import type { Signal } from "@/core/domain/signal";
 import { bogotaDateKey } from "@/core/time/bogota";
 import { EVIDENCE_KIND_ICONS } from "@/components/events/event-icons";
-import { EVIDENCE_LABELS, PESTEL_LABELS } from "@/features/entorno/labels";
+import { EVIDENCE_LABELS } from "@/features/entorno/labels";
 import { SOURCE_NAMES } from "@/features/entorno/sources";
 import { formatHoraBogota } from "@/lib/date";
 import { safeHttpUrl } from "@/lib/safe-url";
@@ -60,7 +59,6 @@ export function SignalDetail({ signal, onDone }: Props) {
         <div className="flex flex-wrap items-center gap-1.5">
           <SeverityBadge severity={signal.severity} />
           <DimensionBadge dimension={signal.dimension} />
-          <Badge variant="outline">{PESTEL_LABELS[signal.pestel]}</Badge>
           <AlertStateBadge state={state} />
         </div>
         <h2 className="text-base leading-snug font-semibold">{signal.title}</h2>
@@ -102,11 +100,6 @@ export function SignalDetail({ signal, onDone }: Props) {
                 <dt className="text-muted-foreground">Fuente</dt>
                 <dd className="min-w-0 break-words">
                   {SOURCE_NAMES[source.sourceId]}
-                  {source.curated && (
-                    <Badge variant="info-light" className="ms-2">
-                      Curado manualmente
-                    </Badge>
-                  )}
                 </dd>
                 <dt className="text-muted-foreground">Atribución</dt>
                 <dd className="min-w-0 break-words">{source.attribution}</dd>

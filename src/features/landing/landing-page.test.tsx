@@ -75,7 +75,7 @@ describe("LandingPage", () => {
   it("explains the flow from sources to written signals", () => {
     render(<LandingPage />);
     expect(screen.getByRole("heading", { level: 2, name: /ruido/i })).toBeInTheDocument();
-    expect(screen.getAllByText(/SECOP II/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Precio FNC/).length).toBeGreaterThan(0);
   });
 
   it("makes no network request while rendering", () => {
@@ -88,7 +88,7 @@ describe("LandingPage", () => {
     render(<LandingPage />);
     const section = screen.getByRole("region", { name: /Se configura para tu empresa/ });
     expect(section.querySelectorAll("svg")).toHaveLength(0);
-    for (const name of ["Empaques del Caribe", "Agroindustria del Valle", "Transporte Andino"]) {
+    for (const name of ["Café Alto del Roble", "Trilladora La Cumbre", "Exportadora Tres Cerros"]) {
       expect(within(section).getAllByText(name).length).toBeGreaterThan(0);
     }
     expect(within(section).getByText(/Datos de ejemplo/)).toBeInTheDocument();

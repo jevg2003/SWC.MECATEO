@@ -1,4 +1,5 @@
 import type { NewsItem } from "../domain/news";
+import { NEWS_GROUP_IDS } from "../news/settings";
 import { matchTermGroups, normalizeText, type TermGroup } from "../text/match";
 
 const outletKey = (name: string) => normalizeText(name);
@@ -26,8 +27,8 @@ export function filterRelevantNews(items: readonly NewsItem[]): NewsItem[] {
   return items.filter((item) => item.matches.length > 0);
 }
 
-/** Group priority on the news screen: the company first, operational noise last. */
-const RELEVANCE_ORDER = ["company", "sector", "regulation", "operations"];
+/** Group priority on the news screen: Colombian coffee first, then the international market. */
+const RELEVANCE_ORDER: readonly string[] = NEWS_GROUP_IDS;
 
 const rank = (item: NewsItem) => {
   const ranks = item.matches.map((match) => RELEVANCE_ORDER.indexOf(match.groupId)).map((index) => (index < 0 ? RELEVANCE_ORDER.length : index));
@@ -35,7 +36,7 @@ const rank = (item: NewsItem) => {
 };
 
 /**
- * Most relevant group first (company > sector > regulation > operations > unmatched). Inside a group, items from
+ * Most relevant group first (coffee > market > unmatched). Inside a group, items from
  * the given Colombian outlets (matched by whole outlet name, ignoring case, accents and punctuation) come first,
  * then newest first.
  */

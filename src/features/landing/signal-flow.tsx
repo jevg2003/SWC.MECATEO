@@ -22,12 +22,12 @@ interface Source {
 
 const SOURCES: Source[] = [
   { label: "TRM", wide: [16, 16], narrow: [22, 8], jitter: [-26, -18, -8] },
-  { label: "SECOP II", wide: [52, 12], narrow: [70, 12], jitter: [22, -24, 7] },
-  { label: "Supersociedades", wide: [24, 40], narrow: [32, 27], jitter: [-30, 14, 5] },
+  { label: "Precio FNC", wide: [52, 12], narrow: [70, 12], jitter: [22, -24, 7] },
+  { label: "Contrato C", wide: [24, 40], narrow: [32, 27], jitter: [-30, 14, 5] },
   { label: "Noticias", wide: [74, 34], narrow: [80, 33], jitter: [28, 20, -9] },
-  { label: "Decretos", wide: [14, 66], narrow: [20, 46], jitter: [-18, 28, 9] },
-  { label: "Exportaciones", wide: [58, 62], narrow: [66, 52], jitter: [24, -22, -6] },
-  { label: "Energía (XM)", wide: [38, 92], narrow: [44, 68], jitter: [-14, 26, 8] },
+  { label: "Cosechas", wide: [14, 66], narrow: [20, 46], jitter: [-18, 28, 9] },
+  { label: "Compras", wide: [58, 62], narrow: [66, 52], jitter: [24, -22, -6] },
+  { label: "Ventas", wide: [38, 92], narrow: [44, 68], jitter: [-14, 26, 8] },
 ];
 
 const WIDE = { w: 160, h: 110, core: [138, 55] as Point };
@@ -35,8 +35,8 @@ const NARROW = { w: 100, h: 110, core: [50, 92] as Point };
 
 const RULES: Record<string, string> = {
   a1: "variación diaria de la TRM mayor que el umbral",
-  a2: "contrato por vencer dentro de la ventana definida",
-  a3: "contrato nuevo de un competidor en seguimiento",
+  a2: "cambio del precio interno frente al último dato",
+  a3: "titular con un término que sigues",
 };
 
 function curve([x, y]: Point, [cx, cy]: Point, vertical: boolean) {
@@ -79,7 +79,7 @@ function Core({ stage, className }: { stage: typeof WIDE; className: string }) {
 }
 
 /**
- * Public sources scattered on one side, converging into the SWC core, coming out as a short list
+ * Sources scattered on one side, converging into the SWC core, coming out as a short list
  * of written signals. A lattice loader names the steps as they happen (reading sources, applying
  * the written rules); the rules, not a model, create the signals. It plays once, when it enters the viewport. Without JavaScript or under
  * reduced motion it renders directly in its final state. The chips and the list carry the content;

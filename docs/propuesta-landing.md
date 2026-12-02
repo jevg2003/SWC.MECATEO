@@ -1,5 +1,7 @@
 # Propuesta de landing: Smart Work Core
 
+> Nota (plan v3, T-R2): la landing se conserva en estructura y estilo; el copy y los datos de ejemplo pasan al café y la entrada va a `/mercado`. Lo que abajo menciona otros dominios es histórico. Ver `docs/requerimientos-cafe/14-plan-v3.md` (b).
+
 Estado: implementada en `src/features/landing/`. Fecha: 2026-10-27.
 
 Objetivo: que quien llega entienda en un vistazo qué hace Smart Work Core (SWC) y por qué puede fiarse de él, y entre a la app. La marca nace del "core": todo converge en un punto y de ahí sale una decisión.

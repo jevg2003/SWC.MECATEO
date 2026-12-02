@@ -1,6 +1,5 @@
 import type { Signal } from "../domain/signal";
 import { floatingToBogotaIso } from "../time/bogota";
-import { pestelForRule } from "./pestel-mapping";
 
 /** Default daily move (in percent) from which a TRM day is flagged as atypical. */
 export const DEFAULT_TRM_DAILY_MOVE_PCT = 1;
@@ -46,7 +45,7 @@ export function computeTrmDailyMoves(
 
 export const TRM_DAILY_MOVE_RULE_ID = "trm.daily-move.v1";
 
-const TRM_SOURCE_URL = "https://www.datos.gov.co/resource/mcec-87by.json";
+const TRM_SOURCE_URL = "https://www.datos.gov.co/resource/32sa-8pi3.json";
 
 /** Deterministic signal id for a TRM day. */
 export function trmDaySignalId(date: string): string {
@@ -106,8 +105,7 @@ export function buildTrmDaySignal({
     id: trmDaySignalId(date),
     ruleId: TRM_DAILY_MOVE_RULE_ID,
     ruleText: `Variación diaria de la TRM de ${thresholdPct}% o más frente al día anterior`,
-    dimension: "macro",
-    pestel: pestelForRule(TRM_DAILY_MOVE_RULE_ID),
+    dimension: "market",
     severity: "info",
     kind: "event",
     title: `TRM del ${date.slice(0, 10)}`,

@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { saveWithFeedback } from "@/lib/notify";
+import { notifySaved, notifySaveFailed } from "@/lib/notify";
 
 /** What the save bar needs from one form of the tab. */
 export interface SaveSection {
@@ -11,8 +11,8 @@ export interface SaveSection {
   validate(): boolean;
   /** Lets the form show its own issues after a blocked save. */
   showIssues(): void;
-  /** Writes the values to the stores. May throw. */
-  apply(): void;
+  /** Writes the values to the stores or the server. May throw or reject. */
+  apply(): void | Promise<void>;
   /** Makes the saved values the new baseline of the form. */
   settle(): void;
   /** Goes back to the saved values. */
@@ -52,14 +52,35 @@ export function SaveBarProvider({ children }: { children: ReactNode }) {
 
   const active = useCallback(() => [...readers.current.values()].map((read) => read()).filter((section) => section.dirty), []);
 
+  const saving = useRef(false);
+
   const save = useCallback(() => {
+    if (saving.current) return;
     const sections = active();
     const invalid = sections.filter((section) => !section.validate());
     if (invalid.length > 0) {
       for (const section of invalid) section.showIssues();
       return;
     }
-    if (saveWithFeedback(() => sections.forEach((section) => section.apply()))) sections.forEach((section) => section.settle());
+    const finish = () => {
+      notifySaved();
+      for (const section of sections) section.settle();
+    };
+    let results: (void | Promise<void>)[];
+    try {
+      results = sections.map((section) => section.apply());
+    } catch {
+      notifySaveFailed();
+      return;
+    }
+    // Local stores finish at once; server forms are awaited, and a failure keeps their pending changes.
+    if (!results.some((result) => result instanceof Promise)) return finish();
+    saving.current = true;
+    void Promise.all(results)
+      .then(finish, notifySaveFailed)
+      .finally(() => {
+        saving.current = false;
+      });
   }, [active]);
 
   const value = useMemo(() => ({ register, setDirty, save }), [register, setDirty, save]);

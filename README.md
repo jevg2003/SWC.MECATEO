@@ -1,43 +1,56 @@
-# Smart Work Core
+# Smart Work Core: comercializadora de café
 
-## Resumen
+Herramienta interna para comprar y vender café con datos. Responde primero una pregunta: **¿cuánto le pago hoy al caficultor?**
+Junta el precio interno de la FNC, el cierre del contrato C de Nueva York, la TRM y las noticias del sector, y los convierte en
+un precio máximo pagable y en avisos con reglas visibles. Es multiempresa y tiene dos roles (Administrador y Usuario).
+**Herramienta independiente:** no tiene relación con las entidades que publican los datos.
 
-Radar de inteligencia empresarial para Colombia. Combina datos públicos de economía, contratación, noticias, regulación y energía para generar señales y explorar cómo afectan a una empresa.
+## Qué hace hoy
 
-## Qué permite hacer
+- **Precio máximo** (`/precio`, página de entrada): la banda de compra con semáforo. El administrador ve además el cálculo, los contratos y los costos.
+- **Mercado** (`/mercado`): precio interno FNC, cierre del contrato C y TRM, con fecha, fuente y origen del dato; histórico y estacionalidad desde 2003.
+- **Operaciones** y **Competencia**: compras y ventas propias, y precios de otras compradoras (Almacafé por ciudad llega solo).
+- **Avisos y noticias** (`/entorno`): lo que cambió en el entorno del café.
+- **Configuración** (solo Administrador): reglas, usuarios, documentos del asistente y fuentes.
+- **Asistente** (panel lateral): responde con los datos de la app, verifica sus cifras y propone registros (una compra, un precio) que la persona aplica con un clic.
 
-- Consultar el radar, la línea de tiempo y las señales con enlaces a los registros originales.
-- Guardar alertas, seguir competidores e indicadores y agrupar señales por factor PESTEL.
-- Preparar un briefing y consultar los datos con el asistente de IA si está configurado.
-- Crear perfiles de empresa, cambiar de empresa activa y ajustar competidores, palabras clave y umbrales.
+El acceso pasa por Cloudflare Access; el rol sale de la tabla `app_user` (ver `docs/usuarios.md`).
 
-## Cómo funciona
+## Datos automáticos
 
-La aplicación usa Next.js, React, TypeScript, Tailwind CSS y el SDK de IA de Vercel. El modelo de empresa y las reglas están en [src/core](src/core). Los adaptadores de fuentes viven en [src/infrastructure](src/infrastructure).
+Con `FEATURE_FNC_PDF=true` el servidor lee solo la hoja diaria de la FNC (precio interno, cierre del contrato C, pasilla y Almacafé),
+y una vez al mes el histórico diario desde 2003; al arrancar corre una vez, así un despliegue nuevo ya tiene historia.
+La TRM y las noticias son automáticas siempre. Detalle y variables en [docs/deploy.md](docs/deploy.md).
 
-Los perfiles y preferencias se guardan en el navegador. Las consultas al servidor incluyen el contexto necesario de la empresa activa. El radar es una herramienta independiente y enlaza a las entidades que publican los datos.
+## Cómo correrlo
 
-## Desarrollo local
-
-Usa Node.js 24 y la versión de pnpm de [package.json](package.json).
+Requiere Node 24, pnpm y Docker (PostgreSQL local).
 
 ```bash
 pnpm install
 cp .env.example .env.local
-pnpm dev
+docker compose up -d && node scripts/migrate.mjs
+pnpm dev                     # http://localhost:3000
 ```
-
-Abre `http://localhost:3000`. Consulta [docs/deploy.md](docs/deploy.md) para las variables del asistente, el despliegue y el contenedor.
 
 ```bash
-pnpm test
-pnpm typecheck
-pnpm lint
-pnpm build
+pnpm test        # pruebas unitarias y de componentes (Vitest); las de base de datos usan DATABASE_URL
+pnpm test:e2e    # pruebas de extremo a extremo (Playwright); usa el servidor en :3000 o lo levanta
+pnpm lint        # oxlint
+pnpm typecheck   # tsc --noEmit
+pnpm build       # build de producción
 ```
 
-Usa `pnpm test:e2e` para las pruebas de Playwright.
+Las variables de entorno se leen solo en el servidor. La tabla completa está en [docs/deploy.md](docs/deploy.md).
 
-## English summary
+## Despliegue
 
-A business intelligence dashboard for Colombia. It turns public data on the economy, procurement, news, regulation, and energy into signals that teams can explore in the context of a company.
+Dokploy: contenedor de la app (`Dockerfile`, Node 24, migra la base al arrancar) y servicio PostgreSQL.
+Pasos, variables y lista de revisión: [docs/deploy.md](docs/deploy.md).
+
+## Stack
+
+Next.js 16 (App Router) + React 19 + TypeScript + Tailwind v4. UI con shadcn/ReUI. TanStack Query y Form, Zustand
+para el estado local, Recharts para los gráficos, zod en todas las fronteras, Drizzle + PostgreSQL y pg-boss.
+Las reglas viven en `src/core` (sin dependencias de framework), los adaptadores en `src/infrastructure`, el servidor
+en `src/server` y las pantallas en `src/features`.

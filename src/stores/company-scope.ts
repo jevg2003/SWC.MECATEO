@@ -1,25 +1,29 @@
-/** Names of the stores whose data belongs to one company. */
-export type ScopedStoreName = "alerts" | "chats" | "decisions" | "preferences" | "watchlist";
-
-/** Company used before any company is active; nothing is meant to be written under it. */
-export const UNSCOPED_COMPANY = "_";
-
-/** Storage key of a store for a company: `swc:<companyId>:<name>:v1`. */
-export const scopedKey = (companyId: string, name: ScopedStoreName) => `swc:${companyId}:${name}:v1`;
+import { companyStoreKey, storeKey, type StoreName } from "./store-keys";
 
 interface PersistedStore {
   persist: {
     setOptions(options: { name: string }): void;
-    rehydrate(): Promise<void> | void;
   };
 }
 
 /**
- * Points a persisted store at the data of another company and loads it. Every scoped store rebuilds its
- * whole state from defaults plus what is saved (see its `merge`), so nothing of the previous company
- * survives when the new key is empty.
+ * Points a persisted store at the data of a company; the caller rehydrates it. The initial company inherits,
+ * once, what the browser saved before companies existed (nothing is deleted).
  */
-export async function bindStoreToCompany(store: PersistedStore, companyId: string, name: ScopedStoreName): Promise<void> {
-  store.persist.setOptions({ name: scopedKey(companyId, name) });
-  await store.persist.rehydrate();
+export function bindStoreToCompany(
+  store: PersistedStore,
+  companyId: string,
+  name: StoreName,
+  { inherit = false, storage = window.localStorage }: { inherit?: boolean; storage?: Pick<Storage, "getItem" | "setItem"> } = {},
+): void {
+  const key = companyStoreKey(companyId, name);
+  if (inherit) {
+    try {
+      const old = storage.getItem(storeKey(name));
+      if (old !== null && storage.getItem(key) === null) storage.setItem(key, old);
+    } catch {
+      // Blocked or full storage: the store starts from its defaults.
+    }
+  }
+  store.persist.setOptions({ name: key });
 }

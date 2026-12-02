@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Análisis de producto para una plataforma de inteligencia comercial para productores y comercializadores de café.">
+<title>Inteligencia de mercado para una comercializadora de café</title>
+<style>
+:root{--bg:#f5f7f5;--paper:#fff;--ink:#17231d;--muted:#64736a;--line:#dfe7e1;--green:#18794e;--green2:#eaf5ee;--blue:#2463a6;--blue2:#edf4fb;--amber:#a76509;--amber2:#fff5e4;--red:#b33e3e;--red2:#fff0ef;--shadow:0 12px 34px rgba(20,48,31,.07);--radius:18px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.62}a{color:#17643f;text-decoration-thickness:1px;text-underline-offset:3px}a:hover{color:#0c4b2d}button,input{font:inherit}.page{max-width:1120px;margin:auto;padding:28px 26px 80px}.hero{background:linear-gradient(135deg,#143b28,#236648 62%,#437d56);color:#fff;padding:44px 46px;border-radius:26px;box-shadow:var(--shadow);position:relative;overflow:hidden}.hero:after{content:"";position:absolute;width:390px;height:390px;right:-130px;top:-180px;border:1px solid rgba(255,255,255,.18);border-radius:50%;box-shadow:0 0 0 34px rgba(255,255,255,.035),0 0 0 72px rgba(255,255,255,.025)}.eyebrow{text-transform:uppercase;letter-spacing:.14em;font-size:.73rem;font-weight:800;color:#c8e4d0}.hero h1{font-size:clamp(2rem,5vw,3.15rem);line-height:1.08;max-width:760px;margin:12px 0 18px;letter-spacing:-.04em}.hero p{max-width:780px;color:#e2efe6;font-size:1.08rem;margin:0}.hero-meta{display:flex;gap:9px;flex-wrap:wrap;margin-top:25px}.hero-meta span{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);padding:6px 11px;border-radius:999px;font-size:.78rem;color:#eff8f1}.layout{display:grid;grid-template-columns:245px minmax(0,1fr);gap:28px;margin-top:28px}.toc{position:sticky;top:16px;align-self:start;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow);max-height:calc(100vh - 32px);overflow:auto}.toc strong{display:block;margin-bottom:10px;font-size:.9rem}.toc a{display:block;padding:7px 9px;border-radius:8px;text-decoration:none;color:#53635a;font-size:.83rem;line-height:1.35}.toc a:hover{background:var(--green2);color:var(--green)}main{min-width:0}.section{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:30px 34px;margin-bottom:22px;box-shadow:var(--shadow)}h2{font-size:1.72rem;line-height:1.2;letter-spacing:-.03em;margin:0 0 18px}h3{font-size:1.2rem;line-height:1.3;margin:28px 0 12px}h4{font-size:1rem;margin:18px 0 8px}p{margin:10px 0}ul,ol{padding-left:23px}li{margin:5px 0}.lead{font-size:1.06rem;color:#36483d}.note{padding:15px 17px;border-left:4px solid var(--green);background:var(--green2);border-radius:0 12px 12px 0;margin:17px 0}.note.blue{border-color:var(--blue);background:var(--blue2)}.note.amber{border-color:#d18a20;background:var(--amber2)}.note.red{border-color:var(--red);background:var(--red2)}.muted{color:var(--muted)}.small{font-size:.84rem}.tiny{font-size:.75rem;color:var(--muted)}.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;font-size:.72rem;font-weight:800;letter-spacing:.02em;background:#eef2ef;color:#526159}.pill.green{background:var(--green2);color:var(--green)}.pill.blue{background:var(--blue2);color:var(--blue)}.pill.amber{background:var(--amber2);color:var(--amber)}.pill.red{background:var(--red2);color:var(--red)}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0}.persona{border:1px solid var(--line);border-radius:15px;overflow:hidden;background:#fff}.persona-art{height:136px;background:linear-gradient(145deg,#edf5ee,#f8fbf7);display:grid;place-items:center}.persona-art svg{width:100%;height:100%}.persona-body{padding:15px}.persona-body h3{margin:0 0 7px;font-size:1.04rem}.persona-body p{font-size:.9rem;color:#56645c;margin:0}.diagram{border:1px solid var(--line);border-radius:16px;background:#fbfdfb;padding:18px;margin:18px 0;overflow:hidden}.diagram-title{font-weight:800;margin:0 0 14px}.flow-vertical{max-width:590px;margin:auto;display:flex;flex-direction:column;align-items:stretch;gap:7px}.flow-node{padding:13px 15px;border-radius:12px;text-align:center;background:var(--blue2);border:1px solid #d5e4f3}.flow-node.green{background:var(--green2);border-color:#d0e7d7}.flow-node strong{display:block}.flow-node small{color:var(--muted);font-size:.79rem}.flow-arrow{text-align:center;color:#809087;font-size:1.35rem;line-height:1}.flow-node .big{font-size:1.45rem;letter-spacing:-.03em}.market-table,.data-table{width:100%;border-collapse:collapse;margin:15px 0;font-size:.91rem}.market-table th,.market-table td,.data-table th,.data-table td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.market-table th,.data-table th{background:#f6f9f6;color:#47574c;font-size:.78rem;text-transform:uppercase;letter-spacing:.04em}.market-table tr:last-child td,.data-table tr:last-child td{border-bottom:0}.source-card{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid var(--line);border-radius:13px;margin:12px 0}.source-logo{width:54px;height:54px;border-radius:13px;background:var(--green2);display:grid;place-items:center;flex:none;color:var(--green);font-weight:900;font-size:.82rem}.source-card strong{display:block}.source-card .muted{font-size:.82rem}.illustration-wide{border-radius:16px;background:linear-gradient(120deg,#e9f2e9,#f7f4e9);overflow:hidden;margin:18px 0}.illustration-wide svg{display:block;width:100%;height:auto}.formula{background:#f7faf7;border:1px solid var(--line);padding:16px 18px;border-radius:12px;font-family:Georgia,serif;font-size:1.2rem;text-align:center;overflow-x:auto;margin:14px 0}.harvest{display:grid;gap:16px;margin:16px 0}.harvest-row{display:grid;grid-template-columns:190px minmax(0,1fr);align-items:center;gap:14px}.harvest-bar{display:flex;height:14px;gap:4px}.harvest-bar span{border-radius:5px;background:#dfe7e1;flex:1}.harvest-bar span.active{background:#24965c}.inventory{border:1px solid var(--line);border-radius:17px;padding:20px;background:#fff;margin:18px 0}.inventory-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.inventory-metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin:17px 0}.metric span{display:block;color:var(--muted);font-size:.77rem}.metric strong{font-size:1.55rem;letter-spacing:-.04em}.metric strong.green{color:var(--green)}.inventory table{width:100%;border-collapse:collapse;font-size:.88rem}.inventory th,.inventory td{padding:9px;border-bottom:1px solid var(--line);text-align:left}.inventory th{color:var(--muted);font-size:.75rem}.scenario{border:1px solid var(--line);border-radius:16px;padding:19px;margin:17px 0}.scenario-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.scenario-item{background:#f7faf7;padding:12px;border-radius:10px}.scenario-item small{display:block;color:var(--muted)}.scenario-table{width:100%;border-collapse:collapse;margin:12px 0}.scenario-table th,.scenario-table td{padding:9px;border-bottom:1px solid var(--line);text-align:left}.scenario-table th{font-size:.77rem;color:var(--muted)}.modules{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin:17px 0}.module{border:1px solid var(--line);border-radius:14px;padding:16px;background:#fff}.module.admin{grid-column:1/-1;background:#fafbf9}.module-title{display:flex;align-items:center;gap:9px;font-weight:800;margin-bottom:8px}.module-symbol{height:34px;width:34px;border-radius:10px;background:var(--green2);display:grid;place-items:center;color:var(--green);font-size:1.1rem}.module p{font-size:.85rem;color:var(--muted);margin:0 0 8px}.module ul{font-size:.86rem;margin:7px 0;padding-left:18px}.flow-horizontal{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}.flow-horizontal .flow-node{min-width:125px;flex:1}.flow-horizontal .flow-arrow{font-size:1.2rem}.choice{border:1px solid var(--line);border-radius:15px;padding:19px;margin:13px 0}.choice h4{margin:0 0 9px}.choice label{display:flex;gap:10px;align-items:flex-start;padding:8px 5px;cursor:pointer;border-radius:8px}.choice label:hover{background:#f5f8f5}.choice input{accent-color:var(--green);margin-top:5px}.primary{border:0;background:var(--green);color:#fff;border-radius:10px;padding:12px 17px;font-weight:800;cursor:pointer}.primary:hover{background:#105d39}.result{display:none;margin-top:15px;background:var(--green2);border:1px solid #cce4d3;border-radius:12px;padding:15px}.result.show{display:block}.result pre{white-space:pre-wrap;font:inherit;margin:8px 0 0}.sources{font-size:.86rem}.sources li{margin:10px 0}.footer{color:var(--muted);font-size:.78rem;text-align:center;padding:22px 0}.backtop{display:inline-block;margin-top:12px;font-size:.82rem}.rule{height:1px;background:var(--line);margin:20px 0}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.toc{position:relative;top:auto;max-height:none}.toc nav{display:grid;grid-template-columns:repeat(2,1fr)}.section{padding:24px}.cards{grid-template-columns:1fr}.persona{display:grid;grid-template-columns:145px 1fr}.persona-art{height:100%;min-height:145px}.persona-art svg{height:145px}.modules{grid-template-columns:1fr}.module.admin{grid-column:auto}}
+@media(max-width:560px){.page{padding:14px 12px 45px}.hero{padding:29px 22px;border-radius:18px}.section{padding:20px 17px}.toc nav{grid-template-columns:1fr}.harvest-row{grid-template-columns:1fr;gap:6px}.inventory-head{align-items:flex-start;flex-direction:column}.inventory-metrics{gap:12px}.metric strong{font-size:1.25rem}.persona{grid-template-columns:112px 1fr}.persona-art{min-height:145px}.persona-body{padding:11px}.persona-body p{font-size:.82rem}.scenario-grid{grid-template-columns:1fr}.flow-horizontal .flow-arrow{width:100%;text-align:center;transform:rotate(90deg)}.market-table,.data-table{font-size:.82rem}.market-table th,.market-table td,.data-table th,.data-table td{padding:8px 7px}}
+@media print{body{background:#fff}.page{max-width:none;padding:0}.hero,.section,.toc{box-shadow:none}.layout{display:block}.toc{display:none}.section{break-inside:avoid;border-color:#ccc;margin-bottom:12px}.hero{border-radius:0}.backtop{display:none}a{color:inherit;text-decoration:none}}
+</style>
+</head>
+<body>
+<div class="page" id="top">
+<header class="hero">
+  <div class="eyebrow">Análisis de producto · Mercado cafetero</div>
+  <h1>Inteligencia de mercado para una comercializadora de café</h1>
+  <p>Una plataforma para entender el valor del café, conocer su historia, controlar inventarios y tomar mejores decisiones de compra y venta.</p>
+  <div class="hero-meta"><span>Productores</span><span>Comercializadores</span><span>Exportadores</span><span>Modelo de información y producto</span></div>
+</header>
+<div class="layout">
+<aside class="toc">
+  <strong>Contenido</strong>
+  <nav>
+    <a href="#problema">1. Problema que resuelve</a>
+    <a href="#mercado">2. Cómo funciona el mercado</a>
+    <a href="#fuentes">3. Fuentes de precios</a>
+    <a href="#cultivo">4. Seguimiento del cultivo</a>
+    <a href="#inventario">5. Inventario y costo</a>
+    <a href="#decision">6. Vender hoy o esperar</a>
+    <a href="#modulos">7. Simplificación de módulos</a>
+    <a href="#modelo">8. Modelo de información</a>
+    <a href="#experiencia">9. Experiencia inicial</a>
+    <a href="#definicion">10. Definir el usuario principal</a>
+    <a href="#fuentes-consultadas">Fuentes consultadas</a>
+  </nav>
+</aside>
+<main>
+<section class="section" id="problema">
+<h2>1. Primero: ¿qué problema debe resolver el producto?</h2>
+<p class="lead">Creo que estamos enfocando demasiado el proyecto en indicadores, gráficas y alertas. El producto debería enfocarse en algo más importante:</p>
+<div class="note"><strong>Ayudar al productor o comercializador a conocer cuánto vale su café, cuánto le costó, cuánto tiene disponible y cuál es el mejor momento comercial para venderlo.</strong></div>
+<p>Eso cambia la organización de la aplicación.</p>
+<p>Hay una diferencia fundamental entre tres perfiles:</p>
+<div class="cards">
+  <article class="persona">
+    <div class="persona-art"><svg viewBox="0 0 220 150" role="img" aria-label="Ilustración de productor cafetero"><rect width="220" height="150" fill="#e9f3e8"/><circle cx="176" cy="27" r="17" fill="#f6d47a"/><path d="M0 100 Q50 56 110 100 T220 94 V150 H0Z" fill="#9bc69a"/><path d="M0 119 Q50 81 102 120 T220 111 V150 H0Z" fill="#54875a"/><path d="M20 115 L67 55 L106 115 M80 115 L123 43 L164 115 M145 115 L178 66 L212 115" stroke="#376c47" stroke-width="5" fill="none"/><g fill="#31794c"><ellipse cx="66" cy="73" rx="13" ry="7" transform="rotate(-35 66 73)"/><ellipse cx="83" cy="87" rx="13" ry="7" transform="rotate(25 83 87)"/><ellipse cx="124" cy="65" rx="14" ry="7" transform="rotate(-30 124 65)"/><ellipse cx="143" cy="84" rx="13" ry="7" transform="rotate(25 143 84)"/></g><circle cx="100" cy="68" r="13" fill="#bd7b4e"/><path d="M87 65 Q99 43 116 62 L112 69 L91 72Z" fill="#374b3b"/><path d="M82 84 Q99 75 116 87 L120 131 H78Z" fill="#d4e0d4"/><path d="M82 91 L61 118 M115 91 L138 112" stroke="#bd7b4e" stroke-width="8" stroke-linecap="round"/><path d="M79 130 H121" stroke="#34493b" stroke-width="7" stroke-linecap="round"/></svg></div>
+    <div class="persona-body"><h3>1. Productor cafetero</h3><p>Cultiva, cosecha, procesa y vende café. Necesita saber cuánto le cuesta producirlo, cuánto tiene en finca, cuándo cosechó y a qué precio le conviene vender.</p></div>
+  </article>
+  <article class="persona">
+    <div class="persona-art"><svg viewBox="0 0 220 150" role="img" aria-label="Ilustración de centro de compra de café"><rect width="220" height="150" fill="#f4f0e5"/><path d="M20 60 L110 20 L200 60 V140 H20Z" fill="#d7e2d4"/><path d="M10 62 L110 10 L210 62" stroke="#80583d" stroke-width="9" fill="none"/><rect x="35" y="75" width="150" height="65" rx="3" fill="#f9fbf5"/><rect x="48" y="89" width="55" height="51" fill="#c4d7bf"/><rect x="117" y="89" width="53" height="51" fill="#c4d7bf"/><path d="M47 88 H104 M116 88 H171" stroke="#7e9c77" stroke-width="4"/><g fill="#b58a5b" stroke="#8d6543" stroke-width="2"><path d="M64 126 L69 106 L91 106 L96 126Z"/><path d="M125 126 L130 106 L153 106 L158 126Z"/></g><path d="M27 140 H193" stroke="#856044" stroke-width="5"/></svg></div>
+    <div class="persona-body"><h3>2. Comprador o comercializador</h3><p>Compra café a productores, almacena, clasifica, agrupa y vende a otros compradores. Necesita saber cuánto compró, a quién, cuánto inventario tiene, cuánto le cuesta y qué margen puede obtener.</p></div>
+  </article>
+  <article class="persona">
+    <div class="persona-art"><svg viewBox="0 0 220 150" role="img" aria-label="Ilustración de exportación de café"><rect width="220" height="150" fill="#edf3f5"/><path d="M0 112 H220 V150 H0Z" fill="#b7cbd3"/><path d="M28 85 H191 V119 H28Z" fill="#4c7880"/><path d="M45 85 V58 H172 V85" fill="#67929a"/><path d="M45 58 L172 58 L158 44 H59Z" fill="#3c6870"/><g fill="#d3b58a" stroke="#98744a" stroke-width="2"><rect x="53" y="73" width="30" height="25" rx="3"/><rect x="88" y="73" width="30" height="25" rx="3"/><rect x="123" y="73" width="30" height="25" rx="3"/><rect x="158" y="73" width="22" height="25" rx="3"/></g><path d="M38 115 H203" stroke="#31545d" stroke-width="4"/><path d="M20 112 V43 H30 V112 M19 44 H62" stroke="#526a6e" stroke-width="5" fill="none"/><path d="M63 44 L63 62" stroke="#526a6e" stroke-width="4"/></svg></div>
+    <div class="persona-body"><h3>3. Exportador o vendedor internacional</h3><p>Compra, transforma o comercializa café para mercados internacionales. Necesita seguir Coffee C, diferencial, TRM, contratos, calidad, costos de exportación y precio de cierre.</p></div>
+  </article>
+</div>
+<p>Una misma empresa puede desempeñar los tres perfiles. No necesitamos construir tres aplicaciones: necesitamos un sistema común que active las funcionalidades y los campos relevantes para cada operación.</p>
+<p>Mi recomendación es que la plataforma tenga un concepto central: <strong>el ciclo comercial del café</strong>.</p>
+</section>
+
+<section class="section" id="mercado">
+<h2>2. Cómo funciona realmente el mercado del café</h2>
+<p>Esta es la parte más importante para decidir qué información incluir.</p>
+<h3>2.1. La relación entre Nueva York y el precio del café en Colombia</h3>
+<p>El precio del café colombiano no depende exclusivamente de la Bolsa de Nueva York.</p>
+<p>La Federación Nacional de Cafeteros explica que su precio interno de referencia se calcula tomando tres elementos:</p>
+<ol><li>Precio de cierre del Contrato C de Nueva York.</li><li>Tasa de cambio del dólar frente al peso colombiano.</li><li>Diferencial o prima de referencia del café colombiano.</li></ol>
+<p>Después intervienen la calidad, el factor de rendimiento y otros componentes de la liquidación del café. <sup>[1]</sup></p>
+<div class="diagram">
+  <p class="diagram-title">Formación del precio interno</p>
+  <div class="flow-vertical">
+    <div class="flow-node"><strong>Bolsa de Nueva York</strong><span class="big">Coffee C (KC)</span><small>Referencia internacional del arábica · USc/lb</small></div>
+    <div class="flow-arrow">＋</div>
+    <div class="flow-node"><strong>Diferencial colombiano</strong><small>Prima o descuento según origen y condiciones comerciales</small></div>
+    <div class="flow-arrow">↓</div>
+    <div class="flow-node"><strong>TRM</strong><span class="big">COP / USD</span><small>Conversión de valor internacional a pesos</small></div>
+    <div class="flow-arrow">↓</div>
+    <div class="flow-node green"><strong>Precio de referencia en Colombia</strong><span class="big">COP / carga</span><small>Ajustes de rendimiento, calidad, pasilla y condiciones de comercialización</small></div>
+  </div>
+</div>
+<p>Esto tiene una consecuencia fundamental para el software:</p>
+<div class="note"><strong>No basta con mostrar que Nueva York subió o bajó. Necesitamos explicar cuánto de ese movimiento se traduce realmente en el precio que recibe el productor colombiano.</strong></div>
+<p>Por ejemplo:</p>
+<ul><li>Nueva York puede subir.</li><li>El dólar puede bajar.</li><li>El diferencial colombiano puede cambiar.</li><li>El precio interno puede subir menos de lo esperado o incluso bajar.</li></ul>
+<p>Por eso el tablero debe mostrar los tres indicadores juntos y su variación individual.</p>
+<h3>2.2. ¿Qué representa realmente la Bolsa de Nueva York?</h3>
+<p>El Contrato C es el mercado de futuros de café arábica operado por ICE Futures U.S. Es una referencia mundial para el café arábica.</p>
+<div class="illustration-wide"><svg viewBox="0 0 900 300" role="img" aria-label="Ilustración conceptual de un tablero de futuros de café"><defs><linearGradient id="chartbg" x1="0" x2="1"><stop offset="0" stop-color="#173f2b"/><stop offset="1" stop-color="#2d6948"/></linearGradient></defs><rect width="900" height="300" rx="20" fill="url(#chartbg)"/><g stroke="#ffffff" opacity=".15"><path d="M70 55 H850 M70 105 H850 M70 155 H850 M70 205 H850 M70 255 H850"/><path d="M160 30 V265 M280 30 V265 M400 30 V265 M520 30 V265 M640 30 V265 M760 30 V265"/></g><text x="66" y="43" fill="#d7ebdc" font-size="17" font-family="Arial">COFFEE C · KC FUTURES</text><text x="68" y="91" fill="#fff" font-size="34" font-weight="700" font-family="Arial">Mercado internacional de arábica</text><polyline points="75,218 145,190 210,201 278,158 343,175 408,130 478,146 545,108 610,132 678,88 745,101 820,62" fill="none" stroke="#a8e1b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><g fill="#a8e1b8"><circle cx="145" cy="190" r="5"/><circle cx="278" cy="158" r="5"/><circle cx="408" cy="130" r="5"/><circle cx="545" cy="108" r="5"/><circle cx="678" cy="88" r="5"/><circle cx="820" cy="62" r="5"/></g><text x="70" y="279" fill="#d7ebdc" font-size="14" font-family="Arial">Representación conceptual: no muestra cotizaciones reales.</text></svg></div>
+<p>Sus características principales son:</p>
+<table class="data-table"><thead><tr><th>Característica</th><th>Información</th></tr></thead><tbody><tr><td>Símbolo</td><td>KC</td></tr><tr><td>Contrato</td><td>Coffee C</td></tr><tr><td>Tamaño</td><td>37.500 libras</td></tr><tr><td>Cotización</td><td>Centavos de USD por libra</td></tr><tr><td>Vencimientos habituales</td><td>Marzo, mayo, julio, septiembre y diciembre</td></tr><tr><td>Liquidación</td><td>Entrega física</td></tr></tbody></table>
+<p>Esto significa que cuando alguien dice que la bolsa está en determinado precio, debemos saber de qué vencimiento está hablando.</p>
+<p>No conviene guardar simplemente <code>precio_bolsa</code>. Debemos guardar:</p>
+<ul><li>Símbolo del contrato.</li><li>Mes de vencimiento.</li><li>Precio.</li><li>Moneda y unidad.</li><li>Fecha y hora.</li><li>Tipo de precio: intradía, cierre o liquidación oficial.</li><li>Fuente.</li></ul>
+<p>En una primera versión se puede mostrar el vencimiento más cercano que corresponda, identificándolo como tal, sin ocultar el contrato utilizado. <sup>[2]</sup></p>
+</section>
+
+<section class="section" id="fuentes">
+<h2>3. ¿Dónde conseguir los precios de Nueva York y demás indicadores?</h2>
+<p>Sí, podemos incorporar esos datos. Pero hay que distinguir entre consultar información y tener permiso para automatizarla, almacenarla y redistribuirla dentro de una aplicación.</p>
+<p>Estas son las fuentes que recomiendo:</p>
+<table class="data-table"><thead><tr><th>Fuente</th><th>Información</th><th>Condición</th></tr></thead><tbody><tr><td>ICE Futures</td><td>Coffee C, cotizaciones por vencimiento y liquidaciones</td><td>Visualización pública retrasada; licencias para redistribución</td></tr><tr><td>Federación Nacional de Cafeteros</td><td>Precio interno y cierre de Coffee C utilizado como referencia</td><td>Publicación pública diaria</td></tr><tr><td>Banco de la República</td><td>TRM e histórico</td><td>Consulta y descarga pública</td></tr><tr><td>International Coffee Organization</td><td>Indicadores mundiales de café</td><td>Datos diarios públicos y series ampliadas sujetas a condiciones</td></tr></tbody></table>
+<div class="source-card"><div class="source-logo">ICE</div><div><strong>ICE – Coffee C Futures</strong><div class="muted">Fuente primaria del contrato de referencia.</div><a href="https://www.ice.com/products/15/Coffee-C-Futures/data" target="_blank" rel="noopener">Consultar cotizaciones de Coffee C ↗</a></div></div>
+<p>La página oficial permite consultar contratos como diciembre de 2026, marzo de 2027 y mayo de 2027. La información consultada de noviembre de 2026 indica que sus cotizaciones públicas tienen un retraso mínimo de 15 minutos. <sup>[2]</sup></p>
+<p><strong>Pero hay un inconveniente:</strong> ICE exige aprobación para mostrar sus precios retrasados en sitios web y otros medios públicos. También trabaja con distribuidores autorizados. No debemos asumir que podemos extraerlos de la página y publicarlos libremente en nuestro SaaS. <sup>[2]</sup></p>
+<div class="source-card"><div class="source-logo">FNC</div><div><strong>Federación Nacional de Cafeteros</strong><div class="muted">Precio del café colombiano.</div><a href="https://federaciondecafeteros.org/publicaciones/" target="_blank" rel="noopener">Consultar fuente oficial ↗</a></div></div>
+<p>Esta es una fuente especialmente interesante para nuestro MVP.</p>
+<p>Sus publicaciones diarias permiten obtener el precio interno y sus componentes de referencia. El documento de precios de la Federación incluye el cierre del Contrato C y el precio interno de referencia. <sup>[1]</sup></p>
+<div class="source-card"><div class="source-logo">BANREP</div><div><strong>Banco de la República</strong><div class="muted">Estadísticas oficiales.</div><a href="https://www.banrep.gov.co/es/estadisticas" target="_blank" rel="noopener">Consultar estadísticas oficiales ↗</a></div></div>
+<p>Se pueden consultar series históricas de TRM y descargarlas desde el portal de estadísticas económicas. También existe un conjunto de datos abierto de la Superintendencia Financiera en datos.gov.co. <sup>[3]</sup></p>
+<div class="source-card"><div class="source-logo">ICO</div><div><strong>ICO – Coffee Market Intelligence</strong><div class="muted">Indicadores y contexto del mercado mundial.</div><a href="https://data.ico.org/overview" target="_blank" rel="noopener">Consultar plataforma de inteligencia ↗</a></div></div>
+<p>Esta fuente me parece especialmente valiosa para una segunda etapa.</p>
+<p>Permite consultar información sobre:</p>
+<ul><li>Producción mundial.</li><li>Consumo.</li><li>Exportaciones.</li><li>Inventarios certificados.</li><li>Precios de cafés suaves colombianos.</li><li>Arábica de Nueva York.</li><li>Robusta de Londres.</li></ul>
+<p>La ICO publica diariamente su indicador compuesto I-CIP y otros indicadores por grupo. La descarga ampliada de datos tiene condiciones de acceso y pago para usuarios que no sean miembros o investigadores elegibles. <sup>[4]</sup></p>
+<div class="note"><strong>Mi decisión para un MVP gratuito</strong><br><span class="pill green">Implementable</span><ol><li>Precio interno diario de Federación.</li><li>Cierre Coffee C incluido en la publicación de Federación, cuando esté disponible.</li><li>TRM oficial.</li><li>Indicadores diarios de la ICO para contexto.</li><li>Captura manual/importación de histórico Coffee C para completar datos que no estén disponibles.</li></ol><strong>No incluiría una API comercial de ICE en el presupuesto inicial.</strong> Para publicar directamente la cotización de ICE en una plataforma multiusuario habría que resolver primero su licencia.</div>
+<p>No he encontrado una API oficial gratuita que garantice acceso automatizado y redistribución libre del histórico completo de ICE. Es importante no diseñar la aplicación suponiendo que esa API existe.</p>
+<div class="note"><strong>Estado en la aplicación (1 dic 2026)</strong><br><span class="pill green">Implementado</span><ul>
+<li>El precio interno, el cierre del contrato C y la pasilla se leen solos del PDF diario de la Federación, tres veces cada día hábil. El enlace del PDF se lee de la página de estadísticas, porque su carpeta cambia.</li>
+<li>El historial diario del precio interno desde 2003 (más de 8.700 días) se carga solo del libro de Excel de la Federación, una vez al mes. Con eso ya existen el histórico y la estacionalidad.</li>
+<li>Un interruptor de entorno (<code>FEATURE_FNC_PDF</code>) enciende o apaga todo; no hay que configurar nada más.</li>
+<li>Si el precio de un día cambia más de lo permitido, no se guarda y se pide revisión manual.</li>
+<li>La misma hoja trae el precio de referencia de Almacafé en 16 ciudades: se guarda cada día como competidor «Almacafé / FNC por ciudad», acumulándose desde hoy.</li>
+<li>Sigue sin automatizarse el histórico diario del contrato C y el precio de las demás compradoras (no hay fuente pública).</li></ul></div>
+</section>
+
+<section class="section" id="cultivo">
+<h2>4. El cultivo también debe formar parte del seguimiento</h2>
+<p>Aquí hay una oportunidad que no estaba suficientemente desarrollada en los requerimientos originales.</p>
+<p>Si el sistema quiere ayudar a un productor, no debería comenzar cuando vende el café. Debería poder acompañarlo desde la producción.</p>
+<p>Sin embargo, hay una diferencia entre registrar cuándo sembró y cuándo estará disponible la cosecha.</p>
+<p>La Federación tiene una cartilla técnica de Cenicafé que explica que, registrando la fecha y abundancia de las floraciones, se pueden anticipar los períodos principales de recolección. Indica un período aproximado de ocho meses entre floración y maduración. <sup>[5]</sup></p>
+<div class="illustration-wide"><svg viewBox="0 0 900 275" role="img" aria-label="Ilustración de floración y cerezas de café"><rect width="900" height="275" fill="#edf4e9"/><path d="M0 225 Q200 170 390 220 T900 207 V275 H0Z" fill="#b9d4ad"/><path d="M458 250 Q447 165 472 93 M467 162 Q383 139 340 82 M469 179 Q551 129 596 72 M466 205 Q384 201 320 165 M472 201 Q561 192 635 147" fill="none" stroke="#6c8d53" stroke-width="13" stroke-linecap="round"/><g fill="#4c8a4b"><ellipse cx="375" cy="107" rx="42" ry="17" transform="rotate(28 375 107)"/><ellipse cx="417" cy="150" rx="43" ry="17" transform="rotate(15 417 150)"/><ellipse cx="550" cy="109" rx="43" ry="18" transform="rotate(-25 550 109)"/><ellipse cx="585" cy="174" rx="42" ry="17" transform="rotate(-15 585 174)"/><ellipse cx="359" cy="184" rx="40" ry="16" transform="rotate(15 359 184)"/></g><g fill="#fff" stroke="#e3e8d6" stroke-width="3"><circle cx="336" cy="72" r="13"/><circle cx="353" cy="61" r="13"/><circle cx="369" cy="74" r="13"/><circle cx="353" cy="83" r="13"/><circle cx="568" cy="56" r="13"/><circle cx="585" cy="46" r="13"/><circle cx="602" cy="58" r="13"/><circle cx="585" cy="69" r="13"/></g><g fill="#bd3c32"><circle cx="629" cy="143" r="15"/><circle cx="650" cy="157" r="15"/><circle cx="614" cy="169" r="14"/><circle cx="350" cy="169" r="13"/></g><text x="56" y="55" fill="#315c3b" font-size="22" font-weight="700" font-family="Arial">Floración</text><text x="56" y="83" fill="#59745e" font-size="15" font-family="Arial">Registrar fecha y abundancia</text><text x="680" y="62" fill="#315c3b" font-size="22" font-weight="700" font-family="Arial">Maduración</text><text x="680" y="90" fill="#59745e" font-size="15" font-family="Arial">Planificar recolección</text></svg></div>
+<p>Además, los períodos de cosecha no son iguales para todas las regiones.</p>
+<div class="diagram">
+<p class="diagram-title">Distribución de las cosechas en Colombia</p>
+<p class="tiny">Según la cartilla de recolección de Cenicafé, página 133.</p>
+<div class="harvest">
+  <div class="harvest-row"><strong>Cosecha principal en primer semestre</strong><div><div class="harvest-bar"><span class="active" style="flex:3"></span><span style="flex:1"></span></div><small class="muted">Ejemplos: Nariño, Cauca, Tolima, Quindío y Valle.</small></div></div>
+  <div class="harvest-row"><strong>Cosecha principal en segundo semestre</strong><div><div class="harvest-bar"><span style="flex:1"></span><span class="active" style="flex:3"></span></div><small class="muted">Ejemplos: Antioquia, Caldas, Risaralda y algunas zonas del Valle.</small></div></div>
+  <div class="harvest-row"><strong>Cosechas distribuidas</strong><div><div class="harvest-bar"><span class="active" style="flex:1"></span><span class="active" style="flex:1"></span></div><small class="muted">Ejemplos: zonas de Risaralda, Tolima, Valle, Quindío y Caldas.</small></div></div>
+</div>
+<p class="tiny">Representación conceptual de la distribución semestral, no un calendario exacto por finca.</p>
+<a href="https://caldas.federaciondecafeteros.org/app/uploads/sites/11/2020/07/Cartilla_19-Recolecci%C3%B3n-de-caf%C3%A9.pdf" target="_blank" rel="noopener">Consultar cartilla de Cenicafé ↗</a>
+</div>
+<p>Esto me lleva a una recomendación: guardar información de finca, lote y cosecha, pero hacerlo progresivamente.</p>
+<h3>¿Qué registraría?</h3>
+<table class="data-table"><thead><tr><th>Información</th><th>Importancia</th></tr></thead><tbody><tr><td>Finca y ubicación</td><td>Alta</td></tr><tr><td>Lote de cultivo</td><td>Alta</td></tr><tr><td>Fecha de siembra</td><td>Cuando se conozca</td></tr><tr><td>Variedad de café</td><td>Alta para productor</td></tr><tr><td>Fecha de floración</td><td>Alta para pronosticar cosecha</td></tr><tr><td>Fecha de recolección</td><td>Alta</td></tr><tr><td>Cantidad recolectada</td><td>Alta</td></tr><tr><td>Fecha de beneficio y secado</td><td>Alta</td></tr><tr><td>Factor de rendimiento</td><td>Alta para comercialización</td></tr><tr><td>Calidad y puntaje de taza</td><td>Según producto</td></tr></tbody></table>
+<p>No exigiría estos datos a un intermediario que compra café pergamino. Podría registrar el origen, productor y fecha de cosecha conocida, sin inventar el historial agronómico.</p>
+</section>
+
+<section class="section" id="inventario">
+<h2>5. La funcionalidad más importante: saber cuánto café tengo y cuánto me está costando</h2>
+<p>Esta debería ser una de las primeras pantallas.</p>
+<p>No solamente cuánto café compré, sino cuánto tengo actualmente disponible y cuánto dinero tengo invertido en ese inventario.</p>
+<div class="inventory">
+  <div class="inventory-head"><div><strong>Mi inventario de café</strong><div class="tiny">Vista de un comercializador</div></div><span class="pill blue">Ejemplo ilustrativo</span></div>
+  <div class="inventory-metrics">
+    <div class="metric"><span>Inventario disponible</span><strong>8.500 kg</strong></div>
+    <div class="metric"><span>Inversión en inventario</span><strong>$68 M</strong></div>
+    <div class="metric"><span>Costo promedio</span><strong>$8.000/kg</strong></div>
+    <div class="metric"><span>Valor estimado al mercado</span><strong>$82 M</strong></div>
+  </div>
+  <div class="rule"></div><strong>Detalle de inventario</strong>
+  <table><thead><tr><th>Lote</th><th>Cantidad</th><th>Costo/kg</th></tr></thead><tbody><tr><td>Lote 001</td><td>3.000 kg</td><td>$7.800</td></tr><tr><td>Lote 002</td><td>2.500 kg</td><td>$8.100</td></tr><tr><td>Lote 003</td><td>3.000 kg</td><td>$8.100</td></tr></tbody></table>
+  <p><span class="pill green">Ejemplo de valoración</span></p>
+  <p class="tiny">Todos los valores son ficticios. La valoración de mercado debe usar una referencia comparable por tipo y calidad de café.</p>
+</div>
+<p>La aplicación debe poder responder:</p>
+<ul><li>¿Cuánto café compré?</li><li>¿A quién se lo compré?</li><li>¿En qué fecha?</li><li>¿A qué precio?</li><li>¿Cuánto tengo disponible?</li><li>¿Cuánto he vendido?</li><li>¿Cuánto dinero tengo invertido?</li><li>¿Cuánto puedo obtener si vendo hoy?</li><li>¿Cuánto he ganado o perdido en mis operaciones?</li></ul>
+<p><strong>Importante:</strong> el inventario debe obtenerse de movimientos registrados, no de un número que el usuario tenga que actualizar manualmente.</p>
+<div class="formula">Inventario = Entradas − Salidas − Mermas</div>
+<p>Las entradas pueden ser compras o producción propia. Las salidas pueden ser ventas, traslados y ajustes.</p>
+<p>Para productores, además de las compras, se debe calcular el costo de producción. Son dos modelos de costo diferentes.</p>
+</section>
+
+<section class="section" id="decision">
+<h2>6. ¿Cómo sabe el sistema si conviene vender hoy o mañana?</h2>
+<p>Esta es la funcionalidad que realmente diferenciaría la plataforma.</p>
+<p>No quiero que el sistema simplemente diga:</p>
+<div class="note red"><strong>“Vender mañana porque la IA cree que subirá”.</strong></div>
+<p>Quiero que entregue información que permita tomar una decisión económica.</p>
+<h3>El cálculo debería considerar:</h3>
+<p><strong>A. Precio actual</strong></p><p>Cuánto ofrecen actualmente por el café, ajustado por tipo, calidad, rendimiento y condiciones del comprador.</p>
+<p><strong>B. Costo de mantener el café</strong></p><ul><li>Almacenamiento.</li><li>Financiación del capital invertido.</li><li>Seguro.</li><li>Transporte adicional.</li><li>Posibles pérdidas o deterioro de calidad.</li></ul>
+<p><strong>C. Expectativa del mercado</strong></p><ul><li>Tendencia de Coffee C.</li><li>Evolución de la TRM.</li><li>Diferencial colombiano.</li><li>Volatilidad.</li><li>Noticias relevantes.</li><li>Oferta y cosechas.</li></ul>
+<p><strong>D. Necesidad comercial</strong></p><ul><li>Necesidad de liquidez.</li><li>Inventario disponible.</li><li>Compromisos de entrega.</li><li>Precio mínimo aceptable.</li></ul>
+<h3>La regla económica</h3>
+<p>Para que convenga esperar, el precio futuro neto debe compensar el dinero que cuesta mantener el café y el riesgo de que el precio baje.</p>
+<div class="formula">Precio futuro necesario = Precio neto hoy + Costo de espera + Riesgo</div>
+<p>Esto es un umbral de decisión, no una predicción del mercado.</p>
+<div class="scenario">
+  <div class="inventory-head"><strong>Simulador de decisión comercial</strong><span class="pill blue">Ejemplo ilustrativo</span></div>
+  <h4>Tu situación</h4>
+  <div class="scenario-grid">
+    <div class="scenario-item"><small>Inventario</small><strong>5.000 kg</strong></div>
+    <div class="scenario-item"><small>Costo promedio</small><strong>$8.000/kg</strong></div>
+    <div class="scenario-item"><small>Oferta neta hoy</small><strong>$9.000/kg</strong></div>
+    <div class="scenario-item"><small>Costo estimado de espera</small><strong>Por configurar</strong></div>
+  </div>
+  <h4>Comparación de escenarios</h4>
+  <table class="scenario-table"><thead><tr><th>Escenario</th><th>Precio futuro hipotético</th></tr></thead><tbody><tr><td>Mercado baja 3 %</td><td>$8.730</td></tr><tr><td>Mercado permanece igual</td><td>$9.000</td></tr><tr><td>Mercado sube 3 %</td><td>$9.270</td></tr></tbody></table>
+  <p class="tiny">Escenarios de sensibilidad, no pronósticos ni probabilidades.</p>
+  <div class="rule"></div><strong>Información que debe mostrar</strong>
+  <ul><li>Cuánto recibirías vendiendo hoy.</li><li>Cuánto podrías recibir si esperas.</li><li>Cuánto cuesta esperar.</li><li>Cuánto tendría que subir el mercado para que valga la pena esperar.</li><li>Qué factores pueden cambiar el resultado.</li></ul>
+</div>
+<p>Esto es más útil que un indicador genérico de compra y venta.</p>
+<p>Además, la Federación ya contempla distintas alternativas de comercialización para gestionar el precio, como venta inmediata, venta en depósito y precio piso. El propio organismo recomienda considerar los costos de producción y el ciclo de cosecha para tomar estas decisiones. <sup>[1]</sup></p>
+<p>Por eso, más adelante podemos incorporar un comparador de modalidades comerciales, no solamente un pronóstico de mercado.</p>
+</section>
+
+<section class="section" id="modulos">
+<h2>7. Cómo simplificaría los módulos sin eliminar funcionalidades</h2>
+<p>Esta es mi propuesta concreta de organización.</p>
+<p>No eliminaría la capacidad de análisis, compras, noticias, historial, configuración o alertas. Eliminaría su dispersión como módulos independientes.</p>
+<p>En lugar de tener diez módulos principales, utilizaría cinco.</p>
+<div class="modules">
+  <article class="module"><div class="module-title"><span class="module-symbol">▦</span>1. Inicio</div><p>Dashboard ejecutivo con todo lo importante del día.</p><ul><li>Precio actual del café.</li><li>Bolsa de Nueva York y TRM.</li><li>Mi inventario y valoración.</li><li>Noticias relevantes.</li><li>Alertas y oportunidades.</li><li>Evolución del mercado.</li></ul></article>
+  <article class="module"><div class="module-title"><span class="module-symbol">♧</span>2. Mi café</div><p>Seguimiento físico y económico del producto.</p><ul><li>Fincas y lotes.</li><li>Cultivo y cosechas.</li><li>Compras a productores.</li><li>Inventario.</li><li>Costos y calidad.</li><li>Trazabilidad.</li></ul></article>
+  <article class="module"><div class="module-title"><span class="module-symbol">⇄</span>3. Comercialización</div><p>Todo lo relacionado con comprar y vender.</p><ul><li>Registro de compras.</li><li>Registro de ventas.</li><li>Contratos.</li><li>Precios pactados.</li><li>Compradores y proveedores.</li><li>Rentabilidad de operaciones.</li></ul></article>
+  <article class="module"><div class="module-title"><span class="module-symbol">⌁</span>4. Inteligencia de mercado</div><p>Análisis y decisiones comerciales.</p><ul><li>Historial Coffee C.</li><li>Precio interno y TRM.</li><li>Estacionalidad.</li><li>Noticias.</li><li>Comparación de mercado.</li><li>Simulador de vender o mantener.</li><li>Backtesting y señales estadísticas.</li></ul></article>
+  <article class="module admin"><div class="module-title"><span class="module-symbol">⚙</span>5. Administración</div><p>Configuración interna, disponible para administradores.</p><ul><li>Usuarios y roles.</li><li>Tipos de café.</li><li>Costos y márgenes.</li><li>Fórmulas y contratos.</li><li>Fuentes de datos.</li><li>Configuración de cosechas.</li></ul></article>
+</div>
+<p>Así las diez funcionalidades originales siguen existiendo, pero dejan de competir por la atención del usuario.</p>
+<div class="note"><strong>Cómo quedó en la aplicación</strong><br><span class="pill green">Implementado</span>
+<ul><li><strong>Precio máximo</strong> (primera pantalla): ¿cuánto le pago hoy?</li><li><strong>Mercado</strong>: precio interno, Nueva York y dólar; histórico y estacionalidad.</li><li><strong>Operaciones</strong>: compras y ventas. <strong>Competencia</strong>: precios de otros compradores.</li><li><strong>Avisos y noticias</strong>: lo que cambió en el entorno.</li><li><strong>Configuración</strong> (solo administrador) y un <strong>asistente</strong> en un panel lateral, con acceso a todos los datos de la aplicación y verificación de cifras.</li></ul>
+<span class="pill">Pendiente</span> Mi café (fincas, lotes, cultivo) e inventario, y el simulador «vender hoy o esperar».</div>
+</section>
+
+<section class="section" id="modelo">
+<h2>8. El modelo de información que utilizaría</h2>
+<p>Hay un concepto técnico importante que introduciría desde el comienzo: <strong>trazabilidad por lote y eventos</strong>.</p>
+<p>No guardaría solamente una tabla de compras y otra de ventas.</p>
+<p>Un mismo lote debería conservar su historia.</p>
+<div class="diagram">
+  <p class="diagram-title">Ciclo de un lote producido en finca</p>
+  <div class="flow-vertical">
+    <div class="flow-node"><strong>Finca</strong></div><div class="flow-arrow">↓</div>
+    <div class="flow-node"><strong>Lote de cultivo</strong></div><div class="flow-arrow">↓</div>
+    <div class="flow-node"><strong>Siembra y floración</strong></div><div class="flow-arrow">↓</div>
+    <div class="flow-node"><strong>Cosecha</strong></div><div class="flow-arrow">↓</div>
+    <div class="flow-node"><strong>Beneficio y secado</strong></div><div class="flow-arrow">↓</div>
+    <div class="flow-node"><strong>Lote de café disponible</strong></div><div class="flow-arrow">↓</div>
+    <div class="flow-node"><strong>Compra o ingreso</strong></div><div class="flow-arrow">↓</div>
+    <div class="flow-node green"><strong>Inventario</strong></div><div class="flow-arrow">↓</div>
+    <div class="flow-node"><strong>Venta</strong></div><div class="flow-arrow">↓</div>
+    <div class="flow-node green"><strong>Rentabilidad</strong></div>
+  </div>
+</div>
+<p>Para un comercializador que no cultiva, el flujo puede comenzar en la compra:</p>
+<div class="diagram">
+  <p class="diagram-title">Ciclo de compra y reventa del comercializador</p>
+  <div class="flow-horizontal">
+    <div class="flow-node"><strong>Proveedor / Productor</strong></div><div class="flow-arrow">→</div>
+    <div class="flow-node"><strong>Compra</strong></div><div class="flow-arrow">→</div>
+    <div class="flow-node"><strong>Recepción y calidad</strong></div><div class="flow-arrow">→</div>
+    <div class="flow-node green"><strong>Inventario</strong></div><div class="flow-arrow">→</div>
+    <div class="flow-node"><strong>Venta</strong></div><div class="flow-arrow">→</div>
+    <div class="flow-node green"><strong>Margen realizado</strong></div>
+  </div>
+</div>
+<p>Ambos flujos deben compartir el mismo modelo de inventario.</p>
+<p>Esto permite conocer el origen sin obligar a todos los usuarios a llenar información agrícola que no poseen.</p>
+</section>
+
+<section class="section" id="experiencia">
+<h2>9. Lo que construiría como primera experiencia del usuario</h2>
+<p>Mi prioridad sería que, después de registrarse, no se encuentre con diez formularios ni diez módulos vacíos.</p>
+<p>Debería poder responder inmediatamente a cinco preguntas:</p>
+<div class="diagram">
+  <p class="diagram-title">¿Qué está pasando con mi café?</p>
+  <div class="flow-vertical">
+    <div class="flow-node green"><strong>¿Cuánto vale hoy?</strong><small>Precio de referencia, Coffee C, TRM y evolución.</small></div>
+    <div class="flow-node"><strong>¿Cuánto tengo?</strong><small>Inventario disponible, por tipo, lote y ubicación.</small></div>
+    <div class="flow-node"><strong>¿Cuánto me costó?</strong><small>Costo de adquisición o costo de producción.</small></div>
+    <div class="flow-node"><strong>¿Qué historia tiene mi café?</strong><small>Cultivo, cosecha, compra, almacenamiento y movimientos.</small></div>
+    <div class="flow-node green"><strong>¿Qué me conviene hacer?</strong><small>Comparación económica de vender hoy o mantener el inventario.</small></div>
+  </div>
+</div>
+</section>
+
+<section class="section" id="definicion">
+<h2>10. Mi recomendación final: no diseñar todavía para un único tipo de vendedor</h2>
+<p>Hay una decisión de producto que cambia mucho la arquitectura y la información que debemos solicitar.</p>
+<p>El sistema puede estar dirigido principalmente a un productor que cultiva y vende su propia cosecha, o a una comercializadora que compra pergamino a múltiples productores y posteriormente lo vende.</p>
+<p>Ambos necesitan inteligencia de mercado, pero sus datos y decisiones son diferentes.</p>
+<p><strong>Necesito determinar cuál es el usuario principal del MVP.</strong></p>
+<div class="note"><strong>Decisión tomada (1 dic 2026)</strong><br>El usuario principal es quien compra y vende café: el comercializador. La primera pregunta que debe responder la aplicación es «¿cuánto le pago hoy?». El perfil de productor queda para una segunda etapa.</div>
+<div class="choice">
+  <h4>1. ¿A quién queremos ayudar principalmente?</h4>
+  <label><input type="radio" name="profile" value="Productor: cultiva, cosecha y vende café."> Productor: cultiva, cosecha y vende café.</label>
+  <label><input type="radio" name="profile" value="Comercializador: compra a productores, almacena y revende."> Comercializador: compra a productores, almacena y revende.</label>
+  <label><input type="radio" name="profile" value="Ambos: una plataforma para productores y comercializadores." checked> Ambos: una plataforma para productores y comercializadores.</label>
+</div>
+<div class="choice">
+  <h4>2. ¿Cuál es la decisión comercial más importante?</h4>
+  <label><input type="radio" name="decision" value="Saber cuándo vender el café al mejor precio." checked> Saber cuándo vender el café al mejor precio.</label>
+  <label><input type="radio" name="decision" value="Saber cuánto pagar al productor al comprar."> Saber cuánto pagar al productor al comprar.</label>
+  <label><input type="radio" name="decision" value="Saber cuándo cultivar, cosechar y planificar la producción."> Saber cuándo cultivar, cosechar y planificar la producción.</label>
+  <label><input type="radio" name="decision" value="Conocer inventario, costos, utilidad y rentabilidad completa."> Conocer inventario, costos, utilidad y rentabilidad completa.</label>
+</div>
+<div class="choice">
+  <h4>3. ¿Qué información histórica tendrá el usuario?</h4>
+  <label><input type="radio" name="history" value="Compras y ventas anteriores." checked> Compras y ventas anteriores.</label>
+  <label><input type="radio" name="history" value="Información de fincas, cultivos y cosechas."> Información de fincas, cultivos y cosechas.</label>
+  <label><input type="radio" name="history" value="Ambas: historial comercial y datos de finca/cultivo."> Ambas: historial comercial y datos de finca/cultivo.</label>
+  <label><input type="radio" name="history" value="Comienza desde cero."> Comienza desde cero.</label>
+</div>
+<button class="primary" id="submitChoices" type="button">Definir enfoque del producto</button>
+<div class="result" id="choiceResult" aria-live="polite"><strong>Definición seleccionada</strong><pre id="choiceText"></pre><p class="tiny">Puedes copiar esta definición y utilizarla como entrada para la siguiente fase de diseño.</p><button class="primary" type="button" id="copyChoices">Copiar selección</button></div>
+<p>Con esas decisiones podremos definir el modelo de información correcto y diseñar un sistema que, desde el primer registro, permita conocer el estado del café, su costo, su historia y su potencial de comercialización.</p>
+</section>
+
+<section class="section" id="fuentes-consultadas">
+<h2>Fuentes consultadas</h2>
+<p class="muted">Enlaces de referencia incluidos en el análisis. Las condiciones de acceso, uso y redistribución deben verificarse directamente con cada proveedor antes de implementar integraciones en producción.</p>
+<ol class="sources">
+<li><strong>Federación Nacional de Cafeteros.</strong> Publicaciones y referencias de precio del café colombiano. <a href="https://federaciondecafeteros.org/publicaciones/" target="_blank" rel="noopener">federaciondecafeteros.org/publicaciones/</a> y <a href="https://valle.federaciondecafeteros.org/precio-delcafe/" target="_blank" rel="noopener">precio del café – Valle</a>.</li>
+<li><strong>Intercontinental Exchange (ICE).</strong> Coffee C Futures: especificaciones y datos de mercado. <a href="https://www.ice.com/products/15/Coffee-C-Futures/data" target="_blank" rel="noopener">ICE Coffee C Futures</a>. Revisar licencias y condiciones de visualización y redistribución.</li>
+<li><strong>Banco de la República.</strong> Portal de estadísticas económicas. <a href="https://www.banrep.gov.co/es/estadisticas" target="_blank" rel="noopener">banrep.gov.co/es/estadisticas</a>.</li>
+<li><strong>International Coffee Organization (ICO).</strong> Coffee Market Intelligence. <a href="https://data.ico.org/overview" target="_blank" rel="noopener">data.ico.org/overview</a>.</li>
+<li><strong>Cenicafé / Federación Nacional de Cafeteros.</strong> Cartilla 19 – Recolección de café. <a href="https://caldas.federaciondecafeteros.org/app/uploads/sites/11/2020/07/Cartilla_19-Recolecci%C3%B3n-de-caf%C3%A9.pdf" target="_blank" rel="noopener">Consultar documento PDF</a>.</li>
+</ol>
+</section>
+<div class="footer">Documento HTML autónomo · Inteligencia de mercado para el sector cafetero<br><a class="backtop" href="#top">Volver al inicio ↑</a></div>
+</main>
+</div>
+</div>
+<script>
+const formButton=document.getElementById('submitChoices');
+const result=document.getElementById('choiceResult');
+const output=document.getElementById('choiceText');
+function selected(name){const el=document.querySelector('input[name="'+name+'"]:checked');return el?el.value:'Sin seleccionar';}
+formButton.addEventListener('click',()=>{
+  output.textContent='Usuario principal: '+selected('profile')+'\nDecisión prioritaria: '+selected('decision')+'\nInformación histórica disponible: '+selected('history');
+  result.classList.add('show');
+});
+document.getElementById('copyChoices').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(output.textContent);document.getElementById('copyChoices').textContent='Copiado';}
+  catch(e){const r=document.createRange();r.selectNodeContents(output);const s=window.getSelection();s.removeAllRanges();s.addRange(r);document.getElementById('copyChoices').textContent='Selecciona y copia el texto';}
+});
+</script>
+</body>
+</html>

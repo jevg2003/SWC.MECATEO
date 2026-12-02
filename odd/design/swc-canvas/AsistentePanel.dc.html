@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Asistente en el panel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+body{margin:0;font-family:'Geist',system-ui,sans-serif;background:#f6f1e7;color:#231a14;font-size:14px;line-height:1.5}
+*{box-sizing:border-box}
+a{color:#1f5a44}
+button{font:inherit;color:inherit;cursor:pointer}
+.ib{width:36px;height:36px;border:1px solid #e3d9c8;border-radius:8px;background:#fbf8f1;display:inline-flex;align-items:center;justify-content:center;color:#3d322a}
+.ib.g{border-color:transparent;background:none;width:32px;height:32px}
+.btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:8px;border:1px solid #d3c7b3;background:#fbf8f1;font-size:13.5px;font-weight:500}
+.chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:999px;border:1px solid #d3c7b3;background:#fbf8f1;font-size:13px;color:#3d322a;white-space:nowrap}
+.chip.on{background:#dcebe0;border-color:#b9d3c1;color:#174634;font-weight:500}
+.sd{font-size:13px;color:#6b5f55}
+.bd{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:500;background:#eee6d6;color:#3d322a}
+.step{display:grid;grid-template-columns:18px 1fr;gap:8px;padding:5px 0;font-size:13.5px}
+.dt{width:18px;height:18px;border-radius:50%;background:#dcebe0;color:#174634;display:flex;align-items:center;justify-content:center}
+h4{margin:12px 0 4px;font-size:13px;font-weight:600;letter-spacing:.02em}
+ul{margin:0;padding-left:20px}
+li{margin:2px 0}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;display:flex;overflow:hidden;position:relative">
+<div style="flex:1;display:flex;min-width:0;filter:saturate(.8)"><dc-import name="Sidebar" active="mercado" hint-size="240px,900px"></dc-import>
+<div style="flex:1;padding:28px;display:flex;flex-direction:column;gap:14px"><div style="width:140px;height:22px;background:#e3d9c8;border-radius:6px"></div><div style="width:420px;height:12px;background:#ece3d3;border-radius:6px"></div><div style="height:96px;border:1px solid #e3d9c8;border-radius:10px;background:#fbf8f1"></div><div style="height:300px;border:1px solid #e3d9c8;border-radius:10px;background:#fbf8f1"></div></div></div>
+<div style="position:absolute;left:0;top:0;right:512px;bottom:0;background:rgba(35,26,20,.35)"></div>
+<aside aria-label="Asistente" style="width:512px;flex:none;height:100%;background:#fbf8f1;border-left:1px solid #e3d9c8;display:flex;flex-direction:column;position:relative">
+<div style="padding:16px 16px 12px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid #ece3d3">
+<div style="display:flex;align-items:center;gap:8px"><div style="flex:1"><div style="font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1f5a44" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>Asistente</div><div class="sd">Sabe en qué pantalla está y consulta los datos de la aplicación.</div></div>
+<button class="btn" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 109-9 9 9 0 00-6.4 2.6L3 8M3 3v5h5M12 7v5l3 2"/></svg>Historial</button>
+<button class="ib g" type="button" aria-label="Cerrar el asistente"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div style="display:flex;gap:6px;flex-wrap:wrap" role="group" aria-label="Contexto del asistente">
+<button class="chip on" type="button" aria-pressed="true">Viendo: Mercado</button>
+<button class="chip on" type="button" aria-pressed="true">+2 páginas</button>
+<button class="chip on" type="button" aria-pressed="true">Documentos · 6</button>
+<button class="chip" type="button" aria-pressed="false">Internet</button>
+</div></div>
+<div role="log" aria-label="Conversación con el asistente" style="flex:1;overflow:hidden;padding:16px;display:flex;flex-direction:column;gap:18px">
+<div style="text-align:center;font-size:12px;color:#6b5f55">1 de diciembre</div>
+<div style="align-self:flex-end;max-width:84%;display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+<div style="background:#eee6d6;border-radius:12px;padding:10px 12px">Compara el precio FNC de hoy con lo que pagamos en la última compra y revisa qué dice el contrato.</div>
+<button type="button" class="chip" style="height:34px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#a8322b" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8zM14 3v5h5"/></svg>contrato-exportacion.pdf <span class="sd">1,2 MB · Ver</span></button></div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<details open style="border:1px solid #ece3d3;border-radius:10px;padding:2px 12px;background:#f6f1e7"><summary style="cursor:pointer;min-height:36px;display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:500;list-style:none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1f5a44" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>Cómo lo pensó <span class="sd" style="font-weight:400">· 6 s · 3 consultas</span></summary>
+<div style="padding:2px 0 10px">
+<div class="step"><span class="dt"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span>Leí la pantalla <strong>Mercado</strong>: precio interno FNC FR 94, $2.150.000 por carga.</span></div>
+<div class="step"><span class="dt"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span>Consulté las operaciones: última compra #128, $2.140.000 por carga.</span></div>
+<div class="step"><span class="dt"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span>Busqué en los documentos: <em>contrato-exportacion.pdf</em>, página 3.</span></div>
+<div class="sd" style="padding:6px 0 0 26px">Razonamiento: la diferencia es de $10.000 por carga; el contrato fija el diferencial, no el precio interno.</div>
+</div></details>
+<div>
+<h4 style="margin-top:0">Hechos</h4>
+<ul><li>El precio interno FNC de hoy es <strong>$2.150.000</strong> por carga; en la compra #128 se pagó <strong>$2.140.000</strong>.</li><li>Hoy está $10.000 por encima (0,5 %).</li><li>El contrato fija un diferencial de +25 USc/lb sobre el cierre del contrato C.</li></ul>
+<h4>Inferencias</h4>
+<ul><li>La compra #128 quedó levemente por debajo del mercado actual.</li></ul>
+<h4>Incertidumbres</h4>
+<ul><li>No hay un contrato marcado como activo para esta compra.</li></ul>
+</div>
+<details style="font-size:13px"><summary style="cursor:pointer;min-height:32px;display:flex;align-items:center;gap:6px;color:#3d322a;font-weight:500">3 fuentes</summary><div class="sd" style="padding:2px 0 4px">Precio FNC · Mercado · 2026-12-01<br>Operación #128 · Operaciones · 2026-11-28<br>contrato-exportacion.pdf · p. 3</div></details>
+<div style="display:flex;gap:2px"><button class="ib g" type="button" aria-label="Copiar respuesta"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M9 9h10v10H9zM5 15V5h10"/></svg></button><button class="ib g" type="button" aria-label="Generar de nuevo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 10-2 6M20 4v7h-7"/></svg></button><button class="ib g" type="button" aria-label="Respuesta útil" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M7 11v9H4v-9zM7 11l4-8c2 0 3 1 3 3v3h5a2 2 0 012 2l-1 7a2 2 0 01-2 2H7"/></svg></button></div>
+</div>
+</div>
+<div style="padding:12px 16px 14px;border-top:1px solid #ece3d3;display:flex;flex-direction:column;gap:6px">
+<div style="border:1px solid #d3c7b3;border-radius:12px;background:#fbf8f1;padding:10px 10px 8px">
+<label for="msg" style="position:absolute;left:-9999px">Mensaje para el asistente</label>
+<textarea id="msg" rows="2" placeholder="Pregunte sobre esta pantalla" style="width:100%;border:0;outline:0;resize:none;background:none;font:inherit;color:#231a14"></textarea>
+<div style="display:flex;align-items:center;gap:6px"><button class="ib g" type="button" aria-label="Adjuntar archivo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12l-8.5 8.5a5 5 0 01-7-7L14 5a3.5 3.5 0 015 5l-8.5 8.5a2 2 0 01-3-3L15 8"/></svg></button><span class="sd" style="flex:1">Enter envía · Mayús+Enter, nueva línea</span><button type="button" aria-label="Enviar mensaje" style="width:34px;height:34px;border-radius:50%;border:0;background:#1f5a44;color:#fff;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div></div>
+<div class="sd" style="font-size:12px">La IA puede equivocarse. Verifica las fuentes.</div>
+</div>
+</aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

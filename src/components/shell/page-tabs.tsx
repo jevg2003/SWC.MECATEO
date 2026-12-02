@@ -4,11 +4,13 @@ import type { LucideIcon } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, type ReactNode } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PageHeader } from "./page-header";
 
 export interface PageTab {
   value: string;
   label: string;
-  icon: LucideIcon;
+  /** Kept for callers that still pass one; the design shows tabs as text only. */
+  icon?: LucideIcon;
   /** Only the active tab renders its content, so a page never loads every view at once. */
   content: ReactNode;
   /** A hidden tab is not listed and cannot be opened from the URL. */
@@ -18,10 +20,14 @@ export interface PageTab {
 interface Props {
   /** The h1 of the page; the tabs are its sections. */
   title: string;
+  /** One line under the title that says what the page is for. */
+  description?: string;
+  /** Main action of the page, aligned to the right of the title. */
+  actions?: ReactNode;
   tabs: PageTab[];
 }
 
-function PageTabsContent({ title, tabs }: Props) {
+function PageTabsContent({ title, description, actions, tabs }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const requested = useSearchParams()?.get("tab");
@@ -39,25 +45,32 @@ function PageTabsContent({ title, tabs }: Props) {
   if (!active) return null;
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-      <h1 className="shrink-0 text-xl font-semibold tracking-tight">{title}</h1>
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-5">
+      <PageHeader title={title} description={description} actions={actions} />
       <Tabs
         value={active.value}
         onValueChange={(value) => router.push(`${pathname}?tab=${String(value)}`, { scroll: false })}
-        className="min-h-0 min-w-0 flex-1 gap-3"
+        className="min-h-0 min-w-0 flex-1 gap-5"
       >
-        <TabsList
-          ref={list}
-          aria-label={`Secciones de ${title}`}
-          className="scrollbar-none max-w-full shrink-0 justify-start overflow-x-auto overflow-y-hidden"
-        >
-          {visible.map(({ value, label: text, icon: Icon }) => (
-            <TabsTrigger key={value} value={value} className="flex-none px-3">
-              <Icon aria-hidden="true" />
-              {text}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+        {/* One tab is not a choice: the bar only appears when there are sections to move between. */}
+        {visible.length > 1 ? (
+          <TabsList
+            ref={list}
+            variant="line"
+            aria-label={`Secciones de ${title}`}
+            className="scrollbar-none h-auto max-w-full shrink-0 justify-start gap-1 overflow-x-auto overflow-y-hidden rounded-none border-b p-0"
+          >
+            {visible.map(({ value, label: text }) => (
+              <TabsTrigger
+                key={value}
+                value={value}
+                className="h-auto flex-none rounded-none px-3 py-[9px] text-[13.5px] group-data-horizontal/tabs:after:bottom-[-1px] group-data-[variant=line]/tabs-list:data-active:font-semibold group-data-[variant=line]/tabs-list:data-active:text-foreground after:bg-primary"
+              >
+                {text}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        ) : null}
         <TabsContent value={active.value} className="flex min-h-0 min-w-0 flex-1 flex-col">
           {active.content}
         </TabsContent>

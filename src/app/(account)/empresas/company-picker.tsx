@@ -1,125 +1,119 @@
 "use client";
 
-import { MoreHorizontalIcon, PlusIcon } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
+import { PlusIcon, UploadIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/reui/badge";
 import { CompanyAvatar } from "@/components/shell/company-avatar";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { CompanyProfile } from "@/core/company/profile";
-import { useCompaniesStore } from "@/stores/companies.store";
-import { deleteCompany } from "@/stores/company-data";
-import { useHydrationStore } from "@/stores/hydration.store";
+import type { CompanySummary } from "@/contracts/companies";
+import { LEGACY_COMPANIES_KEY, LEGACY_IMPORTED_KEY, legacyCompanies } from "@/core/company/legacy";
+import type { CreateCompanyInput } from "@/core/company/profile";
+import { createCompanyRequest, openApp, switchCompany, useMyCompanies } from "@/features/onboarding/companies-api";
 
-/** Secondary line of a row: sector and city when known, otherwise the first line of the activity. */
-const detailOf = (company: CompanyProfile) => [company.sector, company.city].map((part) => part?.trim()).filter(Boolean).join(", ") || company.activity;
+/** Secondary line of a row: the city when known, otherwise the activity. */
+const detailOf = (company: CompanySummary) => company.city || company.activity;
+
+/** What this browser still has from before companies lived on the server. */
+function pendingImport(): CreateCompanyInput[] {
+  try {
+    return localStorage.getItem(LEGACY_IMPORTED_KEY) ? [] : legacyCompanies(localStorage.getItem(LEGACY_COMPANIES_KEY));
+  } catch {
+    return [];
+  }
+}
 
 export function CompanyPicker() {
   const router = useRouter();
-  const hasHydrated = useHydrationStore((state) => state.hasHydrated);
-  const companies = useCompaniesStore((state) => state.companies);
-  const activeCompanyId = useCompaniesStore((state) => state.activeCompanyId);
-  const setActive = useCompaniesStore((state) => state.setActive);
-  const [pendingDelete, setPendingDelete] = useState<CompanyProfile | null>(null);
+  const { data, error } = useMyCompanies();
+  const [legacy, setLegacy] = useState<CreateCompanyInput[]>([]);
+  const open = useMutation({ mutationFn: switchCompany });
+  const bring = useMutation({
+    mutationFn: async (inputs: CreateCompanyInput[]) => {
+      // One by one, forgetting each as it is created, so a retry after a failure does not duplicate.
+      for (const [index, input] of inputs.entries()) {
+        await createCompanyRequest(input);
+        setLegacy(inputs.slice(index + 1));
+      }
+      localStorage.setItem(LEGACY_IMPORTED_KEY, "1");
+    },
+    onSuccess: openApp,
+  });
 
-  const empty = hasHydrated && companies.length === 0;
+  // After mount: the server render has no localStorage.
   useEffect(() => {
-    if (empty) router.replace("/onboarding");
-  }, [empty, router]);
+    queueMicrotask(() => setLegacy(pendingImport()));
+  }, []);
 
-  const open = (id: string) => {
-    setActive(id);
-    router.push("/resumen");
-  };
+  const empty = data !== undefined && data.companies.length === 0;
+  const toOnboarding = empty && data.canCreate && legacy.length === 0;
+  useEffect(() => {
+    if (toOnboarding) router.replace("/onboarding");
+  }, [toOnboarding, router]);
 
-  if (!hasHydrated || empty) return <Skeleton role="status" aria-label="Cargando tus empresas" className="h-72 rounded-xl" />;
+  const failure = error ?? open.error ?? bring.error;
+  if (!data && !error) return <Skeleton role="status" aria-label="Cargando tus empresas" className="h-72 rounded-xl" />;
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
         <h1 className="text-xl font-semibold">Sus empresas</h1>
-        <p className="text-sm text-muted-foreground">Elija una para ver su radar.</p>
+        <p className="text-sm text-muted-foreground">
+          {empty && !data.canCreate ? "Todavía no pertenece a ninguna empresa. Pida el acceso al operador de la plataforma." : "Elija una para ver su mercado."}
+        </p>
       </div>
 
-      <ItemGroup aria-label="Empresas" className="gap-2">
-        {companies.map((company) => (
-          <Item key={company.id} variant="outline" size="xs" role="listitem" className="relative transition-colors hover:bg-muted/50 has-focus-visible:ring-2 has-focus-visible:ring-ring/50">
-            <ItemMedia>
-              <CompanyAvatar name={company.name} />
-            </ItemMedia>
-            <ItemContent>
-              <ItemTitle>
-                <button
-                  type="button"
-                  aria-label={`Abrir ${company.name}`}
-                  onClick={() => open(company.id)}
-                  className="outline-none after:absolute after:inset-0 after:content-['']"
-                >
-                  {company.name}
-                </button>
-              </ItemTitle>
-              <ItemDescription className="line-clamp-1">{detailOf(company)}</ItemDescription>
-            </ItemContent>
-            <ItemActions className="relative z-10">
-              {company.id === activeCompanyId && <Badge variant="info-light">Activa</Badge>}
-              <DropdownMenu>
-                <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="size-7" />}>
-                  <MoreHorizontalIcon aria-hidden="true" />
-                  <span className="sr-only">Acciones de {company.name}</span>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => open(company.id)}>Abrir</DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem variant="destructive" onClick={() => setPendingDelete(company)}>
-                    Eliminar
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </ItemActions>
-          </Item>
-        ))}
-      </ItemGroup>
+      {failure && (
+        <Alert variant="destructive" role="alert">
+          <AlertDescription>{failure.message}</AlertDescription>
+        </Alert>
+      )}
 
-      <Button variant="outline" className="w-fit" onClick={() => router.push("/onboarding?nueva=1")}>
-        <PlusIcon aria-hidden="true" />
-        Crear nueva empresa
-      </Button>
+      {data && data.companies.length > 0 && (
+        <ItemGroup aria-label="Empresas" className="gap-2">
+          {data.companies.map((company) => (
+            <Item key={company.id} variant="outline" size="xs" role="listitem" className="relative transition-colors hover:bg-muted/50 has-focus-visible:ring-2 has-focus-visible:ring-ring/50">
+              <ItemMedia>
+                <CompanyAvatar name={company.displayName} />
+              </ItemMedia>
+              <ItemContent>
+                <ItemTitle>
+                  <button
+                    type="button"
+                    aria-label={`Abrir ${company.displayName}`}
+                    disabled={open.isPending}
+                    onClick={() => open.mutate(company.id)}
+                    className="text-left outline-none after:absolute after:inset-0 after:content-['']"
+                  >
+                    {company.displayName}
+                  </button>
+                </ItemTitle>
+                <ItemDescription className="line-clamp-1">{detailOf(company)}</ItemDescription>
+              </ItemContent>
+              <ItemActions>{company.id === data.activeCompanyId && <Badge variant="info-light">Activa</Badge>}</ItemActions>
+            </Item>
+          ))}
+        </ItemGroup>
+      )}
 
-      <AlertDialog open={pendingDelete !== null} onOpenChange={(next) => !next && setPendingDelete(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Eliminar {pendingDelete?.name}</AlertDialogTitle>
-            <AlertDialogDescription>
-              Su perfil, avisos, decisiones y conversaciones se borran de este navegador. No se puede deshacer.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={() => {
-                if (pendingDelete) deleteCompany(pendingDelete.id);
-                setPendingDelete(null);
-              }}
-            >
-              Eliminar
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {data?.canCreate && (
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => router.push("/onboarding?nueva=1")}>
+            <PlusIcon aria-hidden="true" />
+            Crear nueva empresa
+          </Button>
+          {legacy.length > 0 && (
+            <Button variant="outline" disabled={bring.isPending} onClick={() => bring.mutate(legacy)}>
+              <UploadIcon aria-hidden="true" />
+              {bring.isPending ? "Trayendo…" : `Traer mis empresas de este navegador (${legacy.length})`}
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

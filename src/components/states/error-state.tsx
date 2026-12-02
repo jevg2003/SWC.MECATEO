@@ -14,7 +14,7 @@ const KIND_HINTS: Partial<Record<SourceErrorKind, string>> = {
 interface Props {
   message: string;
   onRetry?: () => void;
-  /** Name of the failing source, for example "SECOP II". */
+  /** Name of the failing source, for example "la TRM". */
   source?: string;
   /** Real kind of the failure (`error.kind` of a `SourceFailure`); unknown kinds add no hint. */
   kind?: SourceErrorKind;

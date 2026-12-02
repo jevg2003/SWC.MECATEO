@@ -28,7 +28,7 @@ describe("detectTrmDailyMoveSignals", () => {
   });
 
   it("describes the move with sign, dimension and the active threshold", () => {
-    expect(signals[1]).toMatchObject({ dimension: "macro", pestel: "economic", ruleId: "trm.daily-move.v1" });
+    expect(signals[1]).toMatchObject({ dimension: "market", ruleId: "trm.daily-move.v1" });
     expect(signals[1].title).toContain("bajó");
     expect(signals[0].title).toContain("subió");
     expect(signals[0].ruleText).toContain("1%");

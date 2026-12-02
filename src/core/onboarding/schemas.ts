@@ -1,8 +1,7 @@
 import "@/lib/zod-config";
 import { z } from "zod";
-import { ACTIVITY_MAX, CITY_MAX, COMPETITORS_MAX, GOAL_TEXT_MAX, PRIORITIES_MAX, PRIORITY_MAX, SECTOR_MAX, TERMS_PER_GROUP_MAX, TERM_MAX, citySchema, nameSchema } from "@/core/company/fields";
+import { ACTIVITY_MAX, CITY_MAX, COFFEE_TYPES_MAX, GOAL_TEXT_MAX, PARTIES_MAX, PRIORITIES_MAX, PRIORITY_MAX, TERMS_PER_GROUP_MAX, TERM_MAX, citySchema, codeSchema, nameSchema } from "@/core/company/fields";
 import { nitDigitsSchema } from "@/core/company/nit";
-import { competitorSchema, newsGroupSchema } from "@/core/company/profile";
 
 /** Blocks in which the AI asks questions. The third block (confirm) is a form with no AI. */
 export const AI_BLOCKS = ["empresa", "objetivos"] as const;
@@ -54,47 +53,25 @@ export type Answer = z.infer<typeof answerSchema>;
 
 export const MAX_ANSWERS = 20;
 
-const previousTerms = z.array(text(TERM_MAX)).max(TERMS_PER_GROUP_MAX);
-
-/**
- * What the company already had before this round (re-onboarding). It only gives the AI context so the questions and
- * the patch build on it; it never reaches the profile by itself. No NITs travel: the AI cannot echo what it was not given.
- */
-export const previousProfileSchema = z.strictObject({
-  name: nameSchema,
-  sector: freeText(SECTOR_MAX).optional(),
-  activity: freeText(ACTIVITY_MAX).optional(),
-  competitors: z.array(text(120)).max(COMPETITORS_MAX).optional(),
-  newsTerms: z.strictObject({ company: previousTerms, sector: previousTerms, regulation: previousTerms, operations: previousTerms }).optional(),
-  regulationKeywords: z.array(text(TERM_MAX)).max(60).optional(),
-  goals: z.strictObject({ currentSituation: freeText(GOAL_TEXT_MAX), target: freeText(GOAL_TEXT_MAX), priorities: z.array(text(PRIORITY_MAX)).max(PRIORITIES_MAX) }).optional(),
-});
-export type PreviousProfile = z.infer<typeof previousProfileSchema>;
-
 export const onboardingRequestSchema = z.strictObject({
   seed: seedSchema,
   block: z.enum(AI_BLOCKS),
   answers: z.array(answerSchema).max(MAX_ANSWERS),
-  /** Present when the round re-answers an existing company. */
-  previous: previousProfileSchema.optional(),
 });
 export type OnboardingRequest = z.infer<typeof onboardingRequestSchema>;
 
 const words = (maxItems: number) => z.array(text(TERM_MAX)).max(maxItems);
 
-/** Fields the onboarding can fill in a profile. All optional: a patch only carries what the AI learned. */
+/** Fields the onboarding can fill in a profile. All optional: a patch only carries what was learned. */
 export const profilePatchSchema = z
   .strictObject({
-    sector: freeText(SECTOR_MAX),
     activity: freeText(ACTIVITY_MAX),
     city: freeText(CITY_MAX),
-    regions: words(20),
-    competitors: z.array(competitorSchema).max(COMPETITORS_MAX),
-    newsGroups: z.strictObject({ company: newsGroupSchema, sector: newsGroupSchema, regulation: newsGroupSchema, operations: newsGroupSchema }),
-    colombiaContextWords: words(TERMS_PER_GROUP_MAX),
-    excludeWords: words(TERMS_PER_GROUP_MAX),
-    regulationKeywords: words(60),
-    regulationExcludeKeywords: words(TERMS_PER_GROUP_MAX),
+    coffeeTypes: z.array(codeSchema).max(COFFEE_TYPES_MAX),
+    unit: codeSchema,
+    suppliers: words(PARTIES_MAX),
+    buyers: words(PARTIES_MAX),
+    newsTerms: z.strictObject({ coffee: words(TERMS_PER_GROUP_MAX), market: words(TERMS_PER_GROUP_MAX) }),
     goals: z.strictObject({ currentSituation: freeText(GOAL_TEXT_MAX), target: freeText(GOAL_TEXT_MAX), priorities: z.array(text(PRIORITY_MAX)).max(PRIORITIES_MAX) }).partial(),
   })
   .partial();

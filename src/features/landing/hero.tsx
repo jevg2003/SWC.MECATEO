@@ -35,10 +35,10 @@ export function Hero() {
       <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 pt-10 pb-14 sm:px-6 md:pt-16 lg:grid-cols-12 lg:gap-6 lg:pb-20">
         <div className="order-2 flex flex-col items-start gap-6 lg:order-1 lg:col-span-7">
           <h1 id="titulo" className="landing-rise max-w-2xl text-4xl leading-[1.05] font-semibold tracking-tighter text-balance md:text-5xl lg:text-6xl">
-            Lee el contexto de Colombia antes de decidir
+            Lee el mercado del café antes de comprar o vender
           </h1>
           <p className="landing-rise max-w-[52ch] text-base leading-relaxed text-muted-foreground [animation-delay:80ms] md:text-lg">
-            Dólar, contratos públicos, competidores, noticias y regulación, convertidos en avisos con una regla que puedes leer.
+            Precio interno FNC, contrato C, TRM y noticias del café, con el precio máximo que puedes pagar al productor.
           </p>
           <div className="landing-rise flex flex-wrap items-center gap-x-6 gap-y-3 [animation-delay:160ms]">
             <SpecialEnterButton />

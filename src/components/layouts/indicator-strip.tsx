@@ -1,5 +1,4 @@
 import { Fragment, type ReactNode } from "react";
-import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
@@ -10,6 +9,8 @@ export interface Indicator {
   value: ReactNode | null;
   /** Variation, period or unit under the value. */
   note?: ReactNode;
+  /** A short pointer to what the indicator is, outside the button that selects it. */
+  help?: ReactNode;
   loading?: boolean;
 }
 
@@ -33,31 +34,38 @@ function Body({ item }: { item: Indicator }) {
 
 /**
  * Indicators as text with their variation, side by side and separated by thin lines, never in boxes.
- * On a phone the row scrolls horizontally and snaps to each indicator.
+ * On a phone they stack; wider, the row scrolls and snaps to each indicator.
  */
 export function IndicatorStrip({ items, selected, onSelect }: Props) {
+  // A phone stacks them: a sideways row left the FNC price out of sight.
   return (
-    <div className="flex snap-x items-stretch gap-4 overflow-x-auto pb-1 sm:gap-6">
+    <div className="flex flex-col overflow-hidden rounded-[10px] border bg-card sm:snap-x sm:flex-row sm:overflow-x-auto">
       {items.map((item, index) => (
         <Fragment key={item.id}>
-          {index > 0 && <Separator orientation="vertical" />}
-          {onSelect ? (
-            <button
-              type="button"
-              aria-pressed={selected === item.id}
-              onClick={() => onSelect(item.id)}
-              className={cn(
-                "shrink-0 snap-start rounded-md px-2 py-1 outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
-                selected === item.id && "bg-muted",
-              )}
-            >
-              <Body item={item} />
-            </button>
-          ) : (
-            <div className="shrink-0 snap-start px-2 py-1">
-              <Body item={item} />
-            </div>
-          )}
+          {/* The help sits beside the button, never inside it: a button cannot hold another control. */}
+          <div
+            className={cn(
+              "flex min-w-0 flex-1 snap-start flex-col border-b-[3px] border-b-transparent",
+              index > 0 && "border-t sm:border-t-0 sm:border-l",
+              onSelect && selected === item.id && "border-b-primary bg-primary/5",
+            )}
+          >
+            {onSelect ? (
+              <button
+                type="button"
+                aria-pressed={selected === item.id}
+                onClick={() => onSelect(item.id)}
+                className="px-[18px] pt-3.5 pb-2 text-start outline-none transition-colors hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+              >
+                <Body item={item} />
+              </button>
+            ) : (
+              <div className="px-[18px] pt-3.5 pb-2">
+                <Body item={item} />
+              </div>
+            )}
+            {item.help && <p className="px-[18px] pb-3 text-xs text-muted-foreground">{item.help}</p>}
+          </div>
         </Fragment>
       ))}
     </div>

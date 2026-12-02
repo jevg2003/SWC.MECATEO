@@ -2,7 +2,7 @@
 
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { z } from "zod";
-import { NitField, TextField } from "@/components/reui/form-fields";
+import { TextField } from "@/components/reui/form-fields";
 import { citySchema, nameSchema } from "@/core/company/fields";
 import { nitOf, optionalNitInputSchema } from "@/core/company/nit";
 import type { OnboardingSeed } from "@/core/onboarding/schemas";
@@ -50,7 +50,7 @@ export function SeedForm({ seed, busy, onSubmit }: SeedFormProps) {
       </div>
       <form.Field name="name">{(field) => <TextField field={field} label="Nombre de la empresa" autoComplete="organization" />}</form.Field>
       <form.Field name="nit">
-        {(field) => <NitField field={field} label="NIT" hint="Con el NIT se activan Contratación pública y Competidores." />}
+        {(field) => <TextField field={field} label="NIT" inputMode="numeric" />}
       </form.Field>
       <form.Field name="city">{(field) => <TextField field={field} label="Ciudad principal" autoComplete="address-level2" />}</form.Field>
     </StepForm>

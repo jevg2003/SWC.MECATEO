@@ -37,7 +37,7 @@ export interface EventItemProps {
   state?: EventState;
   /** The fact behind the event, one short line. */
   detail?: string;
-  /** What it means for the active company, in one sentence. Omit when there is none. */
+  /** What it means for the business, in one sentence. Omit when there is none. */
   why?: string;
   /** Free line under the body, for example the note of a review. */
   note?: string;
@@ -65,7 +65,7 @@ function Dot() {
 const focusRing = "rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50";
 
 /**
- * One event of the environment: what changed, where it comes from, when, and why it matters to the company.
+ * One event of the environment: what changed, where it comes from, when, and why it matters to the business.
  * The single implementation behind every list of Radar, Avisos, Línea de tiempo, Noticias and Regulación.
  */
 export function EventItem({

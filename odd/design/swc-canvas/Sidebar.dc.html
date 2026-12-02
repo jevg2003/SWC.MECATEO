@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sidebar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<nav aria-label="Principal" style="width:240px;height:100%;min-height:100%;box-sizing:border-box;background:#fbf8f1;border-right:1px solid #e3d9c8;display:flex;flex-direction:column;padding:14px 12px;gap:2px;font-family:'Geist',system-ui,sans-serif;color:#231a14;font-size:14px">
+<div style="display:flex;align-items:center;gap:10px;padding:2px 8px 14px">
+<div style="width:28px;height:28px;border-radius:8px;background:#1f5a44;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px">SW</div>
+<div style="font-weight:600;font-size:14px;line-height:1.2">Smart Work Core</div>
+</div>
+<button type="button" aria-label="Cambiar de empresa" style="display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 8px;margin-bottom:10px;border:1px solid #e3d9c8;border-radius:10px;background:#f6f1e7;font:inherit;color:inherit;text-align:left;cursor:pointer">
+<span style="width:28px;height:28px;border-radius:6px;background:#dcebe0;color:#174634;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:12px;flex:none">SE</span>
+<span style="flex:1;min-width:0;line-height:1.25"><span style="display:block;font-size:12px;color:#6b5f55">Empresa activa</span><span style="display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Su empresa S.A.S.</span></span>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b5f55" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 15l5 5 5-5M7 9l5-5 5 5"/></svg>
+</button>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+<div style="display:flex;flex-direction:column;gap:2px;margin-bottom:10px">
+<div style="padding:4px 10px;font-size:12px;font-weight:500;color:#6b5f55;letter-spacing:.04em">{{g.label}}</div>
+<sc-for list="{{g.items}}" as="it" hint-placeholder-count="2">
+<a href="{{it.href}}" style="{{it.style}}">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{it.d}}"/></svg>
+<span style="flex:1">{{it.label}}</span>
+<sc-if value="{{it.badge}}" hint-placeholder-val="{{ false }}"><span style="min-width:20px;padding:1px 6px;border-radius:999px;background:#a8322b;color:#fff;font-size:12px;font-weight:500;text-align:center">{{it.badge}}</span></sc-if>
+</a>
+</sc-for>
+</div>
+</sc-for>
+<div style="flex:1"></div>
+<div style="border-top:1px solid #e3d9c8;padding-top:10px;display:flex;flex-direction:column;gap:2px">
+<a href="#" style="display:flex;align-items:center;gap:10px;min-height:40px;padding:0 10px;border-radius:8px;color:#3d322a;text-decoration:none">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M14 4v4M8 10v4M16 16v4"/></svg>
+<span>Configuración</span>
+</a>
+<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 10px;font-size:12px;color:#6b5f55"><span>Administrador</span><button type="button" aria-label="Cambiar tema" style="width:32px;height:32px;border:1px solid #e3d9c8;border-radius:8px;background:#fbf8f1;color:#3d322a;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg></button></div>
+</div>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["mercado","precio","operaciones","competencia","entorno"],"default":"mercado"},"$preview":{"width":240,"height":1040}}'>
+class Component extends DCLogic {
+renderVals() {
+const a = this.props.active ?? 'mercado';
+const on = 'display:flex;align-items:center;gap:10px;min-height:40px;padding:0 10px;border-radius:8px;background:#dcebe0;color:#174634;font-weight:600;text-decoration:none';
+const off = 'display:flex;align-items:center;gap:10px;min-height:40px;padding:0 10px;border-radius:8px;color:#3d322a;text-decoration:none';
+const mk = (id, label, href, d, badge) => ({ label, href, d, badge: badge || '', style: a === id ? on : off });
+return { groups: [
+{ label: 'DECIDIR', items: [
+mk('mercado', 'Mercado', 'Mercado.dc.html', 'M3 17l6-6 4 4 8-8M15 7h6v6'),
+mk('precio', 'Precio máximo', 'Precio.dc.html', 'M5 3h14v18H5zM8 7h8M8 12h2M12 12h2M8 16h2M12 16h2') ] },
+{ label: 'REGISTRAR', items: [
+mk('operaciones', 'Operaciones', 'Operaciones.dc.html', 'M7 7h13M16 3l4 4-4 4M17 17H4M8 13l-4 4 4 4'),
+mk('competencia', 'Competencia', 'Competencia.dc.html', 'M16 19v-1a4 4 0 00-4-4H8a4 4 0 00-4 4v1M10 11a3 3 0 100-6 3 3 0 000 6M20 19v-1a4 4 0 00-3-3.9') ] },
+{ label: 'ENTORNO', items: [
+mk('entorno', 'Avisos y noticias', 'Entorno.dc.html', 'M6 8a6 6 0 1112 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 004 0', '3') ] }
+] };
+}
+}
+</script>
+</body>
+</html>

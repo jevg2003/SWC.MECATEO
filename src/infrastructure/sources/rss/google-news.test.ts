@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { buildProfileTermGroups } from "@/core/company/context";
-import { TEST_COMPANY } from "@/core/company/test-fixtures";
+import { TEST_TERM_GROUPS } from "./test-term-groups";
 import {
   GOOGLE_NEWS_MAX_QUERIES,
   GOOGLE_NEWS_MAX_QUERY_LENGTH,
@@ -13,7 +12,7 @@ import {
 
 const fixture = readFileSync(new URL("./fixtures/google-news.sample.xml", import.meta.url), "utf8");
 
-const NEWS_TERM_GROUPS = buildProfileTermGroups(TEST_COMPANY);
+const NEWS_TERM_GROUPS = TEST_TERM_GROUPS;
 
 describe("buildGoogleNewsQueries", () => {
   it("builds one query per group from quoted exact phrases, OR-joined, limited to the last 30 days", () => {

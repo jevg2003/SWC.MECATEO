@@ -4,20 +4,12 @@ import type { Snapshot } from "./snapshots";
 
 const retry = () => {};
 const ok: Snapshot = { state: "ok", lastSuccess: 10, retry };
-const status = { flags: { newsRss: true, googleNews: true, minambiente: true, presidencia: true, xm: true }, ai: { configured: true, provider: "openai", webSearch: true }, access: { enforced: true } };
+const status = { flags: { newsRss: true, googleNews: true, fncPdf: false, nyCoffee: false }, access: { enforced: true } };
 
 function inputs(overrides: Partial<GroupInputs> = {}): GroupInputs {
   return {
     trm: ok,
-    secop: ok,
-    pib: ok,
-    ipc: ok,
-    exports: ok,
-    supersociedades: ok,
-    xm: ok,
     news: { snapshot: ok, feeds: [{ id: "portafolio", outlet: "Portafolio", status: "ok", count: 4 }, { id: "google-news", outlet: "Google News", status: "error", count: 0, httpStatus: 429, message: "Google News limitó las consultas." }], off: false, fetchedAt: 10 },
-    regulation: { snapshot: ok, data: { minambiente: { status: "ok", items: [] }, presidencia: { status: "disabled", items: [] } }, fetchedAt: 10 },
-    curatedCount: 12,
     status: { state: "ok", data: status },
     ...overrides,
   };
@@ -29,8 +21,7 @@ const find = (groups: ReturnType<typeof buildGroups>, id: string) => flat(groups
 describe("buildGroups", () => {
   it("lists every source of the catalog once", () => {
     const ids = flat(buildGroups(inputs())).map((row) => row.entry.id);
-    expect(ids).toEqual(expect.arrayContaining(["trm", "secop", "pib", "ipc", "exports", "supersociedades", "portafolio", "larepublica", "eltiempo", "valora", "elcolombiano", "google-news", "minambiente", "presidencia", "curated", "xm", "ai", "access"]));
-    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toEqual(["trm", "fnc", "portafolio", "larepublica", "eltiempo", "valora", "elcolombiano", "google-news", "access"]);
   });
 
   it("maps per-feed health from /api/news", () => {
@@ -52,22 +43,14 @@ describe("buildGroups", () => {
     const off = { ...status, flags: { ...status.flags, googleNews: false } };
     const groups = buildGroups(inputs({ status: { state: "ok", data: off } }));
     expect(find(groups, "google-news")).toMatchObject({ flag: false, snapshot: { state: "disabled" } });
-    expect(find(groups, "minambiente")?.flag).toBe(true);
+    expect(find(groups, "portafolio")?.flag).toBe(true);
     expect(find(groups, "trm")?.flag).toBeUndefined();
   });
 
-  it("maps the regulation blocks", () => {
-    const groups = buildGroups(inputs());
-    expect(find(groups, "minambiente")?.snapshot.state).toBe("empty");
-    expect(find(groups, "presidencia")?.snapshot.state).toBe("disabled");
-  });
-
-  it("reports the assistant from the server status without revealing keys", () => {
-    const configured = find(buildGroups(inputs()), "ai");
-    expect(configured?.snapshot.state).toBe("ok");
-    expect(configured?.snapshot.detail).toContain("openai");
-    const missing = find(buildGroups(inputs({ status: { state: "ok", data: { ...status, ai: { configured: false, provider: "openai", webSearch: false } } } })), "ai");
-    expect(missing?.snapshot).toMatchObject({ state: "disabled", error: { kind: "disabled" } });
+  it("keeps the FNC manual entry available whatever the PDF flag says", () => {
+    expect(find(buildGroups(inputs()), "fnc")).toMatchObject({ flag: false, snapshot: { state: "unchecked", detail: "Ingreso manual diario; captura automática apagada" } });
+    const on = buildGroups(inputs({ status: { state: "ok", data: { ...status, flags: { ...status.flags, fncPdf: true, nyCoffee: false } } } }));
+    expect(find(on, "fnc")).toMatchObject({ flag: true, snapshot: { detail: "Captura automática del PDF activa" } });
   });
 
   it("reports Cloudflare Access as protected or not configured", () => {
@@ -78,32 +61,9 @@ describe("buildGroups", () => {
     expect(find(buildGroups(inputs({ status: { state: "error" } })), "access")?.snapshot.state).toBe("unchecked");
   });
 
-  it("keeps the assistant pending while the status loads and unchecked when it fails", () => {
-    expect(find(buildGroups(inputs({ status: { state: "pending" } })), "ai")?.snapshot.state).toBe("pending");
-    expect(find(buildGroups(inputs({ status: { state: "error" } })), "ai")?.snapshot.state).toBe("unchecked");
-  });
-
-  it("curated norms are always ok and show their count", () => {
-    expect(find(buildGroups(inputs()), "curated")?.snapshot).toMatchObject({ state: "ok" });
-    expect(find(buildGroups(inputs()), "curated")?.snapshot.detail).toContain("12");
-  });
-
   it("falls back to the news view state when the feed answer is missing and the view failed", () => {
     const failed: Snapshot = { state: "error", error: { kind: "network", message: "x" }, retry };
     const groups = buildGroups(inputs({ news: { snapshot: failed, feeds: [], off: false } }));
     expect(find(groups, "portafolio")?.snapshot.state).toBe("error");
-  });
-
-  it("takes the XM state from the energy hook instead of leaving it unchecked", () => {
-    const groups = buildGroups(inputs({ xm: { state: "error", error: { kind: "network", message: "XM no respondió." }, retry } }));
-    expect(find(groups, "xm")?.snapshot).toMatchObject({ state: "error", error: { kind: "network" }, retry });
-    expect(find(buildGroups(inputs()), "xm")?.snapshot).toMatchObject({ state: "ok", lastSuccess: 10 });
-  });
-
-  it("says XM is disabled by configuration when the server flag is off or the answer says so", () => {
-    const byFlag = buildGroups(inputs({ status: { state: "ok", data: { ...status, flags: { ...status.flags, xm: false } } } }));
-    expect(find(byFlag, "xm")?.snapshot).toMatchObject({ state: "disabled", detail: "desactivada por configuración" });
-    const byAnswer = buildGroups(inputs({ xm: { state: "disabled", retry } }));
-    expect(find(byAnswer, "xm")?.snapshot.detail).toBe("desactivada por configuración");
   });
 });

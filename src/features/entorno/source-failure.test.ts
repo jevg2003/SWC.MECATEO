@@ -6,17 +6,17 @@ const kinds: SourceError["kind"][] = ["network", "rate_limited", "unauthorized",
 
 describe("SourceFailure", () => {
   it.each(kinds)("keeps the %s kind, status and message of the adapter error", (kind) => {
-    const failure = new SourceFailure({ sourceId: "secop", kind, status: 503, message: "Mensaje en español." });
+    const failure = new SourceFailure({ sourceId: "trm", kind, status: 503, message: "Mensaje en español." });
     expect(failure).toBeInstanceOf(Error);
     expect(failure.message).toBe("Mensaje en español.");
     expect(failure.kind).toBe(kind);
     expect(failure.status).toBe(503);
-    expect(failure.sourceId).toBe("secop");
+    expect(failure.sourceId).toBe("trm");
     expect(errorKindOf(failure)).toBe(kind);
   });
 
   it("omits the status when the adapter had none", () => {
-    expect(new SourceFailure({ sourceId: "xm", kind: "network", message: "x" }).status).toBeUndefined();
+    expect(new SourceFailure({ sourceId: "fnc", kind: "network", message: "x" }).status).toBeUndefined();
   });
 });
 
@@ -36,10 +36,10 @@ describe("SourceFailure: expired access session", () => {
   });
 
   it("does not remap a 403 from an external source", () => {
-    expect(new SourceFailure({ sourceId: "secop", kind: "network", status: 403, message: "x" }).kind).toBe("network");
+    expect(new SourceFailure({ sourceId: "trm", kind: "network", status: 403, message: "x" }).kind).toBe("network");
   });
 
   it("does not remap other statuses of an own-API source", () => {
-    expect(new SourceFailure({ sourceId: "xm", kind: "network", status: 500, message: "x" }).kind).toBe("network");
+    expect(new SourceFailure({ sourceId: "fnc", kind: "network", status: 500, message: "x" }).kind).toBe("network");
   });
 });

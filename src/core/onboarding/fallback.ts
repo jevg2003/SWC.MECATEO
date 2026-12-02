@@ -1,30 +1,41 @@
+import { defaultNewsTerms } from "../company/profile";
 import { MAX_QUESTIONS_PER_BLOCK, type AiBlock, type Answer, type OnboardingSeed, type ProfilePatch, type Question } from "./schemas";
 
-/** Sector choices shown by the built-in question; the user can always write another. */
-const SECTORS = ["Alimentos y bebidas", "Manufactura e industria", "Comercio y retail", "Servicios profesionales", "Construcción e infraestructura", "Energía y minería", "Agro y pesca", "Salud", "Tecnología", "Transporte y logística"];
+/** Choices of the built-in questions, with the code of the seeded catalog (drizzle/0004) each one stands for. */
+export const COFFEE_CHOICES: Readonly<Record<string, string>> = {
+  "Pergamino seco": "pergamino_seco",
+  "Excelso (verde exportable)": "excelso",
+  Pasilla: "pasilla",
+  "Café especial": "especial",
+};
+export const UNIT_CHOICES: Readonly<Record<string, string>> = {
+  Kilogramo: "kg",
+  "Arroba de 12,5 kg": "arroba_12_5",
+  "Carga de 125 kg": "carga_125",
+  Libra: "lb",
+};
 
-/** Worries the user can pick, with the news and regulation terms each one adds to the search. */
-const WORRIES: Readonly<Record<string, { group: "operations" | "regulation"; terms: readonly string[] }>> = {
-  "Tipo de cambio": { group: "operations", terms: ["dólar Colombia", "tasa de cambio"] },
-  "Costos de energía": { group: "operations", terms: ["tarifas de energía", "precio de la energía"] },
-  "Transporte y logística": { group: "operations", terms: ["bloqueos vías", "paro de transportadores"] },
-  "Cambios de regulación": { group: "regulation", terms: ["reforma", "decreto"] },
-  "Contratación pública": { group: "regulation", terms: ["contratación pública", "Colombia Compra Eficiente"] },
-  "Tasas de interés y crédito": { group: "operations", terms: ["tasa de interés Banco de la República", "crédito empresarial"] },
+/** Worries the user can pick, with the news terms each one adds to the search. */
+const WORRIES: Readonly<Record<string, { group: "coffee" | "market"; terms: readonly string[] }>> = {
+  "Precio internacional": { group: "market", terms: ["contrato C café"] },
+  "Tasa de cambio": { group: "market", terms: ["dólar Colombia"] },
+  "Clima y cosecha": { group: "coffee", terms: ["clima caficultura"] },
+  "Plagas y enfermedades": { group: "coffee", terms: ["roya del café"] },
+  "Transporte y logística": { group: "coffee", terms: ["bloqueos vías"] },
 };
 
 const QUESTIONS: Readonly<Record<AiBlock, readonly Question[]>> = {
   empresa: [
-    { id: "fb-empresa-sector", block: "empresa", kind: "single", prompt: "¿En qué sector trabaja la empresa?", why: "Define qué noticias y normas se buscan.", options: SECTORS, allowOther: true },
-    { id: "fb-empresa-clientes", block: "empresa", kind: "text", prompt: "¿Quiénes son sus principales clientes o mercados?", why: "Permite vigilar a quienes compran y a los mercados donde vende.", maxChars: 400 },
-    { id: "fb-empresa-competidores", block: "empresa", kind: "text", prompt: "¿Qué empresas considera su competencia? Sepárelas con comas.", why: "Con sus nombres se siguen sus noticias.", maxChars: 400 },
-    { id: "fb-empresa-insumos", block: "empresa", kind: "text", prompt: "¿Qué insumos o servicios son críticos para operar?", why: "Sus precios y su disponibilidad generan riesgos.", maxChars: 400 },
+    { id: "fb-empresa-cafe", block: "empresa", kind: "multi", prompt: "¿Qué tipos de café compra o vende?", why: "Define el catálogo con el que registrará sus operaciones.", options: Object.keys(COFFEE_CHOICES) },
+    { id: "fb-empresa-unidad", block: "empresa", kind: "single", prompt: "¿En qué unidad negocia normalmente?", why: "Las cantidades y los precios se leen en esa unidad.", options: Object.keys(UNIT_CHOICES) },
+    { id: "fb-empresa-compra", block: "empresa", kind: "text", prompt: "¿A quién le compra y en qué zona? Sepárelos con comas.", why: "Describe de dónde viene su café.", maxChars: 400 },
+    { id: "fb-empresa-venta", block: "empresa", kind: "text", prompt: "¿A quién le vende? Sepárelos con comas.", why: "Sus aliados comerciales fijan cómo se calcula el precio.", maxChars: 400 },
   ],
   objetivos: [
     { id: "fb-objetivos-situacion", block: "objetivos", kind: "text", prompt: "¿Dónde está hoy la empresa?", why: "Describe el punto de partida de sus decisiones.", maxChars: 600 },
     { id: "fb-objetivos-meta", block: "objetivos", kind: "text", prompt: "¿Qué desea lograr en los próximos doce meses?", why: "Las metas ordenan qué señales importan.", maxChars: 600 },
-    { id: "fb-objetivos-riesgos", block: "objetivos", kind: "multi", prompt: "¿Qué le preocupa más?", why: "Cada preocupación agrega términos de búsqueda.", options: Object.keys(WORRIES), allowOther: true },
-    { id: "fb-objetivos-decisiones", block: "objetivos", kind: "text", prompt: "¿Qué decisiones debe tomar pronto?", why: "Ayuda a priorizar avisos y análisis.", maxChars: 600 },
+    { id: "fb-objetivos-riesgos", block: "objetivos", kind: "multi", prompt: "¿Qué le preocupa más?", why: "Cada preocupación agrega términos de búsqueda de noticias.", options: Object.keys(WORRIES), allowOther: true },
+    { id: "fb-objetivos-decisiones", block: "objetivos", kind: "text", prompt: "¿Qué decisiones debe tomar pronto?", why: "Ayuda a priorizar alertas y análisis.", maxChars: 600 },
   ],
 };
 
@@ -55,34 +66,33 @@ export function fallbackQuestion(block: AiBlock, answers: readonly Answer[]): Qu
 
 const answerOf = (answers: readonly Answer[], id: string): Answer | undefined => answers.find((answer) => answer.questionId === id && !answer.skipped);
 const valueOf = (answer: Answer | undefined): string => [...(answer?.selected ?? []), answer?.text ?? ""].filter(Boolean).join(", ");
+const codesOf = (answer: Answer | undefined, choices: Readonly<Record<string, string>>) => (answer?.selected ?? []).flatMap((name) => choices[name] ?? []);
+const listOf = (answers: readonly Answer[], id: string) => splitList(valueOf(answerOf(answers, id))).slice(0, 20).map((item) => item.slice(0, 120));
 
 /** What the answers of a block tell about the profile, without a model. `objetivos` yields the complete proposal. */
-export function fallbackPatch(seed: OnboardingSeed, block: AiBlock, answers: readonly Answer[]): ProfilePatch {
-  const sector = valueOf(answerOf(answers, "fb-empresa-sector"));
-  const competitors = splitList(valueOf(answerOf(answers, "fb-empresa-competidores"))).map((name) => ({ name }));
-  const clients = valueOf(answerOf(answers, "fb-empresa-clientes"));
+export function fallbackPatch(_seed: OnboardingSeed, block: AiBlock, answers: readonly Answer[]): ProfilePatch {
+  const coffeeTypes = codesOf(answerOf(answers, "fb-empresa-cafe"), COFFEE_CHOICES);
+  const [unit] = codesOf(answerOf(answers, "fb-empresa-unidad"), UNIT_CHOICES);
+  const suppliers = listOf(answers, "fb-empresa-compra");
+  const buyers = listOf(answers, "fb-empresa-venta");
   const patch: ProfilePatch = {
-    ...(sector ? { sector } : {}),
-    ...(clients ? { activity: clients } : {}),
-    ...(competitors.length > 0 ? { competitors } : {}),
+    ...(coffeeTypes.length > 0 ? { coffeeTypes } : {}),
+    ...(unit ? { unit } : {}),
+    ...(suppliers.length > 0 ? { suppliers } : {}),
+    ...(buyers.length > 0 ? { buyers } : {}),
   };
   if (block === "empresa") return patch;
 
-  const worries = (answerOf(answers, "fb-objetivos-riesgos")?.selected ?? []).flatMap((name) => (WORRIES[name] ? [WORRIES[name]] : []));
-  const termsOf = (group: "operations" | "regulation") => worries.filter((worry) => worry.group === group).flatMap((worry) => [...worry.terms]);
-  const priorities = splitList(valueOf(answerOf(answers, "fb-objetivos-decisiones")));
+  const worries = (answerOf(answers, "fb-objetivos-riesgos")?.selected ?? []).flatMap((name) => WORRIES[name] ?? []);
+  const newsTerms = defaultNewsTerms();
+  for (const { group, terms } of worries) newsTerms[group] = [...new Set([...newsTerms[group], ...terms])];
   return {
     ...patch,
-    newsGroups: {
-      company: { terms: [seed.name, ...competitors.map((competitor) => competitor.name)], contextTerms: [] },
-      sector: { terms: sector ? [sector] : [], contextTerms: "all" },
-      regulation: { terms: termsOf("regulation"), contextTerms: "all" },
-      operations: { terms: termsOf("operations"), contextTerms: "all" },
-    },
+    newsTerms,
     goals: {
       currentSituation: answerOf(answers, "fb-objetivos-situacion")?.text ?? "",
       target: answerOf(answers, "fb-objetivos-meta")?.text ?? "",
-      priorities: priorities.slice(0, 10),
+      priorities: splitList(valueOf(answerOf(answers, "fb-objetivos-decisiones"))).slice(0, 10).map((item) => item.slice(0, 200)),
     },
   };
 }

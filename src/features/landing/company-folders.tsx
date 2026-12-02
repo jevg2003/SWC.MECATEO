@@ -6,9 +6,9 @@ import "@/components/react-bits/FolderFloat/FolderFloat.css";
 
 /** Example profiles. Each folder holds the kinds of things Smart Work Core watches for a company. */
 const PROFILES = [
-  { name: "Empaques del Caribe", items: ["Cartón corrugado", "Alza de la pulpa", "Exportar flores", "Competidores", "Contratos SECOP II"] },
-  { name: "Agroindustria del Valle", items: ["Azúcar y etanol", "Sequía por El Niño", "Acuerdo con la UE", "Ingenios vecinos", "Licitaciones del PAE"] },
-  { name: "Transporte Andino", items: ["Diésel y peajes", "Paro camionero", "Nuevas concesiones", "Rivales en carga", "Contratos del INVÍAS"] },
+  { name: "Café Alto del Roble", items: ["Pergamino seco", "Precio interno FNC", "Cosecha principal", "Productores de la zona", "Compras y ventas"] },
+  { name: "Trilladora La Cumbre", items: ["Excelso y pasillas", "Contrato C", "TRM", "Costos de trilla", "Entregas al aliado"] },
+  { name: "Exportadora Tres Cerros", items: ["Cafés especiales", "Contrato C", "Heladas en Brasil", "Mitaca", "Precio máximo"] },
 ];
 
 const sublabel = (count: number) => `${count} temas vigilados`;

@@ -31,7 +31,6 @@ export function makeSignal(id: string, overrides: Partial<Signal> = {}): Signal 
     ruleId: "test.rule.v1",
     ruleText: "test rule",
     dimension: "market",
-    pestel: "economic",
     severity: "watch",
     kind: "event",
     title: `Signal ${id}`,

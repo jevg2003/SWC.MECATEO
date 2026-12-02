@@ -1,4 +1,4 @@
-import { COLOMBIAN_OUTLETS } from "@/core/company/defaults";
+import { COLOMBIAN_OUTLETS } from "@/core/news/settings";
 import { matchTermGroups, type TermGroup } from "@/core/text/match";
 import { isColombianOutlet } from "@/core/usecases/match-news";
 import type { Fetcher } from "@/infrastructure/http/fetcher";
@@ -9,7 +9,7 @@ import { GOOGLE_NEWS_MAX_ITEMS_PER_GROUP, buildGoogleNewsSearches, buildGoogleNe
 import { mergeHeadlines, type SourcedHeadline } from "./merge";
 
 /** Whether a headline passes the term groups; a Colombian outlet stands in for the context words. */
-const isRelevant = (item: { title: string; outlet: string }, groups: readonly TermGroup[]) =>
+export const isRelevant = (item: { title: string; outlet: string }, groups: readonly TermGroup[]) =>
   matchTermGroups(item.title, groups, { contextAssumed: isColombianOutlet(item.outlet, COLOMBIAN_OUTLETS) }).length > 0;
 
 export interface NewsApiItem {
@@ -47,7 +47,7 @@ export interface LoadNewsOptions {
   feedId?: NewsSourceId;
   limit: number;
   /**
-   * Term groups for the Google News queries and the relevance order. They come from the company profile the browser
+   * Term groups for the Google News queries and the relevance order. They come from the news settings the browser
    * sends, validated by the request handler; they can only shape a search, never choose a URL.
    */
   termGroups: readonly TermGroup[];

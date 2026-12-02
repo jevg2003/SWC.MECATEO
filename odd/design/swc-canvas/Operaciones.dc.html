@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Operaciones</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+body{margin:0;font-family:'Geist',system-ui,sans-serif;background:#f6f1e7;color:#231a14;font-size:14px;line-height:1.45}
+*{box-sizing:border-box}
+a{color:#1f5a44}a:hover{color:#143f2f}
+.app{display:flex;min-height:100vh}
+.sbw{flex:none;display:flex}
+.col{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 28px;border-bottom:1px solid #e3d9c8;background:#fbf8f1;font-size:13px;color:#6b5f55}
+.top b{color:#231a14;font-weight:500}
+.mn{display:none;width:44px;height:44px;border:0;background:none;align-items:center;justify-content:center;color:#231a14}
+.btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:8px;border:1px solid #d3c7b3;background:#fbf8f1;color:#231a14;font:inherit;font-size:13.5px;font-weight:500;text-decoration:none;cursor:pointer}
+.btn.p{background:#1f5a44;border-color:#1f5a44;color:#fff}
+.pg{padding:24px 28px 40px;display:flex;flex-direction:column;gap:18px}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+h1{margin:0;font-size:22px;font-weight:600;letter-spacing:-.01em}
+.d{margin:4px 0 0;color:#6b5f55;font-size:14px;max-width:62ch}
+.tabs{display:flex;gap:4px;border-bottom:1px solid #e3d9c8;overflow-x:auto}
+.tab{padding:9px 12px;font-size:13.5px;color:#6b5f55;text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tab.on{color:#231a14;font-weight:600;border-bottom-color:#1f5a44}
+.st{font-size:15px;font-weight:600;margin:0}
+.sd{font-size:13px;color:#6b5f55;margin:2px 0 0}
+.bd{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:500;background:#eee6d6;color:#3d322a;white-space:nowrap}
+.bd.ok{background:#e8f0d4;color:#44601a}.bd.if{background:#dcebe0;color:#174634}
+.fl{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:500}
+.fl small{font-weight:400;color:#6b5f55;font-size:12px}
+.in{height:36px;border:1px solid #d3c7b3;border-radius:8px;background:#fbf8f1;padding:0 10px;font:inherit;font-size:14px;color:#231a14;width:100%}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;align-items:start}
+.fb{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:700px}
+th{text-align:left;font-size:12px;font-weight:500;color:#6b5f55;padding:8px 10px;border-bottom:1px solid #d3c7b3;white-space:nowrap}
+td{padding:10px;border-bottom:1px solid #ece3d3;vertical-align:top}
+tr.sel td{background:#eef3e8}
+.r{text-align:right;font-variant-numeric:tabular-nums}
+.pn{border:1px solid #e3d9c8;border-radius:10px;background:#fbf8f1;padding:18px;display:flex;flex-direction:column;gap:16px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.gh{font-size:12px;font-weight:500;color:#6b5f55;letter-spacing:.04em;margin-bottom:8px}
+@media(max-width:900px){.sbw{display:none}.mn{display:inline-flex}.two{grid-template-columns:minmax(0,1fr)}.pg{padding:16px}.top{padding:0 8px}}
+</style>
+</helmet>
+<div class="app">
+<div class="sbw"><dc-import name="Sidebar" active="operaciones" hint-size="240px,100%"></dc-import></div>
+<div class="col">
+<header class="top">
+<div style="display:flex;align-items:center;gap:6px"><button type="button" class="mn" aria-label="Abrir navegación"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span>Smart Work Core</span><span>/</span><span>Su empresa S.A.S.</span><span>/</span><b>Operaciones</b></div>
+<a class="btn" href="#">Asistente</a>
+</header>
+<main class="pg">
+<div class="hd">
+<div><h1>Operaciones</h1><p class="d">Compras y ventas de café registradas por el equipo. Compare lo que pagó y vendió con lo que hizo el mercado.</p></div>
+<div style="display:flex;gap:8px"><a class="btn" href="#">Importar .xlsx o .csv</a><a class="btn p" href="#">Nueva operación</a></div>
+</div>
+<div class="tabs" role="tablist"><a class="tab on" href="#" role="tab" aria-selected="true">Registro</a><a class="tab" href="#" role="tab">Comparar con el mercado</a></div>
+<div class="two">
+<section>
+<div class="fb" style="margin-bottom:14px">
+<label class="fl">Desde<input class="in" style="width:140px" readonly value="01/11/2026"></label>
+<label class="fl">Hasta<input class="in" style="width:140px" readonly value="01/12/2026"></label>
+<label class="fl">Tipo<select class="in" style="width:140px"><option>Todas</option></select></label>
+<label class="fl">Café<select class="in" style="width:160px"><option>Todos</option></select></label>
+</div>
+<div class="tw"><table>
+<thead><tr><th>#</th><th>Fecha</th><th>Tipo</th><th>Café</th><th class="r">Cantidad</th><th class="r">Kilogramos</th><th class="r">Precio</th><th>Contraparte</th></tr></thead>
+<tbody>
+<tr class="sel"><td>128</td><td>28 nov</td><td><span class="bd if">Compra</span></td><td>Pergamino seco<br><span class="sd">Taza 84,0</span></td><td class="r">40 cargas</td><td class="r">5.000</td><td class="r">2.140.000 COP / carga</td><td>Productor</td></tr>
+<tr><td>127</td><td>27 nov</td><td><span class="bd ok">Venta</span> <span class="sd">Internacional</span></td><td>Excelso<br><span class="sd">Taza 85,5</span></td><td class="r">275 sacos</td><td class="r">19.250</td><td class="r">312,50 USc / lb</td><td>Exportador</td></tr>
+<tr><td>126</td><td>26 nov</td><td><span class="bd if">Compra</span></td><td>Pergamino seco<br><span class="sd">Taza 82,0</span></td><td class="r">24 cargas</td><td class="r">3.000</td><td class="r">2.150.000 COP / carga</td><td>Productor</td></tr>
+<tr><td style="color:#6b5f55">125</td><td style="color:#6b5f55">25 nov</td><td style="color:#6b5f55">Compra</td><td style="color:#6b5f55">Pergamino seco</td><td colspan="4" style="color:#6b5f55"><strong>Anulada:</strong> error de digitación en la cantidad</td></tr>
+</tbody></table></div>
+<div style="display:flex;justify-content:space-between;align-items:center;padding-top:12px;font-size:13px;color:#6b5f55"><span>Página 1 de 6</span><span style="display:flex;gap:8px"><a class="btn" href="#">Anterior</a><a class="btn" href="#">Siguiente</a></span></div>
+</section>
+<aside class="pn" aria-label="Editar operación">
+<div><h2 class="st">Editar operación #128</h2><p class="sd">Compra registrada el 28 nov por el equipo.</p></div>
+<div><div class="gh">1 · QUÉ</div><div class="g2"><label class="fl">Fecha<input class="in" readonly value="28/11/2026"></label><label class="fl">Tipo de operación<select class="in"><option>Compra</option></select></label><label class="fl">Tipo de café<select class="in"><option>Pergamino seco</option></select></label><label class="fl">Puntaje de taza<small>0 a 100</small><input class="in" readonly value="84,0"></label></div></div>
+<div><div class="gh">2 · CUÁNTO</div><div class="g2"><label class="fl">Cantidad<input class="in" readonly value="40,000"></label><label class="fl">Unidad<select class="in"><option>Carga</option></select></label><label class="fl" style="grid-column:1/-1">Factor de rendimiento<small>Vacío: usa el FR base vigente</small><input class="in" readonly value=""></label></div></div>
+<div><div class="gh">3 · A QUÉ PRECIO Y CON QUIÉN</div><div class="g2"><label class="fl">Precio unitario<input class="in" readonly value="2.140.000"></label><label class="fl">Moneda<select class="in"><option>COP</option></select></label><label class="fl">Unidad del precio<select class="in"><option>Por carga</option></select></label><label class="fl">Contraparte<input class="in" readonly value="Productor"></label></div></div>
+<details><summary style="cursor:pointer;font-size:13.5px;font-weight:500;min-height:36px;display:flex;align-items:center">Más datos (opcional)</summary><div style="display:flex;flex-direction:column;gap:12px;padding-top:6px"><label class="fl">Identificador externo<input class="in" readonly value=""></label><label class="fl">Documento de soporte<input class="in" readonly value=""></label><label class="fl">Observaciones<input class="in" readonly value=""></label></div></details>
+<div style="display:flex;justify-content:space-between;gap:8px;border-top:1px solid #ece3d3;padding-top:14px"><a class="btn" href="#" style="color:#8a2620;border-color:#e5b9b1">Anular</a><span style="display:flex;gap:8px"><a class="btn" href="#">Cancelar</a><a class="btn p" href="#">Guardar cambios</a></span></div>
+</aside>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

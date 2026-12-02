@@ -17,7 +17,7 @@ describe("intro policy (inline script)", () => {
     sessionStorage.clear();
     localStorage.clear();
     html.removeAttribute(INTRO_ATTR);
-    history.replaceState(null, "", "/resumen");
+    history.replaceState(null, "", "/mercado");
   });
 
   it("never plays on the landing itself, and keeps the landing's request for the app", () => {

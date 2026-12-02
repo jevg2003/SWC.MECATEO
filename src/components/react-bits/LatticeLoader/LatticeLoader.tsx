@@ -94,7 +94,7 @@ const spoken = (ds: number) =>
 const LatticeLoader: React.FC<LatticeLoaderProps> = ({
   label = 'Thinking',
   doneLabel = 'Done in',
-  errorLabel = 'Failed after',
+  errorLabel = 'Falló tras',
   status = 'working',
   pattern = 'orbit',
   grid = 3,

@@ -7,16 +7,15 @@ import { z } from "zod";
  */
 export const NAME_MAX = 120;
 export const CITY_MAX = 80;
-export const SECTOR_MAX = 120;
 export const ACTIVITY_MAX = 1000;
 export const GOAL_TEXT_MAX = 2000;
 export const PRIORITY_MAX = 200;
 export const TERM_MAX = 120;
-export const COMPETITORS_MAX = 20;
 export const PRIORITIES_MAX = 10;
-/** Terms of one news group, and context or excluded words of one list. */
+export const COFFEE_TYPES_MAX = 20;
+export const PARTIES_MAX = 20;
+/** Terms of one news group. */
 export const TERMS_PER_GROUP_MAX = 40;
-export const REGULATION_KEYWORDS_MAX = 60;
 
 const tooLong = (max: number) => `Use ${max} caracteres como máximo.`;
 
@@ -26,15 +25,16 @@ export const requiredText = (max: number, required = "Este dato es obligatorio."
 export const freeText = (max: number) => z.string().trim().max(max, tooLong(max));
 
 export const nameSchema = requiredText(NAME_MAX, "Escriba el nombre de la empresa.");
+export const brandSchema = freeText(NAME_MAX);
 export const citySchema = freeText(CITY_MAX);
-export const sectorSchema = freeText(SECTOR_MAX);
 export const activitySchema = freeText(ACTIVITY_MAX);
 export const goalTextSchema = freeText(GOAL_TEXT_MAX);
-export const competitorNameSchema = requiredText(NAME_MAX, "Escriba el nombre del competidor.");
+/** A catalog code (coffee type or unit). */
+export const codeSchema = requiredText(40);
 
-/** One search term, context word or excluded word. */
+/** One search term, supplier or buyer. */
 export const termSchema = requiredText(TERM_MAX);
 /** A list of terms: each one up to `TERM_MAX` characters. */
-export const termList = (maxItems: number = TERMS_PER_GROUP_MAX) => z.array(termSchema).max(maxItems, `Use ${maxItems} términos como máximo.`);
+export const termList = (maxItems: number = TERMS_PER_GROUP_MAX) => z.array(termSchema).max(maxItems, `Use ${maxItems} elementos como máximo.`);
 export const prioritySchema = requiredText(PRIORITY_MAX);
 export const prioritiesSchema = z.array(prioritySchema).max(PRIORITIES_MAX, `Use ${PRIORITIES_MAX} prioridades como máximo.`);

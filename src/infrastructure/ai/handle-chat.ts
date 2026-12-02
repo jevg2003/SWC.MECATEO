@@ -10,17 +10,20 @@ import {
   type UIMessage,
 } from "ai";
 import { z } from "zod";
-import { companyContextSchema, type CompanyContext } from "@/core/company/context";
-import { DEFAULT_THRESHOLDS } from "@/core/company/defaults";
+import { MAX_MESSAGES, MESSAGE_MAX } from "@/contracts/shared/chat";
+import { bogotaDateKey } from "@/core/time/bogota";
+import type { Actor, ActorResult } from "@/server/context";
+import { attachmentSchema, MAX_ATTACHMENTS, scopeSchema } from "@/contracts/assistant";
+import { scopeTools } from "./scope";
 import { fitsPageContextBudget, pageContextSchema, type PageContext } from "./page-context";
-import { buildSystemPrompt } from "./system-prompt";
+import { buildSystemPrompt, type PromptCompany } from "./system-prompt";
 
-/** Messages sent to the model: older turns are dropped. */
-export const MAX_MESSAGES = 40;
+export { MAX_MESSAGES };
 /** Tool-call rounds per answer. */
 export const MAX_STEPS = 6;
 /** Whole request body budget (bytes). */
-export const MAX_BODY_BYTES = 400 * 1024;
+// History (300 KB) + 3 attachments of 40 000 characters (up to 360 KB with accents) + the screen context.
+export const MAX_BODY_BYTES = 700 * 1024;
 const MAX_OUTPUT_TOKENS = 1500;
 
 const messageSchema = z.object({
@@ -29,35 +32,25 @@ const messageSchema = z.object({
   parts: z.array(z.object({ type: z.string().max(100) }).loose()).max(60),
 });
 
-const MAX_WINDOW_DAYS = 730;
-const thresholdsSchema = z
-  .object({
-    watchDays: z.number().int().min(0).max(MAX_WINDOW_DAYS),
-    alertDays: z.number().int().min(0).max(MAX_WINDOW_DAYS),
-  })
-  .refine((value) => value.alertDays <= value.watchDays);
-
-const DEFAULT_WINDOWS = {
-  watchDays: DEFAULT_THRESHOLDS.contractExpiryWatchDays,
-  alertDays: DEFAULT_THRESHOLDS.contractExpiryAlertDays,
-};
-
+/** The company, the role and the tools never come from the body: unknown keys are dropped. */
 const requestSchema = z.object({
   messages: z.array(messageSchema).min(1).max(200),
   mode: z.enum(["page", "sheet"]),
   pageContext: z.unknown().optional(),
-  /** The user's contract-expiry windows from Configuración. */
-  thresholds: thresholdsSchema.default(DEFAULT_WINDOWS),
-  /** Web search is on unless the user turns it off in the composer. */
-  webSearch: z.boolean().default(true),
-  /** The active company (the profile lives in the browser). Untrusted: it only shapes searches and the prompt. */
-  company: companyContextSchema,
+  /** Web search sends the query to a third party, so it is off unless the person turns it on. */
+  webSearch: z.boolean().default(false),
+  /** What the person lets the assistant read in this conversation. */
+  scope: scopeSchema.optional(),
+  /** Text of the files attached to this question: read in the browser or by `/api/assistant/attachment`. */
+  attachments: z.array(attachmentSchema).max(MAX_ATTACHMENTS).default([]),
 });
 
-export interface ChatToolOptions {
-  thresholds: { watchDays: number; alertDays: number };
-  company: CompanyContext;
-  webSearch: boolean;
+/** Only the text of previous turns reaches the model: the browser cannot inject tool calls or results. */
+function textOnly(messages: z.infer<typeof messageSchema>[]) {
+  return messages.flatMap((message) => {
+    const parts = message.parts.flatMap((part) => (part.type === "text" && typeof part.text === "string" ? [{ type: "text" as const, text: part.text }] : []));
+    return parts.length > 0 ? [{ id: message.id, role: message.role, parts }] : [];
+  });
 }
 
 export type ProviderName = "openai" | "openrouter";
@@ -79,8 +72,11 @@ export type ModelLookup =
   | { ok: false; message: string };
 
 export interface ChatDeps {
+  /** Who is asking, with the company and role of their membership. */
+  actor(request: Request): Promise<ActorResult>;
+  company(actor: Actor): Promise<PromptCompany>;
   resolve(): ModelLookup;
-  tools(options: ChatToolOptions): ToolSet;
+  tools(actor: Actor): ToolSet;
 }
 
 const json = (status: number, error: string) => Response.json({ error }, { status });
@@ -141,6 +137,10 @@ async function openStream(options: Parameters<typeof streamText>[0]): Promise<Op
 
 /** POST /api/chat: validates the request, then streams the answer with read-only tools. */
 export async function handleChat(request: Request, deps: ChatDeps): Promise<Response> {
+  const who = await deps.actor(request);
+  if (who.type === "denied") return json(who.denial.status, who.denial.message);
+  const { actor } = who;
+
   const lookup = deps.resolve();
   if (!lookup.ok) return json(503, lookup.message);
 
@@ -156,7 +156,7 @@ export async function handleChat(request: Request, deps: ChatDeps): Promise<Resp
 
   const parsed = requestSchema.safeParse(body);
   if (!parsed.success) return json(400, "La solicitud no es válida.");
-  const { messages, mode, pageContext: rawContext, thresholds, webSearch, company } = parsed.data;
+  const { messages, mode, pageContext: rawContext, webSearch, scope, attachments } = parsed.data;
 
   let pageContext: PageContext | undefined;
   if (rawContext !== undefined && mode === "sheet") {
@@ -166,18 +166,25 @@ export async function handleChat(request: Request, deps: ChatDeps): Promise<Resp
     pageContext = context.data;
   }
 
-  let recent = messages.slice(-MAX_MESSAGES);
+  let recent = textOnly(messages).slice(-MAX_MESSAGES);
   while (recent.length > 0 && recent[0].role !== "user") recent = recent.slice(1);
   if (recent.length === 0) return json(400, "La solicitud no es válida.");
+
+  const question = recent.findLast((message) => message.role === "user")!;
+  if (question.parts.reduce((length, part) => length + part.text.length, 0) > MESSAGE_MAX) return json(413, "El mensaje es demasiado largo.");
+
+  const company = await deps.company(actor);
+  const today = bogotaDateKey(new Date());
 
   const attempt = (candidate: ChatModel, willFallBack: boolean) => {
     const webTools = webSearch ? (candidate.webSearchTools ?? {}) : {};
     const hasWeb = Object.keys(webTools).length > 0;
-    const tools: ToolSet = { ...deps.tools({ thresholds, webSearch, company }), ...webTools };
-    return convertToModelMessages(recent as unknown as UIMessage[], { tools }).then((modelMessages) =>
+    // With the web open, injected text could leak figures into a search or URL, so no Administrator tool is offered.
+    const tools: ToolSet = { ...scopeTools(deps.tools(hasWeb ? { ...actor, role: "USER" } : actor), scope), ...webTools };
+    return convertToModelMessages(recent as UIMessage[], { tools }).then((modelMessages) =>
       openStream({
         model: candidate.model,
-        instructions: buildSystemPrompt({ mode, company, pageContext, webSearch: hasWeb, webSearchUnavailable: webSearch && !hasWeb }),
+        instructions: buildSystemPrompt({ mode, role: actor.role, company, today, pageContext, attachments, webSearch: hasWeb, webSearchUnavailable: webSearch && !hasWeb }),
         messages: modelMessages,
         tools,
         stopWhen: stepCountIs(MAX_STEPS),

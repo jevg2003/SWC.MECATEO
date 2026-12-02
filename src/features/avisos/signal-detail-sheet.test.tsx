@@ -7,20 +7,20 @@ import { useAlertsStore } from "@/stores/alerts.store";
 import { makeSignal } from "@/stores/test-utils";
 import { SignalDetailSheet } from "./signal-detail-sheet";
 
-const SIGNAL: Signal = makeSignal("secop.expiring-contract.v1:CO1.PCCNTR.9151243:2026-10-12", {
-  ruleId: "secop.expiring-contract.v1",
-  ruleText: "Contrato de la empresa con fin ≤ 90 días (vigilar) o fin ≤ 30 días (alerta)",
-  dimension: "procurement",
-  title: "Contrato con Industria Licorera del Cauca vence en 72 días",
-  detail: "COP 807.534.110, termina el 2026-12-31.",
-  evidence: [{ kind: "contract", ref: "CO1.PCCNTR.9151243" }],
+const SIGNAL: Signal = makeSignal("trm.daily-move.v1:trm:2026-10-12", {
+  ruleId: "trm.daily-move.v1",
+  ruleText: "Variación diaria de la TRM de 1% o más frente al día anterior",
+  dimension: "market",
+  title: "La TRM subió 2,5 % el 2026-10-12",
+  detail: "COP 4.100 frente a COP 4.000 del día anterior.",
+  evidence: [{ kind: "observation", ref: "trm:2026-10-12" }],
   provenance: [
     {
-      sourceId: "secop",
-      url: "https://www.datos.gov.co/resource/jbjy-vk9h.json?id_contrato=CO1.PCCNTR.9151243",
+      sourceId: "trm",
+      url: "https://www.datos.gov.co/resource/32sa-8pi3.json",
       fetchedAt: "2026-10-20T12:00:00.000Z",
       license: "CC BY-SA 4.0",
-      attribution: "Agencia Nacional de Contratación Pública - Colombia Compra Eficiente vía datos.gov.co",
+      attribution: "Superintendencia Financiera de Colombia vía datos.gov.co",
     },
   ],
 });
@@ -42,9 +42,9 @@ describe("SignalDetailSheet", () => {
     open();
 
     expect(screen.getByText(SIGNAL.ruleText)).toBeInTheDocument();
-    expect(screen.getByText(/CO1\.PCCNTR\.9151243/)).toBeInTheDocument();
+    expect(screen.getByText(/trm:2026-10-12/)).toBeInTheDocument();
     expect(screen.getByText("CC BY-SA 4.0")).toBeInTheDocument();
-    expect(screen.getByText(/Agencia Nacional de Contratación Pública/)).toBeInTheDocument();
+    expect(screen.getByText(/Superintendencia Financiera de Colombia/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Ver registro original/ })).toHaveAttribute(
       "href",
       SIGNAL.provenance[0].url,
@@ -66,10 +66,10 @@ describe("SignalDetailSheet", () => {
     const user = userEvent.setup();
     const onOpenChange = open();
 
-    await user.type(screen.getByLabelText(/Nota/), "Contrato ya renovado");
+    await user.type(screen.getByLabelText(/Nota/), "Movimiento ya revisado");
     await user.click(screen.getByRole("button", { name: "Descartar" }));
 
-    expect(alertOf(SIGNAL.id)).toMatchObject({ state: "dismissed", note: "Contrato ya renovado" });
+    expect(alertOf(SIGNAL.id)).toMatchObject({ state: "dismissed", note: "Movimiento ya revisado" });
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 

@@ -1,12 +1,19 @@
-/** Every threshold the signal rules read. Defaults live in `src/core/company/defaults.ts`; each company profile holds its own values. */
-export interface RuleThresholds {
-  trmDailyMovePct: number;
-  trmDailyAlertPct: number;
-  contractExpiryWatchDays: number;
-  contractExpiryAlertDays: number;
-  competitorContractWindowDays: number;
-  /** Week-over-week move (percent) of the spot electricity price that goes on watch. */
-  energySpotWeeklyMovePct: number;
-  /** Week-over-week move (percent) of the spot electricity price that raises an alert. */
-  energySpotWeeklyAlertPct: number;
-}
+import { z } from "zod";
+
+/** Every threshold the signal rules read, with its default. */
+export const DEFAULT_THRESHOLDS = {
+  /** Daily TRM move (percent) from which a day is flagged as atypical. */
+  trmDailyMovePct: 1,
+  /** Daily TRM move (percent) from which the signal becomes an alert. */
+  trmDailyAlertPct: 2,
+} as const;
+
+export type Thresholds = { [K in keyof typeof DEFAULT_THRESHOLDS]: number };
+export type RuleThresholds = Thresholds;
+
+const positive = z.number().positive().finite();
+
+export const thresholdsSchema = z.object({
+  trmDailyMovePct: positive,
+  trmDailyAlertPct: positive,
+}) satisfies z.ZodType<Thresholds>;

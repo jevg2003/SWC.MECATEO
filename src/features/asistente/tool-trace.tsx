@@ -18,15 +18,23 @@ export type ToolPart = Extract<Part, { type: `tool-${string}` | "dynamic-tool" }
 export const isToolPart = (part: Part): part is ToolPart => isToolUIPart(part);
 
 const LABELS: Record<string, { running: string; done: string }> = {
+  get_market_snapshot: { running: "Consultando los precios del café", done: "Consulté los precios del café" },
   get_trm: { running: "Consultando la TRM", done: "Consulté la TRM" },
-  get_secop_contracts: { running: "Buscando contratos en SECOP II", done: "Busqué contratos en SECOP II" },
-  get_competitor_financials: { running: "Consultando cifras de competidores", done: "Consulté cifras de competidores" },
-  get_macro_series: { running: "Consultando indicadores macro", done: "Consulté indicadores macro" },
+  get_price_history: { running: "Consultando el historial", done: "Consulté el historial" },
+  get_seasonality: { running: "Consultando la estacionalidad", done: "Consulté la estacionalidad" },
+  get_alerts: { running: "Consultando las alertas", done: "Consulté las alertas" },
+  get_operations_summary: { running: "Consultando las operaciones", done: "Consulté las operaciones" },
+  get_price_band: { running: "Consultando la banda de precio", done: "Consulté la banda de precio" },
+  get_competition: { running: "Consultando la competencia", done: "Consulté la competencia" },
   get_news: { running: "Consultando las noticias", done: "Consulté las noticias" },
-  get_regulation: { running: "Consultando la regulación", done: "Consulté la regulación" },
-  get_energy_price: { running: "Consultando el precio de la energía", done: "Consulté el precio de la energía" },
+  search_documents: { running: "Buscando en los documentos", done: "Consulté los documentos" },
+  get_pmp_breakdown: { running: "Consultando el precio máximo", done: "Consulté el precio máximo" },
+  get_costs_and_contracts: { running: "Consultando costos y contratos", done: "Consulté costos y contratos" },
+  propose_operation: { running: "Preparando la operación", done: "Preparé una operación para su confirmación" },
+  propose_competitor_price: { running: "Preparando el precio de la competencia", done: "Preparé un precio de la competencia para su confirmación" },
+  propose_contract: { running: "Preparando el contrato", done: "Preparé un contrato para su confirmación" },
+  propose_costs: { running: "Preparando los costos", done: "Preparé los costos para su confirmación" },
   web_search: { running: "Buscando en internet", done: "Busqué en internet" },
-  detect_signals: { running: "Aplicando las reglas de avisos", done: "Apliqué las reglas de avisos" },
 };
 
 interface Source {
@@ -52,9 +60,6 @@ function sourcesOf(output: unknown): Source[] {
     else if (isRecord(value) && typeof value.sourceId === "string") found.push(value);
   };
   collect(output.provenance);
-  if (isRecord(output.data) && Array.isArray(output.data.signals)) {
-    output.data.signals.forEach((signal) => isRecord(signal) && collect(signal.provenance));
-  }
   const unique = new Map<string, Source>();
   for (const item of found) {
     if (!isRecord(item)) continue;

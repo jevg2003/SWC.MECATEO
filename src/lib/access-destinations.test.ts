@@ -6,7 +6,7 @@ import { ACCESS_HOST, PRIVATE_ACCESS_DESTINATIONS, privateRouteNames } from "./a
 
 const ROUTE_GROUPS = ["(app)", "(account)"] as const;
 
-/** Route folders of the `(app)` and `(account)` groups: every one of them is a private page. */
+/** Route folders of the private groups: every one of them is a private page. */
 function appRouteFolders(): string[] {
   return ROUTE_GROUPS.flatMap((group) => {
     const dir = join(process.cwd(), "src", "app", group);

@@ -14,13 +14,13 @@ export const SAMPLE_TRM: SamplePoint[] = Array.from({ length: 30 }, (_, i) => {
 
 export const SAMPLE_STATS = [
   { id: "trm", label: "TRM hoy", meta: "Ejemplo", value: "$ 4.000", delta: 0.42, hint: "Día anterior: $ 3.983" },
-  { id: "alertas", label: "Alertas nuevas", meta: "Ejemplo", value: "3", hint: "Contratación: 1 · Competidores: 1 · Macroeconomía: 1" },
-  { id: "vencer", label: "Contratos por vencer", meta: "Ejemplo", value: "2", hint: "Contratos que terminan pronto" },
-  { id: "competidores", label: "Contratos de competidores", meta: "Ejemplo", value: "1", hint: "Firmados en el periodo reciente" },
+  { id: "fnc", label: "Precio interno FNC", meta: "Ejemplo", value: "$ 2.000.000", hint: "Por carga de 125 kg" },
+  { id: "alertas", label: "Alertas nuevas", meta: "Ejemplo", value: "3", hint: "Mercado: 2 · Noticias: 1" },
+  { id: "maximo", label: "Precio máximo", meta: "Ejemplo", value: "$ 1.800.000", hint: "Al productor, por carga" },
 ] as const;
 
 export const SAMPLE_ALERTS = [
-  { id: "a1", dimension: "macro", severity: "watch", title: "La TRM se movió más que el umbral definido", origin: "Superfinanciera" },
-  { id: "a2", dimension: "procurement", severity: "alert", title: "Un contrato público está cerca de su fecha de fin", origin: "SECOP II" },
-  { id: "a3", dimension: "competitors", severity: "info", title: "Un competidor firmó un contrato nuevo", origin: "SECOP II" },
+  { id: "a1", dimension: "market", severity: "watch", title: "La TRM se movió más que el umbral definido", origin: "Superfinanciera" },
+  { id: "a2", dimension: "market", severity: "alert", title: "El precio interno cambió: revisa si guardar o vender", origin: "FNC (ingreso manual)" },
+  { id: "a3", dimension: "news", severity: "info", title: "Una noticia menciona la cosecha cafetera", origin: "Medios colombianos" },
 ] as const;

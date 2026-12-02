@@ -1,15 +1,6 @@
-export type SourceId =
-  | "trm"
-  | "secop"
-  | "supersociedades"
-  | "world-bank"
-  | "xm"
-  | "exports"
-  | "news-rss"
-  | "google-news"
-  | "minambiente"
-  | "presidencia"
-  | "curated";
+/** Closed list of the data sources of the app. */
+export const SOURCE_IDS = ["trm", "fnc", "news-rss", "google-news"] as const;
+export type SourceId = (typeof SOURCE_IDS)[number];
 
 export interface Provenance {
   sourceId: SourceId;
@@ -20,6 +11,4 @@ export interface Provenance {
   license: string;
   /** For example "Superfinanciera via datos.gov.co". */
   attribution: string;
-  /** True for content curated by hand (regulation entries). */
-  curated?: boolean;
 }

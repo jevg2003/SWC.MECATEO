@@ -1,8 +1,9 @@
 import type { UIMessage } from "ai";
 import { create } from "zustand";
 import { persist, type StateStorage } from "zustand/middleware";
+import { SCOPE_PAGES, type ScopePage } from "@/contracts/assistant";
 import { browserStorage } from "./browser-storage";
-import { UNSCOPED_COMPANY, scopedKey } from "./company-scope";
+import { storeKey } from "./store-keys";
 
 export const MAX_CONVERSATIONS = 30;
 export const MAX_MESSAGES_PER_CONVERSATION = 100;
@@ -27,14 +28,18 @@ export interface Conversation {
 
 export interface ChatState {
   conversations: Conversation[];
-  /** Conversation open on the /asistente page. */
+  /** Legacy: the full page is gone; kept so saved data keeps its shape. */
   activeId: string | null;
   /** Conversation open in the side panel. Survives navigation and reloads. */
   sheetActiveId: string | null;
   /** Whether the side panel is open. Session only: it is never saved. */
   sheetOpen: boolean;
-  /** Ask the assistant to search the internet. On unless the user turns it off. */
+  /** Ask the assistant to search the internet. Off unless the user turns it on: the query leaves to a third party. */
   webSearch: boolean;
+  /** What the assistant may read: company documents and the data of some screens. Everything is on until the person narrows it. */
+  scope: { documents: boolean; pages: ScopePage[] };
+  setDocuments(on: boolean): void;
+  setPages(pages: ScopePage[]): void;
   setSheetOpen(open: boolean): void;
   selectSheetConversation(id: string | null): void;
   setWebSearch(on: boolean): void;
@@ -96,15 +101,12 @@ export interface ChatStoreOptions {
   storage?: StateStorage;
   now?: () => string;
   newId?: () => string;
-  /** Company whose data the store starts on; `bindStoreToCompany` moves it later. */
-  companyId?: string;
 }
 
 export function createChatStore({
   storage,
   now = () => new Date().toISOString(),
   newId = () => crypto.randomUUID(),
-  companyId = UNSCOPED_COMPANY,
 }: ChatStoreOptions = {}) {
   const update = (conversations: Conversation[], id: string, change: (conversation: Conversation) => Conversation) =>
     conversations.map((conversation) => (conversation.id === id ? change(conversation) : conversation));
@@ -116,7 +118,10 @@ export function createChatStore({
         activeId: null,
         sheetActiveId: null,
         sheetOpen: false,
-        webSearch: true,
+        webSearch: false,
+        scope: { documents: true, pages: [...SCOPE_PAGES] },
+        setDocuments: (on) => set((state) => ({ scope: { ...state.scope, documents: on } })),
+        setPages: (pages) => set((state) => ({ scope: { ...state.scope, pages: SCOPE_PAGES.filter((page) => pages.includes(page)) } })),
         setSheetOpen: (open) => set({ sheetOpen: open }),
         selectSheetConversation: (id) => {
           if (id === null || get().conversations.some((conversation) => conversation.id === id)) set({ sheetActiveId: id });
@@ -166,7 +171,8 @@ export function createChatStore({
           })),
       }),
       {
-        name: scopedKey(companyId, "chats"),
+        // The company gate moves it to the key of the company and role.
+        name: storeKey("chats"),
         version: 1,
         storage: browserStorage(storage),
         skipHydration: true,
@@ -175,11 +181,15 @@ export function createChatStore({
           activeId: state.activeId,
           sheetActiveId: state.sheetActiveId,
           webSearch: state.webSearch,
+          scope: state.scope,
         }),
         // Anything that does not look like a conversation is dropped, so corrupt JSON never breaks the app.
         merge: (persisted, current) => {
           const saved = isRecord(persisted) ? persisted : {};
-          const conversations = Array.isArray(saved.conversations) ? saved.conversations.filter(isConversation) : [];
+          // The full page is gone: what it saved is shown in the panel.
+          const conversations = Array.isArray(saved.conversations)
+            ? saved.conversations.filter(isConversation).map((conversation) => (conversation.mode === "sheet" ? conversation : { ...conversation, mode: "sheet" as const }))
+            : [];
           const activeId =
             typeof saved.activeId === "string" && conversations.some((conversation) => conversation.id === saved.activeId)
               ? saved.activeId
@@ -188,8 +198,13 @@ export function createChatStore({
             typeof saved.sheetActiveId === "string" && conversations.some((conversation) => conversation.id === saved.sheetActiveId)
               ? saved.sheetActiveId
               : null;
-          const webSearch = typeof saved.webSearch === "boolean" ? saved.webSearch : true;
-          return { ...current, conversations: pruneConversations(conversations), activeId, sheetActiveId, webSearch };
+          const webSearch = saved.webSearch === true;
+          const savedScope = isRecord(saved.scope) ? saved.scope : {};
+          const scope = {
+            documents: savedScope.documents !== false,
+            pages: Array.isArray(savedScope.pages) ? SCOPE_PAGES.filter((page) => (savedScope.pages as unknown[]).includes(page)) : [...SCOPE_PAGES],
+          };
+          return { ...current, conversations: pruneConversations(conversations), activeId, sheetActiveId, webSearch, scope };
         },
       },
     ),

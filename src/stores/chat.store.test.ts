@@ -9,7 +9,7 @@ import {
 } from "./chat.store";
 import { createMemoryStorage } from "./test-utils";
 
-const CHAT_STORAGE_KEY = "swc:_:chats:v1";
+const CHAT_STORAGE_KEY = "cafe:chats:v1";
 
 const msg = (id: string, role: UIMessage["role"], text: string): UIMessage => ({ id, role, parts: [{ type: "text", text }] });
 
@@ -94,16 +94,42 @@ describe("chat store", () => {
     expect(store.getState().conversations[0].feedback).toEqual({});
   });
 
-  it("persists under swc:_:chats:v1 and rehydrates", async () => {
+  it("persists under cafe:chats:v1 and rehydrates", async () => {
     const { store, storage } = makeStore();
     const id = store.getState().newConversation("page");
     store.getState().setMessages(id, [msg("1", "user", "hola")]);
     expect(storage.getItem(CHAT_STORAGE_KEY)).toContain("hola");
-    expect(CHAT_STORAGE_KEY).toBe("swc:_:chats:v1");
+    expect(CHAT_STORAGE_KEY).toBe("cafe:chats:v1");
 
     const fresh = createChatStore({ storage });
     await fresh.persist.rehydrate();
     expect(fresh.getState().conversations[0].messages).toHaveLength(1);
+  });
+
+  it("starts with everything readable, saves what the person narrows and drops unknown screens", async () => {
+    const { store, storage } = makeStore();
+    expect(store.getState().scope).toEqual({ documents: true, pages: ["mercado", "precio", "operaciones", "competencia", "entorno"] });
+    store.getState().setDocuments(false);
+    store.getState().setPages(["precio", "mercado"]);
+    expect(store.getState().scope).toEqual({ documents: false, pages: ["mercado", "precio"] });
+
+    const fresh = createChatStore({ storage });
+    await fresh.persist.rehydrate();
+    expect(fresh.getState().scope).toEqual({ documents: false, pages: ["mercado", "precio"] });
+
+    storage.setItem(CHAT_STORAGE_KEY, JSON.stringify({ state: { scope: { documents: true, pages: ["precio", "inventada"] } }, version: 1 }));
+    const tampered = createChatStore({ storage });
+    await tampered.persist.rehydrate();
+    expect(tampered.getState().scope.pages).toEqual(["precio"]);
+  });
+
+  it("shows conversations saved by the old full page in the panel", async () => {
+    const storage = createMemoryStorage();
+    const old = { id: "p1", title: "Vieja", mode: "page", createdAt: "2026-10-01T00:00:00Z", updatedAt: "2026-10-01T00:00:00Z", messages: [msg("1", "user", "hola")], feedback: {} };
+    storage.setItem(CHAT_STORAGE_KEY, JSON.stringify({ state: { conversations: [old] }, version: 1 }));
+    const store = createChatStore({ storage });
+    await store.persist.rehydrate();
+    expect(selectResumeList(store.getState(), "sheet").map((c) => c.id)).toEqual(["p1"]);
   });
 
   it("discards corrupt persisted data instead of crashing", async () => {
@@ -146,13 +172,13 @@ describe("chat store", () => {
       expect(b).not.toBe(a);
     });
 
-    it("keeps web search on by default and remembers the choice", async () => {
+    it("keeps web search off by default and remembers the choice", async () => {
       const { store, storage } = makeStore();
-      expect(store.getState().webSearch).toBe(true);
-      store.getState().setWebSearch(false);
+      expect(store.getState().webSearch).toBe(false);
+      store.getState().setWebSearch(true);
       const { store: reloaded } = makeStore(storage);
       await reloaded.persist.rehydrate();
-      expect(reloaded.getState().webSearch).toBe(false);
+      expect(reloaded.getState().webSearch).toBe(true);
     });
   });
 });

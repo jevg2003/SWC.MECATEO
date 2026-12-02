@@ -8,8 +8,8 @@ import "./globals.css";
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
 
 export const metadata: Metadata = {
-  title: "Smart Work Core · Contexto de Colombia para decidir",
-  description: "Smart Work Core lee el contexto de Colombia (dólar, contratación pública, competidores, noticias y regulación) y lo convierte en avisos para decidir.",
+  title: "Smart Work Core · Café: comprar y vender con datos",
+  description: "TRM, precio interno FNC, cierre del contrato C y noticias del café en un solo lugar, para comprar y vender con datos.",
   icons: {
     icon: [
       { url: "/icon.svg", type: "image/svg+xml" },

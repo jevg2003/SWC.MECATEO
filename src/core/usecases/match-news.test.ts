@@ -55,18 +55,16 @@ describe("filterRelevantNews", () => {
 
 describe("sortByRelevance", () => {
   const groups = [
-    { id: "operations", label: "Operaciones", terms: ["Itagüí"] },
-    { id: "regulation", label: "Regulación", terms: ["Ley 2232"] },
-    { id: "sector", label: "Sector", terms: ["celulosa"] },
-    { id: "company", label: "Empresa", terms: ["Empresa Ejemplo"] },
+    { id: "other", label: "Otro", terms: ["Itagüí"] },
+    { id: "market", label: "Mercado", terms: ["celulosa"] },
+    { id: "coffee", label: "Café", terms: ["Empresa Ejemplo"] },
   ];
   const make = (id: string, title: string, publishedAt: string) => ({ ...base, id, title, publishedAt });
 
-  it("orders company > sector > regulation > operations regardless of the order of the groups, then newest first", () => {
+  it("orders coffee > market > any other group > unmatched regardless of the order of the groups, then newest first", () => {
     const items = matchNewsItems(
       [
         make("ops", "Bloqueo en Itagüí", "2026-10-20T10:00:00.000Z"),
-        make("reg", "Ley 2232 en debate", "2026-10-20T09:00:00.000Z"),
         make("sec-old", "Precio de la celulosa", "2026-10-10T09:00:00.000Z"),
         make("sec-new", "Celulosa sube", "2026-10-19T09:00:00.000Z"),
         make("co", "Empresa Ejemplo anuncia", "2026-10-01T09:00:00.000Z"),
@@ -74,7 +72,7 @@ describe("sortByRelevance", () => {
       ],
       groups,
     );
-    expect(sortByRelevance(items).map((item) => item.id)).toEqual(["co", "sec-new", "sec-old", "reg", "ops", "none"]);
+    expect(sortByRelevance(items).map((item) => item.id)).toEqual(["co", "sec-new", "sec-old", "ops", "none"]);
   });
 
   it("ranks an item by its best group and does not mutate the input", () => {
@@ -87,8 +85,8 @@ describe("sortByRelevance", () => {
 
 describe("sortByRelevance with Colombian outlets", () => {
   const groups = [
-    { id: "company", label: "Empresa", terms: ["Empresa Ejemplo"] },
-    { id: "sector", label: "Sector", terms: ["celulosa"] },
+    { id: "coffee", label: "Café", terms: ["Empresa Ejemplo"] },
+    { id: "market", label: "Mercado", terms: ["celulosa"] },
   ];
   const outlets = ["Portafolio", "Portafolio.co", "El Tiempo"];
   const make = (id: string, title: string, outlet: string, publishedAt: string) => ({ ...base, id, title, outlet, publishedAt });
@@ -137,4 +135,11 @@ describe("matchNewsItems with Colombian outlets", () => {
     const items = matchNewsItems([make("a", "Fútbol: Empresa Ejemplo patrocina", "El Tiempo")], groups, outlets);
     expect(filterRelevantNews(items)).toEqual([]);
   });
+});
+
+it("does not read the region name Eje Cafetero as coffee news", async () => {
+  const { matchTermGroups } = await import("../text/match");
+  const groups = [{ id: "coffee", label: "Café", terms: ["cafetero", "café"] }];
+  expect(matchTermGroups("Capturas en el Eje Cafetero", groups)).toEqual([]);
+  expect(matchTermGroups("Sube el café del Eje Cafetero", groups).map((m) => m.term)).toEqual(["café"]);
 });

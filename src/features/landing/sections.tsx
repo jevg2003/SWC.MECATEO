@@ -1,4 +1,4 @@
-import { BotMessageSquareIcon, FileTextIcon, GlobeIcon, LandmarkIcon, LayersIcon, NewspaperIcon, RadarIcon, ScaleIcon, UsersIcon, type LucideIcon } from "lucide-react";
+import { ArrowLeftRightIcon, BellRingIcon, BotMessageSquareIcon, CalculatorIcon, CircleDollarSignIcon, CoffeeIcon, RadarIcon, ScaleIcon, SproutIcon, type LucideIcon } from "lucide-react";
 import { SwcWordmark } from "@/components/brand/swc-logo";
 import { cn } from "@/lib/utils";
 import { CompanyFolders } from "./company-folders";
@@ -46,7 +46,7 @@ export function Problem() {
           Del ruido a un aviso con regla
         </h2>
         <p className="mt-3 mb-8 max-w-[60ch] text-base leading-relaxed text-muted-foreground">
-          El dólar, los contratos y las normas se publican en sitios distintos. Smart Work Core los reúne y deja solo lo que cambió, con la regla que lo activó.
+          El precio interno, el contrato C, el dólar y las noticias del café se publican en sitios distintos. Smart Work Core los reúne y deja solo lo que cambió, con la regla que lo activó.
         </p>
         <SignalFlow />
       </Reveal>
@@ -85,19 +85,19 @@ const GROUPS: Group[] = [
   {
     name: "Qué mira",
     items: [
-      { icon: GlobeIcon, title: "Macro", text: "TRM, PIB, inflación y precio de la energía, con su variación en el tiempo." },
-      { icon: LandmarkIcon, title: "Contratación pública", text: "Contratos de SECOP II por vencer y contratos nuevos de tu competencia." },
-      { icon: UsersIcon, title: "Competidores", text: "Las empresas que eliges: sus contratos y lo que reportan a Supersociedades." },
-      { icon: NewspaperIcon, title: "Noticias y regulación", text: "Titulares de medios colombianos y decretos que pueden afectar a tu sector." },
+      { icon: CoffeeIcon, title: "Precios del café", text: "Precio interno FNC y cierre del contrato C, con la fecha y el origen de cada dato." },
+      { icon: CircleDollarSignIcon, title: "TRM", text: "El dólar del día y su variación en el tiempo." },
+      { icon: SproutIcon, title: "Cosechas y noticias", text: "Titulares sobre café, cosechas y mercado internacional." },
+      { icon: ArrowLeftRightIcon, title: "Tus compras y ventas", text: "Las operaciones que registras o importas desde tu archivo." },
     ],
   },
   {
     name: "Qué te entrega",
     items: [
+      { icon: CalculatorIcon, title: "Precio máximo al productor", text: "Hasta cuánto pagar según el precio de venta, tus costos y el margen que defines." },
+      { icon: BellRingIcon, title: "Alertas para guardar o vender", text: "Salen de reglas escritas. Si no hay evidencia suficiente, dicen que no hay señal." },
       { icon: RadarIcon, title: "Radar y avisos", text: "Lo que cambió y todavía no revisaste, con severidad, regla y origen." },
-      { icon: LayersIcon, title: "PESTEL y decisiones", text: "Los avisos ordenados en seis factores, y el registro de lo que decidiste." },
-      { icon: FileTextIcon, title: "Briefing semanal", text: "Un resumen para leer o imprimir con lo más importante de la semana." },
-      { icon: BotMessageSquareIcon, title: "Asistente", text: "Responde sobre los datos que ya cargó la app. No consulta nada fuera de ellos." },
+      { icon: BotMessageSquareIcon, title: "Asistente", text: "Responde sobre los datos que ya cargó la app. También consulta titulares de noticias y, si usted lo activa, busca en internet." },
     ],
   },
 ];
@@ -146,9 +146,8 @@ export function Companies() {
             Se configura para tu empresa
           </h2>
           <p className="mt-3 max-w-[60ch] text-base leading-relaxed text-muted-foreground">
-            Una guía corta te pregunta a qué se dedica la empresa y qué quiere lograr. Con eso arma su perfil: una carpeta que reúne las palabras clave, los riesgos y las oportunidades que vigila. Cada empresa tiene su carpeta, y puedes tener varias.
+            Una guía corta te pregunta qué café compras, a quién y a quién le vendes. Con eso arma su perfil: una carpeta que reúne lo que la empresa vigila. Cada empresa del café tiene su carpeta, y puedes tener varias.
           </p>
-          <p className="mt-3 max-w-[60ch] text-sm leading-relaxed text-muted-foreground">El NIT es opcional. Con NIT se activan Contratación y Competidores.</p>
         </Reveal>
         <CompanyFolders />
         <p className="mt-6 text-sm text-muted-foreground">
@@ -161,8 +160,8 @@ export function Companies() {
 
 const STEPS = [
   {
-    title: "Fuentes públicas",
-    text: "Los datos vienen de fuentes abiertas del Estado, de organismos internacionales y de medios. Cada dato conserva su origen.",
+    title: "Datos con origen",
+    text: "La TRM y las noticias vienen de fuentes públicas; los precios FNC y tus operaciones los cargas tú. Cada dato conserva su origen.",
   },
   {
     title: "Reglas escritas",
@@ -204,11 +203,14 @@ const SOURCES = [
   {
     name: "datos.gov.co",
     href: "https://www.datos.gov.co",
-    text: "Portal de datos abiertos. De aquí salen la TRM (Superfinanciera), los contratos (Colombia Compra Eficiente), los reportes de empresas (Supersociedades) y las exportaciones (MinCIT).",
+    text: "Portal de datos abiertos. De aquí sale la TRM (Superfinanciera).",
   },
-  { name: "Banco Mundial", href: "https://data.worldbank.org", text: "Indicadores macroeconómicos como el PIB y la inflación." },
-  { name: "XM", href: "https://www.xm.com.co", text: "Precio de bolsa de la energía en Colombia." },
-  { name: "Medios colombianos", href: null, text: "Titulares del sector y de la economía." },
+  {
+    name: "Federación Nacional de Cafeteros",
+    href: "https://federaciondecafeteros.org",
+    text: "Precio interno y cierre del contrato C. Se ingresan a mano desde su publicación.",
+  },
+  { name: "Medios colombianos", href: null, text: "Titulares de economía y del café, por RSS." },
 ];
 
 export function Sources() {
@@ -259,7 +261,7 @@ export function Independence() {
               Independiente de las fuentes
             </h2>
             <p className="max-w-[65ch] text-sm leading-relaxed text-muted-foreground">
-              Smart Work Core usa datos públicos de fuentes oficiales colombianas. No es una fuente oficial ni cuenta con el aval de las entidades que los publican.
+              Smart Work Core usa datos publicados por entidades colombianas y los que tú cargas. No es una fuente oficial ni cuenta con el aval de las entidades que los publican.
             </p>
             <p className="text-base font-semibold">{NOTICE}</p>
           </div>

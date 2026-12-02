@@ -6,6 +6,8 @@ export const notifySaved = () => toast.success("Cambios guardados", { classNames
 export const notifySaveFailed = () =>
   toast.error("No se pudieron guardar los cambios", { description: "Inténtelo de nuevo.", classNames: { icon: "text-destructive" } });
 
+export const notifyError = (message: string) => toast.error(message, { classNames: { icon: "text-destructive" } });
+
 /** Runs a save and tells the user how it went. Returns false when it threw, so the form keeps its pending changes. */
 export function saveWithFeedback(save: () => void): boolean {
   try {

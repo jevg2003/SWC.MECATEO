@@ -1,6 +1,6 @@
 import type { TrmRegistro } from "./types";
 
-const TRM_URL = "https://www.datos.gov.co/resource/mcec-87by.json";
+const TRM_URL = "https://www.datos.gov.co/resource/32sa-8pi3.json";
 
 export async function fetchTrm(dias: number): Promise<TrmRegistro[]> {
   const params = new URLSearchParams({

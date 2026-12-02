@@ -1,3 +1,7 @@
 packages: []
 minimumReleaseAgeExclude:
   - lucide-react@1.60.0
+allowBuilds:
+  esbuild: false
+  onnxruntime-node: false
+  protobufjs: false
