@@ -99,6 +99,13 @@
       "when": 1796165176890,
       "tag": "0013_automation",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796170367787,
+      "tag": "0014_fnc_history",
+      "breakpoints": true
     }
   ]
 }
