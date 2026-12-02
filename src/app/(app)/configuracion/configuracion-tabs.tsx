@@ -12,6 +12,7 @@ import { FuentesView } from "@/features/fuentes/fuentes-view";
 export function ConfiguracionTabs() {
   return (
     <PageTabs
+      tour="configuracion"
       title="Configuración"
       description="Reglas, usuarios, documentos del asistente y fuentes de datos de la empresa. Solo la ve el administrador."
       tabs={[

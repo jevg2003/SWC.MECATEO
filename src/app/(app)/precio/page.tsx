@@ -10,6 +10,7 @@ export default async function PrecioPage() {
   const isAdmin = (await currentRole()) === "ADMIN";
   return (
     <PageTabs
+      tour="precio"
       title="Precio máximo pagable"
       description={
         isAdmin

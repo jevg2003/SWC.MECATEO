@@ -220,7 +220,7 @@ export function AssistantSheet({ isAdmin = false }: { isAdmin?: boolean }) {
 
   return (
     <>
-      <Button variant="outline" size="sm" onClick={() => setOpen(true)} aria-haspopup="dialog">
+      <Button variant="outline" size="sm" data-tour="shell.asistente" onClick={() => setOpen(true)} aria-haspopup="dialog">
         <SparklesIcon aria-hidden="true" data-icon="inline-start" />
         <span className="max-sm:sr-only">Asistente</span>
       </Button>

@@ -8,6 +8,7 @@ import { NoticiasView } from "@/features/noticias/noticias-view";
 export function EntornoTabs() {
   return (
     <PageTabs
+      tour="entorno"
       title="Avisos y noticias"
       description="Lo que cambió en el entorno del café y puede afectar sus precios: avisos generados con sus reglas y titulares de medios colombianos."
       tabs={[

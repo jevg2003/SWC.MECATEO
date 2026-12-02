@@ -9,6 +9,7 @@ export const metadata: Metadata = { title: "Mercado" };
 export default function MercadoPage() {
   return (
     <PageTabs
+      tour="mercado"
       title="Mercado"
       description="Los tres precios que mueven el negocio hoy, qué indican las alertas y cómo se han comportado."
       tabs={[

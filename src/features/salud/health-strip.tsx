@@ -17,7 +17,7 @@ export function HealthStrip() {
   if (!data) return null;
   const problem = firstProblem(data);
   return (
-    <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+    <p role="status" data-tour="precio.salud" className="flex items-center gap-2 text-sm text-muted-foreground">
       <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${problem ? (problem.state === "missing" ? "bg-destructive" : "bg-warning") : "bg-success"}`} />
       {problem ? problem.message : "Todo al día"}
     </p>

@@ -13,6 +13,9 @@ import { CompanySwitcher } from "./company-switcher";
 import { UndoNoticeHost } from "@/components/events/undo-notice";
 import { ThemeTogglerButton } from "@/components/animate-ui/components/buttons/theme-toggler";
 import { AssistantSheet } from "@/features/asistente/assistant-sheet";
+import { HelpMenu } from "@/features/tutorial/help-menu";
+import { TutorialProvider } from "@/features/tutorial/tutorial-provider";
+import { WelcomeCard } from "@/features/tutorial/welcome-card";
 import { PageContextProvider, useRegisterPageContext } from "@/features/asistente/page-context";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -92,6 +95,7 @@ export function AppShell({ children, role }: Props) {
 
   return (
     <PageContextProvider>
+    <TutorialProvider isAdmin={role === "ADMIN"} companyId={company?.id ?? null}>
     <ScreenContext route={pathname} title={title} />
     <SidebarProvider
       defaultOpen
@@ -101,10 +105,12 @@ export function AppShell({ children, role }: Props) {
       <Sidebar variant="sidebar" collapsible="icon" className="print:hidden">
         <SidebarHeader className="gap-3 px-3 pt-3.5 pb-2">
           <Logo />
-          <CompanySwitcher />
+          <div data-tour="shell.empresa">
+            <CompanySwitcher />
+          </div>
         </SidebarHeader>
 
-        <SidebarContent>
+        <SidebarContent data-tour="shell.menu">
           {menu.groups.map((group) => (
             <SidebarGroup key={group.label} className="py-1">
               <SidebarGroupLabel className="h-6 text-xs font-medium tracking-[0.04em] uppercase">{group.label}</SidebarGroupLabel>
@@ -179,7 +185,12 @@ export function AppShell({ children, role }: Props) {
               </BreadcrumbList>
             </Breadcrumb>
           </div>
-          {company && <AssistantSheet isAdmin={role === "ADMIN"} />}
+          {company && (
+            <div className="flex items-center gap-2">
+              <HelpMenu isAdmin={role === "ADMIN"} />
+              <AssistantSheet isAdmin={role === "ADMIN"} />
+            </div>
+          )}
         </header>
 
         <div className={cn("flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto px-4 pt-4 pb-6 md:px-7 md:pt-6 md:pb-10 print:overflow-visible")}>
@@ -198,8 +209,10 @@ export function AppShell({ children, role }: Props) {
           </footer>
         </div>
         <UndoNoticeHost />
+        {company && <WelcomeCard companyId={company.id} />}
       </SidebarInset>
     </SidebarProvider>
+    </TutorialProvider>
     </PageContextProvider>
   );
 }

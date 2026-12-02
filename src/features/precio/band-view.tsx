@@ -128,6 +128,7 @@ export function BandView({ isAdmin = false }: { isAdmin?: boolean }) {
       <form
         noValidate
         aria-label="Consultar precio máximo"
+        data-tour="precio.consulta"
         className="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
@@ -145,7 +146,7 @@ export function BandView({ isAdmin = false }: { isAdmin?: boolean }) {
           Consultar
         </Button>
       </form>
-      <section aria-label="Precio de referencia" aria-live="polite">
+      <section aria-label="Precio de referencia" aria-live="polite" data-tour="precio.banda">
         {band.error ? <p role="alert">{band.error.message}</p> : band.data && <Result band={band.data} isAdmin={isAdmin} />}
       </section>
     </div>

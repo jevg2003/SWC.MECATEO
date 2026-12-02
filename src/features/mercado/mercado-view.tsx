@@ -56,14 +56,14 @@ function MarketPanel({ snapshot }: { snapshot: MarketSnapshot }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <section aria-label="Indicadores">
+      <section aria-label="Indicadores" data-tour="mercado.precios">
         <IndicatorStrip items={snapshot.indicators.map(toStripItem)} selected={selected} onSelect={(id) => setSelected(id as MarketIndicatorId)} />
       </section>
       <AsideLayout
         asideWidth={340}
         main={
           indicator && (
-            <section aria-label="Serie">
+            <section aria-label="Serie" data-tour="mercado.grafica">
               <MarketChart indicator={indicator} points={snapshot.series[indicator.id]} />
               <p className="mt-2 text-xs text-muted-foreground">
                 Fuente:{" "}
@@ -77,15 +77,17 @@ function MarketPanel({ snapshot }: { snapshot: MarketSnapshot }) {
         aside={
           snapshot.canLoadDailyPrice ? (
             snapshot.autoCapture ? (
-              <details className="rounded-[10px] border bg-card p-[18px]">
+              <details data-tour="mercado.corregir" className="rounded-[10px] border bg-card p-[18px]">
                 <summary className="cursor-pointer text-[15px] font-semibold">Corregir un precio</summary>
                 <p className="mt-1 mb-3 text-[13px] text-muted-foreground">Los precios se capturan solos de la FNC. Use esto solo si uno salió mal; su valor queda como corrección.</p>
                 <DailyQuotesForm />
               </details>
             ) : (
-              <AsidePanel title="Precio diario FNC" description="Un solo registro para el día. Revise antes de guardar.">
+              <div data-tour="mercado.corregir">
+                <AsidePanel title="Precio diario FNC" description="Un solo registro para el día. Revise antes de guardar.">
                 <DailyQuotesForm />
-              </AsidePanel>
+                </AsidePanel>
+              </div>
             )
           ) : null
         }

@@ -1,6 +1,6 @@
 # Plan: tutoriales con Driver.js (uno por módulo y uno completo, repetibles)
 
-Fecha: 2026-12-02. Estado: plan, sin código. Librería: [Driver.js](https://driverjs.com/) 1.x (`driver.js`, MIT, sin dependencias).
+Fecha: 2026-12-02. Estado: D1, D2, D3, D4, D5 y D6b implementados (ver «Estado» al final). D6 (móvil y lector de pantalla) y D7 pendientes. Librería: [Driver.js](https://driverjs.com/) 1.x (`driver.js`, MIT, sin dependencias).
 
 ## Objetivo
 Que alguien que no es del sector cafetero entienda cada pantalla en dos minutos, sin leer documentación: un **tutorial corto por módulo** (se lanza desde esa pantalla) y un **recorrido completo** (todas las pantallas en orden). Se pueden **repetir cuando quiera**, no solo la primera vez.
@@ -41,7 +41,7 @@ Se buscó con `npx skills find` (driver.js, product tour, onboarding walkthrough
 ## Cómo se repite
 1. **Botón «Ayuda» en la barra superior** (junto al de Asistente): menú con «Tutorial», «Recorrido completo» y la lista de módulos. Siempre disponible.
 2. **Enlace «Tutorial»** al pie de cada pantalla, y en los estados vacíos (Competencia, Histórico).
-3. **Primera vez**: una tarjeta pequeña («Le mostramos cómo leer esta pantalla.» con «Ver el recorrido» y «Ahora no») en la primera sesión de una persona; «Ahora no» no vuelve a insistir.
+3. **Primera vez**: una tarjeta pequeña («Le mostramos cómo leer esta pantalla.» con «Ver tutorial» y «Ahora no») en la primera sesión de una persona; «Ahora no» no vuelve a insistir.
 4. **Parámetro `?tutorial=mercado`** en la dirección: sirve para enviar el tutorial por mensaje a un cliente.
 5. **Asistente**: la IA puede ofrecer el tutorial de la pantalla y lanzarlo (misma función `startTour`).
 
@@ -80,7 +80,7 @@ Ese skill está pensado para páginas de marketing y declara fuera de su alcance
 - Sin etiquetas genéricas tipo «Paso 1». Cada título dice qué es lo que se mira («Los tres precios de hoy»). El contador «2 de 7» sí se queda porque informa.
 - **Una etiqueta por intención:** «Tutorial» abre el de la pantalla y «Recorrido completo» abre el completo, igual en la barra superior, en el pie y en la tarjeta de bienvenida. No se alternan «Ayuda», «Guía» y «Tour».
 - Botones de una sola línea: «Siguiente», «Atrás», «Listo», «Cerrar». Ninguno se parte en dos líneas.
-- **Tarjeta de bienvenida:** una frase de 20 palabras como máximo, un botón principal («Ver el recorrido») y uno secundario («Ahora no»). Sin viñetas ni contadores de tiempo inventados.
+- **Tarjeta de bienvenida:** una frase de 20 palabras como máximo, un botón principal («Ver tutorial») y uno secundario («Ahora no»). Sin viñetas ni contadores de tiempo inventados.
 - Un solo registro de lenguaje en todo el tutorial: llano, sin jerga del sector sin explicar; los términos salen del glosario.
 - Estados de carga y fallo del tutorial: si no se pudo cargar, un aviso corto («No se pudo abrir el tutorial. Intente de nuevo»), nunca un cuadro vacío.
 
@@ -105,3 +105,9 @@ Estimación: D1–D3 de 2 a 3 días, D4–D5 2 días, D6–D7 1–2 días. Va de
 - **Rediseños que rompen anclas**: el test de anclas lo detecta en CI.
 - **Textos desactualizados frente a la app**: cada módulo declara de qué componente depende; un cambio de pantalla debería revisar su tutorial (lista de verificación en la plantilla de PR).
 - **Dependencia nueva**: Driver.js es de un solo mantenedor; es pequeña y sin dependencias, y el registro de pasos es nuestro, así que se puede cambiar de librería sin reescribir el contenido.
+
+## Estado (2026-12-02)
+- **Hecho:** Driver.js 1.14.0 con carga diferida (`src/features/tutorial/`): registro `tours.ts` (7 pantallas, completo, por rol), `TutorialProvider`, botón «Ayuda» en la barra superior, tarjeta de bienvenida de una sola vez, `?tutorial=mercado` y `?tutorial=completo`, anclas `data-tour` en las pantallas, estilos con los tokens (acento cafeto, radio 10, velo espresso, `prefers-reduced-motion`).
+- **Pruebas:** 42 (textos sin guion largo, límites de palabras, tratamiento de usted, cada ancla existe en el código, composición por rol, proveedor con Driver.js simulado, menú de ayuda, tarjeta de bienvenida).
+- **Diferencias frente al plan:** no se guarda en qué paso quedó la persona («Continuar» queda fuera); el recorrido del asistente usa pasos centrados para el contexto y el compositor, porque el panel es un diálogo modal que bloquea los botones del cuadro; la tarjeta de bienvenida usa «Ver tutorial» para respetar una etiqueta por intención.
+- **Sin hacer:** revisión en 390 px y con lector de pantalla (D6), prueba e2e con Playwright, y que el asistente lance un tutorial (D7). No se comprobó visualmente nada: el navegador de pruebas no está instalado.

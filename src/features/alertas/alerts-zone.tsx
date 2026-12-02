@@ -76,7 +76,7 @@ export function AlertsZone() {
   const { current, history, newCount } = query.data;
 
   return (
-    <section aria-label="Alertas" className="flex flex-col">
+    <section aria-label="Alertas" data-tour="mercado.alertas" className="flex flex-col">
       <SectionHeader
         title="Alertas"
         description="Qué señalan los datos para los próximos días."

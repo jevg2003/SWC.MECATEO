@@ -82,7 +82,7 @@ export function CompetitorList({
   if (data.competitors.length === 0) return <RegionEmpty title="Sin competidores" description="El Administrador agrega los competidores de la empresa." />;
   if (data.coverage.withData === 0) {
     return (
-      <section className="flex min-w-0 flex-col gap-3">
+      <section data-tour="competencia.lista" className="flex min-w-0 flex-col gap-3">
         <div className="flex flex-col gap-1 rounded-[10px] border bg-card p-[18px]">
           <p className="font-semibold">Todavía no hay precios de competidores</p>
           <p className="text-sm text-muted-foreground">Los precios de Almacafé (FNC) por ciudad se capturan solos cada día hábil, a partir de hoy. Los de otras compradoras no tienen fuente pública: regístrelos en el formulario de la derecha con el competidor, el precio por carga, la fecha y de dónde sacó el dato.</p>
@@ -102,7 +102,7 @@ export function CompetitorList({
     );
   }
   return (
-    <section className="flex min-w-0 flex-col gap-3">
+    <section data-tour="competencia.lista" className="flex min-w-0 flex-col gap-3">
       <p className="text-sm text-muted-foreground">
         Datos vigentes para {data.coverage.withData} de {data.coverage.total} competidores. Un dato de más de 7 días está desactualizado. Nada se captura automáticamente.
       </p>
@@ -180,6 +180,7 @@ function PriceForm({ isAdmin, competitors, coffeeTypes, onSaved }: PriceFormProp
     <form
       noValidate
       aria-label="Registrar precio de competencia"
+      data-tour="competencia.registrar"
       className="flex flex-col gap-3.5 rounded-[10px] border bg-card p-[18px]"
       onSubmit={(event) => {
         event.preventDefault();

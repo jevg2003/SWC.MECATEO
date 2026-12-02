@@ -25,9 +25,11 @@ interface Props {
   /** Main action of the page, aligned to the right of the title. */
   actions?: ReactNode;
   tabs: PageTab[];
+  /** Prefix of the `data-tour` anchors of this page (`pestanas` for the bar, `contenido` for the open tab). */
+  tour?: string;
 }
 
-function PageTabsContent({ title, description, actions, tabs }: Props) {
+function PageTabsContent({ title, description, actions, tabs, tour }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const requested = useSearchParams()?.get("tab");
@@ -58,6 +60,7 @@ function PageTabsContent({ title, description, actions, tabs }: Props) {
             ref={list}
             variant="line"
             aria-label={`Secciones de ${title}`}
+            data-tour={tour ? `${tour}.pestanas` : undefined}
             className="scrollbar-none h-auto max-w-full shrink-0 justify-start gap-1 overflow-x-auto overflow-y-hidden rounded-none border-b p-0"
           >
             {visible.map(({ value, label: text }) => (
@@ -71,7 +74,7 @@ function PageTabsContent({ title, description, actions, tabs }: Props) {
             ))}
           </TabsList>
         ) : null}
-        <TabsContent value={active.value} className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <TabsContent value={active.value} data-tour={tour ? `${tour}.contenido` : undefined} className="flex min-h-0 min-w-0 flex-1 flex-col">
           {active.content}
         </TabsContent>
       </Tabs>

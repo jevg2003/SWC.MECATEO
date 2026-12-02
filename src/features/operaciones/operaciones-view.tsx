@@ -104,17 +104,17 @@ export function OperacionesView() {
         description="Compras y ventas de café registradas por el equipo. Compare lo que pagó y vendió con lo que hizo el mercado."
         actions={
           <>
-            <Button type="button" variant="outline" onClick={() => openRegistro({ kind: "import" })}>
+            <Button type="button" variant="outline" data-tour="operaciones.importar" onClick={() => openRegistro({ kind: "import" })}>
               Importar
             </Button>
-            <Button type="button" onClick={() => openRegistro({ kind: "form", operation: null })}>
+            <Button type="button" data-tour="operaciones.nueva" onClick={() => openRegistro({ kind: "form", operation: null })}>
               Nueva operación
             </Button>
           </>
         }
       />
       <Tabs value={tab} onValueChange={(value) => setTab(value as "registro" | "comparar")} className="gap-5">
-        <TabsList variant="line" aria-label="Secciones de Operaciones" className="h-auto w-full justify-start gap-1 rounded-none border-b p-0">
+        <TabsList variant="line" aria-label="Secciones de Operaciones" data-tour="operaciones.pestanas" className="h-auto w-full justify-start gap-1 rounded-none border-b p-0">
           {(
             [
               ["registro", "Registro"],
@@ -167,7 +167,7 @@ export function OperacionesView() {
 
   function renderRegistro() {
     return (
-      <div className="flex min-w-0 flex-col gap-4">
+      <div data-tour="operaciones.tabla" className="flex min-w-0 flex-col gap-4">
       {query.isError && (
         <p role="alert" className="text-sm text-destructive">
           No pudimos traer las operaciones.
