@@ -1,4 +1,4 @@
-import { Capabilities, Companies, Hero, HowItWorks, Independence, LandingFooter, LandingHeader, Problem, RadarExample, Sources } from "./sections";
+import { Hero, HowItWorks, Independence, LandingFooter, LandingHeader, Problem, Sources, Tour } from "./sections";
 
 /** Public, static landing. The theme comes from the root ThemeProvider (dark by default); it reads no data. */
 export function LandingPage() {
@@ -14,9 +14,7 @@ export function LandingPage() {
       <main id="contenido">
         <Hero />
         <Problem />
-        <RadarExample />
-        <Capabilities />
-        <Companies />
+        <Tour />
         <HowItWorks />
         <Sources />
         <Independence />

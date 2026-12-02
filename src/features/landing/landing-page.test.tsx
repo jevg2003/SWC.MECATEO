@@ -75,7 +75,7 @@ describe("LandingPage", () => {
   it("explains the flow from sources to written signals", () => {
     render(<LandingPage />);
     expect(screen.getByRole("heading", { level: 2, name: /ruido/i })).toBeInTheDocument();
-    expect(screen.getAllByText(/Precio FNC/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/SECOP II/).length).toBeGreaterThan(0);
   });
 
   it("makes no network request while rendering", () => {
@@ -84,14 +84,13 @@ describe("LandingPage", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("explains each company profile as a folder instead of decorative symbols", () => {
+  it("walks through the four steps of using the app with sample data", () => {
     render(<LandingPage />);
-    const section = screen.getByRole("region", { name: /Se configura para tu empresa/ });
-    expect(section.querySelectorAll("svg")).toHaveLength(0);
-    for (const name of ["Café Alto del Roble", "Trilladora La Cumbre", "Exportadora Tres Cerros"]) {
-      expect(within(section).getAllByText(name).length).toBeGreaterThan(0);
+    const section = screen.getByRole("region", { name: /Así se usa/ });
+    for (const name of ["Crea tu empresa", "Recibe solo lo nuevo", "Pregunta en tus palabras", "Registra la decisión"]) {
+      expect(within(section).getByRole("button", { name: new RegExp(name) })).toBeInTheDocument();
     }
-    expect(within(section).getByText(/Datos de ejemplo/)).toBeInTheDocument();
+    expect(within(section).getAllByText(/Datos de ejemplo/).length).toBeGreaterThan(0);
   });
 
   it("shows the rules step of the flow as work in progress that ends done", () => {

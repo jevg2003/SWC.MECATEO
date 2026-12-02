@@ -1,8 +1,7 @@
-import { ArrowLeftRightIcon, BellRingIcon, BotMessageSquareIcon, CalculatorIcon, CircleDollarSignIcon, CoffeeIcon, RadarIcon, ScaleIcon, SproutIcon, type LucideIcon } from "lucide-react";
+import { ScaleIcon } from "lucide-react";
 import { SwcWordmark } from "@/components/brand/swc-logo";
 import { cn } from "@/lib/utils";
-import { CompanyFolders } from "./company-folders";
-import { RadarMockup } from "./radar-mockup";
+import { Demo } from "./demo";
 import { Reveal } from "./reveal";
 import { FOCUS, H2, MECATEO_URL, NOTICE } from "./shared";
 import { SignalFlow } from "./signal-flow";
@@ -23,7 +22,7 @@ export function LandingHeader() {
         </a>
         <nav aria-label="Secciones" className="hidden items-center gap-6 text-sm text-muted-foreground md:flex">
           <a className={cn("rounded-sm transition-colors hover:text-foreground", FOCUS)} href="#que-hace">
-            Qué hace
+            Cómo se usa
           </a>
           <a className={cn("rounded-sm transition-colors hover:text-foreground", FOCUS)} href="#como-funciona">
             Cómo funciona
@@ -46,7 +45,7 @@ export function Problem() {
           Del ruido a un aviso con regla
         </h2>
         <p className="mt-3 mb-8 max-w-[60ch] text-base leading-relaxed text-muted-foreground">
-          El precio interno, el contrato C, el dólar y las noticias del café se publican en sitios distintos. Smart Work Core los reúne y deja solo lo que cambió, con la regla que lo activó.
+          Muchas fuentes, un solo aviso con su regla.
         </p>
         <SignalFlow />
       </Reveal>
@@ -54,123 +53,24 @@ export function Problem() {
   );
 }
 
-export function RadarExample() {
+export function Tour() {
   return (
-    <section aria-labelledby="radar-titulo" className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6 md:pb-24">
+    <section id="que-hace" aria-labelledby="tour-titulo" className="mx-auto w-full max-w-6xl scroll-mt-20 px-4 pb-16 sm:px-6 md:pb-24">
       <Reveal>
-        <h2 id="radar-titulo" className="sr-only">
-          Vista de ejemplo del radar
+        <h2 id="tour-titulo" className={H2}>
+          Así se usa, paso a paso
         </h2>
-        <RadarMockup />
-        <p className="mt-3 text-sm text-muted-foreground">
-          <span className="font-medium text-foreground">Datos de ejemplo.</span> Esta vista muestra cómo se ve el radar; las cifras no son reales.
-        </p>
+        <p className="mt-3 text-base text-muted-foreground">Con una cuenta, todo esto queda guardado para tu empresa.</p>
+        <Demo />
       </Reveal>
-    </section>
-  );
-}
-
-interface Capability {
-  icon: LucideIcon;
-  title: string;
-  text: string;
-}
-
-interface Group {
-  name: string;
-  items: Capability[];
-}
-
-const GROUPS: Group[] = [
-  {
-    name: "Qué mira",
-    items: [
-      { icon: CoffeeIcon, title: "Precios del café", text: "Precio interno FNC y cierre del contrato C, con la fecha y el origen de cada dato." },
-      { icon: CircleDollarSignIcon, title: "TRM", text: "El dólar del día y su variación en el tiempo." },
-      { icon: SproutIcon, title: "Cosechas y noticias", text: "Titulares sobre café, cosechas y mercado internacional." },
-      { icon: ArrowLeftRightIcon, title: "Tus compras y ventas", text: "Las operaciones que registras o importas desde tu archivo." },
-    ],
-  },
-  {
-    name: "Qué te entrega",
-    items: [
-      { icon: CalculatorIcon, title: "Precio máximo al productor", text: "Hasta cuánto pagar según el precio de venta, tus costos y el margen que defines." },
-      { icon: BellRingIcon, title: "Alertas para guardar o vender", text: "Salen de reglas escritas. Si no hay evidencia suficiente, dicen que no hay señal." },
-      { icon: RadarIcon, title: "Radar y avisos", text: "Lo que cambió y todavía no revisaste, con severidad, regla y origen." },
-      { icon: BotMessageSquareIcon, title: "Asistente", text: "Responde sobre los datos que ya cargó la app. También consulta titulares de noticias y, si usted lo activa, busca en internet." },
-    ],
-  },
-];
-
-export function Capabilities() {
-  return (
-    <section id="que-hace" aria-labelledby="que-hace-titulo" className="mx-auto w-full max-w-6xl scroll-mt-20 px-4 pb-16 sm:px-6 md:pb-24">
-      <Reveal>
-        <h2 id="que-hace-titulo" className={H2}>
-          Qué hace Smart Work Core
-        </h2>
-        <div className="mt-10 grid gap-10 md:grid-cols-2 md:gap-0">
-          {GROUPS.map((group, index) => (
-            <div key={group.name} className={cn("md:px-8", index === 0 ? "md:pl-0" : "md:border-l md:pr-0")}>
-              <h3 className="mb-2 text-sm font-medium text-muted-foreground">{group.name}</h3>
-              <ul className="m-0 flex list-none flex-col divide-y p-0">
-                {group.items.map(({ icon: Icon, title, text }) => (
-                  <li key={title} className="group flex gap-4 py-4">
-                    <span
-                      aria-hidden="true"
-                      className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg border text-foreground transition-colors group-hover:border-(--swc-lime-ink) group-hover:text-(--swc-lime-ink)"
-                    >
-                      <Icon className="size-4.5" />
-                    </span>
-                    <div className="flex flex-col gap-1">
-                      <h4 className="text-base font-semibold">{title}</h4>
-                      <p className="max-w-[52ch] text-sm leading-relaxed text-muted-foreground">{text}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </Reveal>
-    </section>
-  );
-}
-
-export function Companies() {
-  return (
-    <section aria-labelledby="empresas-titulo" className="overflow-hidden border-y bg-card/40">
-      <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
-        <Reveal>
-          <h2 id="empresas-titulo" className={H2}>
-            Se configura para tu empresa
-          </h2>
-          <p className="mt-3 max-w-[60ch] text-base leading-relaxed text-muted-foreground">
-            Una guía corta te pregunta qué café compras, a quién y a quién le vendes. Con eso arma su perfil: una carpeta que reúne lo que la empresa vigila. Cada empresa del café tiene su carpeta, y puedes tener varias.
-          </p>
-        </Reveal>
-        <CompanyFolders />
-        <p className="mt-6 text-sm text-muted-foreground">
-          <span className="font-medium text-foreground">Datos de ejemplo.</span> Abre una carpeta para ver qué contiene.
-        </p>
-      </div>
     </section>
   );
 }
 
 const STEPS = [
-  {
-    title: "Datos con origen",
-    text: "La TRM y las noticias vienen de fuentes públicas; los precios FNC y tus operaciones los cargas tú. Cada dato conserva su origen.",
-  },
-  {
-    title: "Reglas escritas",
-    text: "Cada aviso sale de una regla clara, con umbrales que puedes ver y ajustar. No hay puntajes opacos.",
-  },
-  {
-    title: "Aviso con enlace",
-    text: "El aviso dice qué regla lo activó y enlaza a la fuente original, para que lo compruebes tú mismo.",
-  },
+  { title: "Fuentes públicas", text: "Datos abiertos, cada uno con su origen." },
+  { title: "Reglas escritas", text: "Umbrales que puedes ver y ajustar." },
+  { title: "Aviso con enlace", text: "Comprueba el dato en su fuente." },
 ];
 
 export function HowItWorks() {
@@ -200,17 +100,10 @@ export function HowItWorks() {
 }
 
 const SOURCES = [
-  {
-    name: "datos.gov.co",
-    href: "https://www.datos.gov.co",
-    text: "Portal de datos abiertos. De aquí sale la TRM (Superfinanciera).",
-  },
-  {
-    name: "Federación Nacional de Cafeteros",
-    href: "https://federaciondecafeteros.org",
-    text: "Precio interno y cierre del contrato C. Se ingresan a mano desde su publicación.",
-  },
-  { name: "Medios colombianos", href: null, text: "Titulares de economía y del café, por RSS." },
+  { name: "datos.gov.co", href: "https://www.datos.gov.co", text: "TRM, contratos, reportes de empresas y exportaciones." },
+  { name: "Banco Mundial", href: "https://data.worldbank.org", text: "PIB e inflación." },
+  { name: "XM", href: "https://www.xm.com.co", text: "Precio de la energía." },
+  { name: "Medios colombianos", href: null, text: "Titulares del sector." },
 ];
 
 export function Sources() {
@@ -221,7 +114,7 @@ export function Sources() {
           Fuentes y licencias
         </h2>
         <p className="mt-3 max-w-[65ch] text-sm leading-relaxed text-muted-foreground">
-          Cada fuente tiene sus propias condiciones de uso. Revísalas en el sitio de cada una antes de reutilizar sus datos.
+          Cada fuente tiene sus propias condiciones de uso.
         </p>
         <ul className="mt-8 grid divide-y border-y md:grid-cols-2 md:divide-y-0">
           {SOURCES.map((source) => (
@@ -261,7 +154,7 @@ export function Independence() {
               Independiente de las fuentes
             </h2>
             <p className="max-w-[65ch] text-sm leading-relaxed text-muted-foreground">
-              Smart Work Core usa datos publicados por entidades colombianas y los que tú cargas. No es una fuente oficial ni cuenta con el aval de las entidades que los publican.
+              No es una fuente oficial ni cuenta con el aval de las entidades que publican los datos.
             </p>
             <p className="text-base font-semibold">{NOTICE}</p>
           </div>
