@@ -9,6 +9,8 @@ un precio máximo pagable y en avisos con reglas visibles. Es multiempresa y tie
 
 Nació como un encargo universitario. Jorge Velásquez ([@jevg2003](https://github.com/jevg2003)) creó el repositorio inicial y Nicolas Arbelaez diseñó y desarrolló la aplicación. La arquitectura está en [docs/architecture.md](docs/architecture.md).
 
+**Documentación:** [guía general](docs/guia-general.md) · [documentación técnica](docs/documentacion-tecnica.md).
+
 ## Qué hace hoy
 
 - **Precio máximo** (`/precio`, página de entrada): la banda de compra con semáforo. El administrador ve además el cálculo, los contratos y los costos.
